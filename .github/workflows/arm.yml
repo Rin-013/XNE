@@ -1,0 +1,22 @@
+name: ARMv7 inference smoke test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  armv7:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-linux-gnueabihf qemu-user libc6-dev-armhf-cross
+      - name: Cross compile and run C/Python parity under Cortex-A7 emulation
+        env:
+          CC: arm-linux-gnueabihf-gcc
+          XNE_RUNNER: qemu-arm -cpu cortex-a7 -L /usr/arm-linux-gnueabihf
+        run: python -m unittest discover -s tests -p test_fixed.py -v
+      - name: Compile freestanding scalar kernel for Cortex-A7
+        run: |
+          arm-linux-gnueabihf-gcc -mcpu=cortex-a7 -mfpu=vfpv4 -mfloat-abi=hard -std=c99 -O2 -ffreestanding -Wall -Wextra -Werror -c runtime/focusnet.c -o /tmp/focusnet.o
+          arm-linux-gnueabihf-size /tmp/focusnet.o

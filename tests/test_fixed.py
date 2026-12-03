@@ -1,4 +1,4 @@
-import os,random,shutil,subprocess,tempfile,unittest
+import os,random,shlex,shutil,subprocess,tempfile,unittest
 from pathlib import Path
 from xne.fixed import *
 
@@ -48,4 +48,4 @@ class FixedTests(unittest.TestCase):
             subprocess.run([cc,"-std=c99","-O2","-Wall","-Wextra","-Werror",
                             "-I",str(ROOT/"runtime"),str(p/"check.c"),
                             str(ROOT/"runtime/focusnet.c"),"-o",str(exe)],check=True)
-            subprocess.run([str(exe)],check=True)
+            subprocess.run(shlex.split(os.environ.get("XNE_RUNNER",""))+[str(exe)],check=True)
