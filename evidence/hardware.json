@@ -1,0 +1,67 @@
+{
+  "model": "Fujifilm X-H1",
+  "processor": {
+    "family": "X-Processor Pro",
+    "source": "https://fujifilm-dsc.com/en/manual/x-h1/",
+    "isa": null,
+    "cores": null,
+    "clock_hz": null,
+    "usable_ram_bytes": null,
+    "accelerator": null,
+    "spare_mmac_per_s": null,
+    "family_hypothesis": {
+      "isa": "ARMv7-A (ARM32)",
+      "cpu": "Cortex-A7",
+      "cores": 2,
+      "confidence": "community emulator hypothesis; core count not measured",
+      "sources": [
+        "https://github.com/justjake/fujimod/blob/a4e4a262f0b8d90b01b3bcb4959a3d9571b55ca0/catalog/soc/xpp/soc.json",
+        "https://github.com/justjake/fujimod/blob/a4e4a262f0b8d90b01b3bcb4959a3d9571b55ca0/configurations/emulator/processors/xpp.json"
+      ],
+      "neon": "candidate; exact implementation and availability unverified",
+      "cache": "32 KiB I and D L1; 1 MiB L2 modeled, not measured"
+    }
+  },
+  "sensor": {
+    "description": "24.3 MP X-Trans CMOS III",
+    "status": "public specification"
+  },
+  "firmware": {
+    "installed_version": null,
+    "hash": null,
+    "exact_model_emulator_support": "FujiMod status lists X-H1 as not started (2026-12-02); no verified X-H1 boot",
+    "latest_official": {
+      "version": "2.15",
+      "released": "2026-06-23",
+      "source": "https://www.fujifilm-x.com/global/support/download/firmware/cameras/x-h1/"
+    }
+  },
+  "usb": {
+    "tether_mode": "USB TETHER SHOOTING AUTO",
+    "source": "https://fujifilm-dsc.com/en/manual/x-h1/menu_setup/connection_setting/index.html",
+    "vid": null,
+    "pid": null,
+    "interfaces": null,
+    "measured_latency_ms": null,
+    "libgphoto2": {
+      "status": "listed image capture, live view, configuration; exact capabilities and latency untested",
+      "source": "https://gphoto.sourceforge.io/proj/libgphoto2/support.php"
+    }
+  },
+  "notes": "Null means unknown; no measurement on owner's camera. ISP pixel throughput is not CPU compute.",
+  "memory_evidence": {
+    "related_models": "X-T2 4.41 firmware and X-T20 2.11 MMU data indicate 1 GiB mapped range, not physical RAM or available heap",
+    "sources": [
+      "https://github.com/justjake/fujimod/blob/a4e4a262f0b8d90b01b3bcb4959a3d9571b55ca0/catalog/bodies/xt2/body.json",
+      "https://github.com/justjake/fujimod/blob/a4e4a262f0b8d90b01b3bcb4959a3d9571b55ca0/catalog/bodies/xt20/body.json"
+    ],
+    "physical_bytes": null,
+    "free_bytes": null
+  },
+  "af": {
+    "status": "manufacturer documented algorithm",
+    "features": "5 blocks x 4 subdivisions x 3 comparison types = 60 signals at default AF frame",
+    "source": "https://www.fujifilm-x.com/en-gb/stories/x-h1-development-story-6/",
+    "raw_signal_access": null
+  }
+}
