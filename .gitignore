@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+artifacts/
+data/local/
+vendor/
+*.RAF
+*.raf
+*.DAT
+*.dat
+*.bin
+*.dump
+*.pcap*
+*.pt
+*.onnx
+.env

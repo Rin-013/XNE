@@ -1,0 +1,31 @@
+{
+  "model": "Fujifilm X-H1",
+  "processor": {
+    "family": "X-Processor Pro",
+    "source": "https://fujifilm-dsc.com/en/manual/x-h1/",
+    "isa": null,
+    "cores": null,
+    "clock_hz": null,
+    "usable_ram_bytes": null,
+    "accelerator": null,
+    "spare_mmac_per_s": null
+  },
+  "sensor": {
+    "description": "24.3 MP X-Trans CMOS III",
+    "status": "public specification"
+  },
+  "firmware": {
+    "installed_version": null,
+    "hash": null,
+    "exact_model_emulator_support": "unverified"
+  },
+  "usb": {
+    "tether_mode": "USB TETHER SHOOTING AUTO",
+    "source": "https://fujifilm-dsc.com/en/manual/x-h1/menu_setup/connection_setting/index.html",
+    "vid": null,
+    "pid": null,
+    "interfaces": null,
+    "measured_latency_ms": null
+  },
+  "notes": "Null means unknown; no measurement on owner's camera. ISP pixel throughput is not CPU compute."
+}
