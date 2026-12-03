@@ -1,0 +1,27 @@
+{
+  "schema": "xne.emulator.frontier.v1",
+  "upstream": {
+    "repo": "https://github.com/justjake/fujimod",
+    "revision": "f10731754c03ee7ddfe2aa751c7b8d1907c86b92"
+  },
+  "body": "xh1",
+  "firmware": "2.15",
+  "observed_upstream": {
+    "body_catalog": true,
+    "physical_controls_catalog": true,
+    "generated_bulk_and_ui_analysis": true,
+    "firmware_identity_record": false,
+    "application_startup_record": false,
+    "run_configuration": false
+  },
+  "local": {
+    "upstream_build": null,
+    "update_sha256": null,
+    "rom_sha256": null,
+    "first_instruction": null,
+    "first_display": null,
+    "rec": null,
+    "first_frontier": null
+  },
+  "note": "Repository inspection only. Absence of run configuration alone does not prevent a boot; startup and body records matter. No exact-model execution attempted."
+}

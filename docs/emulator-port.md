@@ -17,3 +17,7 @@ This is a research plan, not a working port. Keep upstream checkout separate fro
 Use upstream documentation and CLI help rather than inventing commands. Start with XPP CPU config and sibling X-T2/X-T20 catalog records; do not reuse body-specific register values, RAM sizes, startup state or calibration. X-H1 has IBIS and may differ significantly. Keep emulator synthetic inputs marked synthetic and do not treat emulator ticks as real cycles. Record all failures and unmodeled hardware.
 
 Parallel work: one agent owns upstream emulator changes; another package provenance; another test fixtures; QA reviews evidence. No flashing, service mode, raw opcodes or temporary hardware execution is part of this package.
+
+## Updated upstream inspection
+
+See [emulator-bringup.md](emulator-bringup.md) for the newer pinned revision, concrete build commands, observed X-H1 records and application-entry versus ROM-boot distinction.
