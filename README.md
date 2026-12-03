@@ -23,3 +23,7 @@ Synthetic simulation is not a reproduction of stock AF. Compare neural methods w
 ## First camera session
 
 Follow [docs/first-session.md](docs/first-session.md) for Windows USB snapshots, offline metadata analysis, and firmware fingerprinting. The tools do not open or command a camera. Hardware measurements remain unverified until an owner-operated session.
+
+## Embedded inference and emulator research
+
+See [fixed-point runtime](docs/embedded-runtime.md) and [offline emulator port work package](docs/emulator-port.md). The C runtime runs host-side only; no camera firmware integration. On Windows run `./tools/desktop_check.ps1` to inventory local prerequisites without installing software.
