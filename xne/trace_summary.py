@@ -5,7 +5,7 @@ import csv
 from decimal import Decimal, InvalidOperation
 import json
 
-FIELDS=("frame.time_epoch","frame.len","usb.bus_id","usb.device_address",
+FIELDS=("frame.time_epoch","frame.cap_len","usb.bus_id","usb.device_address",
         "usb.endpoint_address","usb.transfer_type")
 
 def number(value):
@@ -26,7 +26,7 @@ def summarize(stream,bus,address):
             continue
         try:
             ts=Decimal(row["frame.time_epoch"])
-            length=number(row["frame.len"])
+            length=number(row["frame.cap_len"])
         except (ValueError,InvalidOperation) as exc:
             raise ValueError("Invalid frame metadata") from exc
         if not ts.is_finite() or length<0:

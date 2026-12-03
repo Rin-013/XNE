@@ -21,7 +21,7 @@ If script execution is restricted, do not weaken policy automatically: use USBVi
 
 Only after separate owner approval, install official Wireshark/USBPcap through normal user-reviewed installation and capture ordinary official tether software activity. Do not initiate undocumented traffic. USBPcap can capture other devices, including private data; isolate camera traffic, keep capture private and avoid collecting unrelated traffic. Identify USB bus and current device address from Wireshark, confirm it belongs to X-H1, then stop capture. Export metadata only from the existing capture (example bus 1, address 3; replace with observed values):
 ```powershell
-tshark -r data/local/camera.pcapng -Y "usb.bus_id == 1 && usb.device_address == 3" -T fields -E header=y -E separator=, -E occurrence=f -e frame.time_epoch -e frame.len -e usb.bus_id -e usb.device_address -e usb.endpoint_address -e usb.transfer_type > data/local/trace.csv
+tshark -r data/local/camera.pcapng -Y "usb.bus_id == 1 && usb.device_address == 3" -T fields -E header=y -E separator=, -E occurrence=f -e frame.time_epoch -e frame.cap_len -e usb.bus_id -e usb.device_address -e usb.endpoint_address -e usb.transfer_type > data/local/trace.csv
 python -m xne.trace_summary data/local/trace.csv --bus 1 --address 3
 ```
 Use PowerShell 7+ for UTF-8 redirection or explicitly save CSV as UTF-8. Check field availability in installed tshark using -G fields; stop if missing. Do not export packet payloads or replay commands. The report counts frames, not commands or successful transfers; request/response latency requires later validated correlation. Record tool version, mode, firmware version, session notes, and human approval locally.

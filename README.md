@@ -19,3 +19,7 @@ python -m xne.train --epochs 12 --output artifacts/focusnet.pt
 python -m xne.benchmark --model artifacts/focusnet.pt --episodes 40
 ```
 Synthetic simulation is not a reproduction of stock AF. Compare neural methods with classical predictors and validate with camera traces before hardware integration.
+
+## First camera session
+
+Follow [docs/first-session.md](docs/first-session.md) for Windows USB snapshots, offline metadata analysis, and firmware fingerprinting. The tools do not open or command a camera. Hardware measurements remain unverified until an owner-operated session.
