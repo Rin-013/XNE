@@ -157,3 +157,35 @@ be declared together`. The shared XPP catalog already contains the GPIO
 register map. The new refusal identifies missing X-H1 reset levels or an
 explicitly scoped model for the first-instruction experiment. Neither
 assembly probe ran guest code.
+
+## First instruction on the FujiMod XPP board
+
+The scoped strict fixture executed the raw X-H1 application entry at
+`0x57980` on core 0 in two independent one-instruction runs. FujiMod's
+per-core counters reported `[1, 0]` and each trace recorded the same
+four-byte instruction address. A 128-instruction run and two
+one-million-instruction runs reached their limits. The longest run reached
+ten million instructions, split evenly across the two modeled cores, within
+the configured two-second wall limit. The receipt reported strict mode, exact
+policy, and no device refusal or discovery callee stub. It recorded no
+display frame or shooting screen. Instruction count alone cannot show
+whether the firmware progressed beyond an initialization loop.
+
+The [scoped fixture evidence](../evidence/xh1-scoped-board-entry.json)
+includes the exact catalog additions. Use its two `fixture_catalog` entries
+in a separate checkout at the recorded upstream pin, then rebuild the CLI
+with the native toolchain. From the XNE checkout, run
+`.venv/bin/python tools/xh1_board_probe.py /absolute/path/to/fujimod-emulator`.
+The runner verifies both hashes and removes its temporary decoded image on
+exit. Override the default one-instruction repeats and 128-instruction run
+with repeatable `--budget` options.
+
+The entry address and raw image come from the exact X-H1 update. The partial
+memory extent comes from the X-H1 overlay descriptors. Both cores use
+synthetic ARM supervisor state and default handoff registers. Seven
+peripheral windows are omitted by the scoped assembler configuration.
+The plan includes an erased placeholder flash asset while the flash
+controller is omitted. The result establishes guest execution on the actual
+FujiMod board path under these assumptions. Full camera startup still needs
+the loader handoff, the remaining firmware mappings, and exact-body reset
+and peripheral evidence.
