@@ -137,3 +137,23 @@ a write-protection fault at `0x5bac8` from `0x58964` on fetch event 325,604.
 Two fresh runs agree. The address falls inside the loaded raw image. Its
 role and expected guest permissions require further analysis before changing
 the harness mapping.
+
+The store at `0x58964` writes the value 2 to `0x5bac8`, and a nearby path
+polls for that value before installing the translation table. The CPU probe
+allowed writes on just the containing guest page `[0x5b000, 0x5c000)`. Two
+fresh runs reached the same read fault at `0x4920c` on fetch event 325,724.
+The firmware calculates this address as CBAR plus `0x1000`, which is the
+GIC distributor offset in the pinned XPP model. Bare Unicorn supplied a
+zero CBAR. FujiMod's XPP SoC model declares CBAR `0xffff0000` and a GIC
+distributor at `0xffff1000`. The X-H1 code independently corroborates the
+offset. The absolute base remains an upstream model assumption. The local
+CPU variant and raw receipt are `artifacts/xh1-cpu-probe/run-mailbox.py` and
+`artifacts/native-bringup-2026-12-03/xh1-mailbox-receipt.json`.
+
+The isolated FujiMod assembly fixture presented an empty reset input and
+board object, then supplied the required `dram_basis` text describing the
+overlay-derived lower bound. It advanced to `GPIO map and body input must
+be declared together`. The shared XPP catalog already contains the GPIO
+register map. The new refusal identifies missing X-H1 reset levels or an
+explicitly scoped model for the first-instruction experiment. Neither
+assembly probe ran guest code.

@@ -113,7 +113,28 @@
         "write_protected_address": "0x5bac8",
         "fetch_events_including_fault": 325604,
         "identical_fresh_runs": 2
+      },
+      "writable_startup_page_variant": {
+        "range": "[0x5b000, 0x5c000)",
+        "basis": "Store of value 2 to 0x5bac8 followed by nearby polling for value 2. One mixed code/data guest page is writable in this fixture.",
+        "fault_pc": "0x4920c",
+        "fault_read_address": "0x1000",
+        "fetch_events_including_fault": 325724,
+        "cause": "The instruction accesses CPU configuration base (CBAR) plus 0x1000. The naked Unicorn core returns zero for CBAR.",
+        "upstream_modeled_distributor_address": "0xffff1000",
+        "identical_fresh_runs": 2,
+        "receipt_sha256": "3d392fa27dab510bf51b2bde66cf4403f07cbc261972d7af3ff767b01cbebe83"
       }
+    },
+    "empty_board_fixture": {
+      "exit_code": 1,
+      "stderr": "fujimod-emulator: catalog: catalog/bodies/xh1/body.json: missing field `dram_basis` at line 22 column 15",
+      "guest_execution": false
+    },
+    "board_dram_basis_fixture": {
+      "exit_code": 1,
+      "stderr": "fujimod-emulator: GPIO map and body input must be declared together",
+      "guest_execution": false
     }
   },
   "note": "Native Apple Silicon CLI built and help executed. Explicit boot request used exact policy, one-instruction and one-wall-second limits; refused missing firmware identity before guest execution. Generic CLI wording says after boot ROM but this is an input/planning refusal, not ROM execution. Source catalog remains unchanged at pin; no first instruction, display or REC. Partial local parser metadata in xh1-215-analysis.json; no proprietary bytes tracked."
