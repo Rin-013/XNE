@@ -247,3 +247,28 @@ the exact catalog inputs and stops. To reproduce, build the recorded
 catalog fixture and use the callback runner with `--update-flash --budget
 8000000 --budget 8000000`. An uninstrumented build reports the same fault
 address without the end of the request.
+
+### DMA span and subsequent initialization writes
+
+The pinned PL330 interpreter's existing read-only preview measured a
+single `0xd0000`-byte data copy on channel 4 from flash aperture address
+`0xf3840000` to `[0x3268000, 0x3338000)`. Its 64-byte stores account for
+the successive faults at the previous fixture's RAM boundaries. The
+copy sources bytes beyond the known update slice. They are erased bytes
+in this fixture, and the exact camera's contents there remain unknown.
+
+Extending the modeled address range to cover the complete DMA destination
+advanced two fresh runs past that request to a CPU write at `0x33c4700`.
+Fault register diagnostics and the firmware's fill loop show a zero-fill
+request for `0x4000` words. Covering that request advanced two more runs
+to a `0xc0`-word zero fill starting at `0x33e4a00`. Each pair reached the
+same PC and address. These are lower bounds for the scoped virtual
+memory layout. No display frame was captured.
+
+Reproduce using the recorded firmware catalog entry in the isolated
+checkout and the same callback and flash runner command as above.
+The local diagnostic build prints the channel-4 transfer preview at
+PL330 DMAGO, annotates failed stores with their initial addresses and
+progress, and appends R0, R1, R2 and LR to unmapped ARM faults.
+The diagnostics change no execution behavior.
+[Transfer and fault evidence](../evidence/xh1-flash-dma-span.json).
