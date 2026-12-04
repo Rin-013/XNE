@@ -319,3 +319,28 @@ The longer runs use `--budget 30000000 --budget 30000000 --wall-seconds 12
 Each invocation gets a new ignored frame directory. Neither run produced
 a PNG. Flash bytes beyond the update extent still use the erased fixture.
 [Paired run evidence and fixture](../evidence/xh1-extended-startup.json).
+
+### ADC, GPIO, and a firmware exception loop
+
+The measured copy and subsequent 128 KiB zero fill let two strict runs
+reach the first ADC access at `0xfff19000`. Attaching the pinned ADC
+model with twelve synthetic zero samples advanced both runs to a GPIO
+write at `0xfff0c01c`. Attaching the pinned GPIO model with sixteen
+synthetic zero input banks let two fresh runs reach 30 million instructions
+with the same per-core counts. Actual X-H1 wiring and input levels remain
+unmeasured. No startup code or device response was patched.
+
+At 100 million instructions, both runs had the same per-core counts and
+their 1,024-entry trace tails were entirely at `0x57bc4`. The instruction
+there branches to itself. Two event-triggered traces show core 0 reaching
+it through the firmware's exception handling code. The saved exception
+record at `0x7f6c8` had tag 2 and identical context words in two fresh
+runs. The record's saved PC field was zero. The exception trigger and
+upstream cause still need to be established.
+
+The isolated diagnostics rewrote only trace retention, first as a rolling
+tail and then freezing on entry to `0x57bc4`. The final CLI variant reads the
+68-byte guest exception record after the run and logs its tag and context.
+All captured frame directories were empty. The
+[scoped fixture and repeated-run evidence](../evidence/xh1-adc-gpio-exception.json)
+include the exact reset inputs, trace hashes, and saved context.
