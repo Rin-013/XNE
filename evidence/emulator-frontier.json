@@ -32,6 +32,26 @@
       "passed": 3,
       "failed": 0,
       "filtered_out": 17
+    },
+    "identity_only_experiment": {
+      "catalog_record": {
+        "$schema": "https://fujimod.com/schemas/firmware.schema.json",
+        "schema": 1,
+        "id": "xh1-215",
+        "body_id": "xh1",
+        "version": "2.15",
+        "update": {
+          "size": 54407600,
+          "sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0"
+        }
+      },
+      "checkout": "artifacts/fujimod-identity-test",
+      "execution_policy": "exact",
+      "instruction_limit": 1,
+      "wall_seconds": 1,
+      "exit_code": 1,
+      "stderr": "fujimod-emulator: camera open stopped after boot ROM: catalog: firmware xh1-215 declares no start",
+      "first_instruction": null
     }
   },
   "note": "Native Apple Silicon CLI built and help executed. Explicit boot request used exact policy, one-instruction and one-wall-second limits; refused missing firmware identity before guest execution. Generic CLI wording says after boot ROM but this is an input/planning refusal, not ROM execution. Source catalog remains unchanged at pin; no first instruction, display or REC. Partial local parser metadata in xh1-215-analysis.json; no proprietary bytes tracked."
