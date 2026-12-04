@@ -223,3 +223,27 @@ Use the scoped fixture and add
 as `hardware.reset_inputs.pll_input` in the separate test checkout and
 rebuild the CLI. The evidence stores trace fingerprints and addresses.
 Full traces and decoded data stay local.
+
+## Flash access after the PLL wait
+
+A complete three-million-entry trace advanced beyond the PLL code and
+reported no first frame. With an eight-million-instruction ceiling the
+same fixture stopped at the first unowned write to the XPP flash controller,
+`0xfff1402c`. Re-enabling the existing flash and DMA models and selecting
+`--update-flash` backs the virtual aperture with the inverted update slice
+starting at the descriptor-derived DAT offset `0x274`. The model supplies
+erased bytes beyond the slice. The runner stores the decoded data only in
+its temporary local directory.
+
+Two fresh runs with flash backing reached a 64-byte guest bus request at
+`[0x3268000, 0x3268040)`. After enlarging the virtual extent just enough to
+cover that request, two fresh runs reached `[0x3269000, 0x3269040)`.
+The repeated request at the next boundary makes the final required extent
+an open question. These addresses cannot establish installed DRAM size.
+The isolated build added error context for the request end in
+`board/memory.rs` and `board/domain/worker.rs`; it changed no bus behavior.
+The [fixture and receipts](../evidence/xh1-post-pll-flash.json) record
+the exact catalog inputs and stops. To reproduce, build the recorded
+catalog fixture and use the callback runner with `--update-flash --budget
+8000000 --budget 8000000`. An uninstrumented build reports the same fault
+address without the end of the request.

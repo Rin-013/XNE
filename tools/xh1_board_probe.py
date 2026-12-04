@@ -18,6 +18,7 @@ def main():
         "--candidate-callback", type=Path, metavar="DECOMPRESSOR",
         help="test the first Method-4 image entry as R0 using the pinned decompression CLI",
     )
+    parser.add_argument("--update-flash", action="store_true", help="use the descriptor-derived update slice as virtual flash backing")
     args = parser.parse_args()
     if not 1 <= args.trace_limit <= 10_000_000:
         parser.error("trace limit must be between 1 and 10,000,000 entries")
@@ -39,7 +40,18 @@ def main():
     with TemporaryDirectory(dir=root / "artifacts", prefix="xh1-board-") as tmp:
         local = Path(tmp)
         (local / "raw.bin").write_bytes(image)
-        (local / "erased.bin").write_bytes(b"\xff" * 4096)
+        flash_name = "erased.bin"
+        flash = b"\xff" * 4096
+        if args.update_flash:
+            descriptors = json.loads((root / "evidence/xh1-215-section-probe.json").read_text())
+            if descriptors["update_sha256"] != evidence["sha256"]:
+                raise ValueError("flash mapping evidence does not match the update")
+            bias = descriptors["flash_to_dat_bias"]
+            with update.open("rb") as source:
+                source.seek(bias)
+                flash = source.read().translate(bytes(range(255, -1, -1)))
+            flash_name = "update-flash.bin"
+        (local / flash_name).write_bytes(flash)
         entry = [["Pc", raw["declared_entry"]], ["Pstate", 0xd3]]
         images = [{"address": raw["declared_base"], "file": "raw.bin", "sha256": raw["sha256"]}]
         if args.candidate_callback:
@@ -60,7 +72,7 @@ def main():
                                "sha256": stream["decoded_sha256"]})
             entry.append([{"Arm32": {"R": 0}}, streams[0]["inner_header"]["entry"]])
         plan = {
-            "configuration_id": "xh1-215", "flash": "erased.bin",
+            "configuration_id": "xh1-215", "flash": flash_name,
             "images": images,
             "board": {"kind": "xpp", "registers": [entry, entry]},
         }
