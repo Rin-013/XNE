@@ -293,3 +293,13 @@ interpretation. The physical flash contents beyond the update slice and
 installed RAM capacity remain unknown. No frame was verified.
 
 [Reproduction fixture, transfer sizes, and repeated stops](../evidence/xh1-post-dma-initialization.json).
+
+Mapping the measured 1,792-byte span at `0x3408000` let both fresh runs
+continue through three additional flash transfers. The same firmware copy
+routine later reused that destination with a different length. It reported
+`0x8e0` groups of eight bytes and no tail, for a total of `0x4700` bytes.
+It faulted after copying the first page, leaving `0x6e0` groups. The
+observed exclusive endpoint is `0x340c700`. The paired runs stopped before
+a display frame. The source remains in the erased tail fixture.
+
+[Per-run fixture limits and DMA previews](../evidence/xh1-later-flash-copies.json).
