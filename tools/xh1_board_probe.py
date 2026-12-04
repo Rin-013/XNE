@@ -13,7 +13,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path, help="FujiMod CLI built with the scoped X-H1 fixture")
     parser.add_argument("--budget", action="append", type=int, help="instruction limit, repeatable")
+    parser.add_argument("--trace-limit", type=int, default=32, help="PC entries saved per run")
+    parser.add_argument(
+        "--candidate-callback", type=Path, metavar="DECOMPRESSOR",
+        help="test the first Method-4 image entry as R0 using the pinned decompression CLI",
+    )
     args = parser.parse_args()
+    if not 1 <= args.trace_limit <= 10_000_000:
+        parser.error("trace limit must be between 1 and 10,000,000 entries")
     budgets = args.budget or [1, 1, 128]
     if any(not 1 <= count <= 10_000_000 for count in budgets):
         parser.error("budget must be between 1 and 10,000,000 instructions")
@@ -34,9 +41,27 @@ def main():
         (local / "raw.bin").write_bytes(image)
         (local / "erased.bin").write_bytes(b"\xff" * 4096)
         entry = [["Pc", raw["declared_entry"]], ["Pstate", 0xd3]]
+        images = [{"address": raw["declared_base"], "file": "raw.bin", "sha256": raw["sha256"]}]
+        if args.candidate_callback:
+            streams = evidence["validated_method4_streams"]
+            for index, stream in enumerate(streams):
+                with update.open("rb") as source:
+                    source.seek(stream["dat_offset"])
+                    packed = source.read(stream["packed_size"]).translate(bytes(range(255, -1, -1)))
+                decoded = subprocess.run(
+                    [str(args.candidate_callback.resolve())], input=packed,
+                    capture_output=True, check=True, timeout=10,
+                ).stdout
+                if hashlib.sha256(decoded).hexdigest() != stream["decoded_sha256"]:
+                    raise ValueError("decoded stream does not match the verified inventory")
+                name = f"method4-{index}.bin"
+                (local / name).write_bytes(decoded)
+                images.append({"address": stream["inner_header"]["base"], "file": name,
+                               "sha256": stream["decoded_sha256"]})
+            entry.append([{"Arm32": {"R": 0}}, streams[0]["inner_header"]["entry"]])
         plan = {
             "configuration_id": "xh1-215", "flash": "erased.bin",
-            "images": [{"address": raw["declared_base"], "file": "raw.bin", "sha256": raw["sha256"]}],
+            "images": images,
             "board": {"kind": "xpp", "registers": [entry, entry]},
         }
         (local / "plan.json").write_text(json.dumps(plan))
@@ -49,7 +74,7 @@ def main():
             result = subprocess.run(
                 [str(exe), "boot", "--camera", json.dumps(camera), "--instruction-limit", str(count),
                  "--wall-seconds", "2", "--cpu-backend", "unicorn", "--trace", str(local / "trace.json"),
-                 "--trace-limit", "32"], capture_output=True, text=True, timeout=20)
+                 "--trace-limit", str(args.trace_limit)], capture_output=True, text=True, timeout=20)
             trace = local / "trace.json"
             receipts.append({"budget": count, "exit_code": result.returncode, "stdout": result.stdout,
                              "stderr": result.stderr, "trace": trace.read_text() if trace.exists() else None})

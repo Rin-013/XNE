@@ -1,0 +1,105 @@
+{
+  "schema": "xne.xh1.startup-waits.v1",
+  "base_fixture": "xh1-scoped-board-entry.json",
+  "baseline": {
+    "instruction_limit": 1000000,
+    "instructions_by_core": [
+      500000,
+      500000
+    ],
+    "last_traced_pc_by_core": [
+      "0x400e8",
+      "0x400dc"
+    ],
+    "raw_wait_entries_by_core": [
+      8755,
+      8800
+    ],
+    "callback_entries": 0,
+    "pll_wait_exits": 0,
+    "trace_sha256": "148e363047014869760e6bc2fdb10028ac8db11af77f14bc2e2538713bc6bfb1"
+  },
+  "candidate_callback": {
+    "instruction_limit": 1000000,
+    "instructions_by_core": [
+      563694,
+      436306
+    ],
+    "last_traced_pc_by_core": [
+      "0x5aba4",
+      "0xd40868"
+    ],
+    "raw_wait_entries_by_core": [
+      6,
+      1500
+    ],
+    "callback_entries": 1,
+    "pll_wait_exits": 0,
+    "trace_sha256": "c62fbd9116db965c8478772cd4092a969c9b30d536a7463875c8b48e3b0648e7"
+  },
+  "candidate_callback_longer": {
+    "instruction_limit": 2000000,
+    "instructions_by_core": [
+      1563694,
+      436306
+    ],
+    "last_traced_pc_by_core": [
+      "0xc9b5dc",
+      "0xd40868"
+    ],
+    "raw_wait_entries_by_core": [
+      6,
+      1500
+    ],
+    "callback_entries": 1,
+    "pll_wait_exits": 0,
+    "trace_sha256": "d964567ed4fe0bf06bb632f64196d6c05cd4d621277ed7c93ec1174243c1672a"
+  },
+  "candidate_callback_with_pll": {
+    "instruction_limit": 1000000,
+    "instructions_by_core": [
+      563694,
+      436306
+    ],
+    "last_traced_pc_by_core": [
+      "0xc9adb8",
+      "0xd40868"
+    ],
+    "raw_wait_entries_by_core": [
+      6,
+      1500
+    ],
+    "callback_entries": 1,
+    "pll_wait_exits": 1,
+    "trace_sha256": "198e30791572bd2ddc531ccad40f1f0f4f16fa4e2dd9d1b04ba6a43340a243e5"
+  },
+  "repeated_identical_traces": [
+    "candidate_callback",
+    "candidate_callback_with_pll"
+  ],
+  "raw_wait": {
+    "entry": "0x400c8",
+    "per_core_pointer_slots": [
+      "0x5bfb4",
+      "0x5bfb8"
+    ],
+    "condition": "Waits until the per-core pointer is nonzero, then checks the pointed-to state."
+  },
+  "pll_wait": {
+    "pc": "0xc9b5d4",
+    "register": "0xfff0b06c",
+    "mask": 2,
+    "exit_pc": "0xc9b5f0",
+    "fixture_input": {
+      "running": [
+        0
+      ],
+      "basis": "Synthetic loader power state. X-H1 2.15 callback sets control bit 26 and waits for status bit 1 at 0xfff0b06c. The pinned clock model links that bit to PLL index 0 and holds it at reset."
+    }
+  },
+  "assumptions": [
+    "Method-4 stream 0 header entry is assigned as R0 callback. Exact loader assignment remains unverified. Both verified streams are mapped using actual decoded bytes.",
+    "PLL 0 is initially powered and enabled in the second variant. Actual X-H1 loader clock state remains unverified.",
+    "Full display and shooting screen remain outside this experiment."
+  ]
+}

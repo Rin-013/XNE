@@ -189,3 +189,37 @@ controller is omitted. The result establishes guest execution on the actual
 FujiMod board path under these assumptions. Full camera startup still needs
 the loader handoff, the remaining firmware mappings, and exact-body reset
 and peripheral evidence.
+
+## Reproducible transitions past the first startup waits
+
+A complete one-million-entry baseline trace reached the same loop at
+`0x400c8` on both cores. The loop indexes pointer slots at `0x5bfb4` and
+`0x5bfb8` using MPIDR, waits for a nonzero pointer, then tests a flag in the
+pointed-to state. The final traced PCs were `0x400e8` and `0x400dc`.
+
+The candidate callback experiment decodes and hash-checks both Method-4
+streams and maps their actual decoded bytes. It uses the first stream's
+declared entry `0xd40870` as R0 in the raw entry fixture. Local analysis
+already identified R0 as the optional callback. The real loader's choice
+still needs verification. Two fresh complete traces were identical.
+Core 0 called the candidate and moved into the compressed image. Core 1
+passed the raw loop and reached a firmware wait-for-interrupt instruction
+at `0xd40868`. Core 0 instead polled mask `0x2` at `0xfff0b06c`.
+The two-million-instruction callback run remained at this PLL wait.
+
+The pinned XPP clock model assigns that status bit to PLL index 0. A separate
+fixture declared this PLL running at handoff, leaving all other reset inputs
+as before. The modeled PLL responds to guest control writes and schedules
+lock on virtual time. Two fresh strict, exact runs produced identical
+one-million-entry traces and each hit the PLL routine's successful exit at
+`0xc9b5f0` once. There was no injected register read or patched guest code.
+Core 0 advanced into `0xc9ad9c`–`0xc9adb8` by the trace limit. The assumed
+initial clock state remains a fixture input.
+
+Use the scoped fixture and add
+`--candidate-callback /absolute/path/to/fujimod-decompress --budget 1000000
+--trace-limit 1000000` to the board runner. For the PLL trial, add
+`pll_wait.fixture_input` from [the trace evidence](../evidence/xh1-startup-waits.json)
+as `hardware.reset_inputs.pll_input` in the separate test checkout and
+rebuild the CLI. The evidence stores trace fingerprints and addresses.
+Full traces and decoded data stay local.
