@@ -15,13 +15,24 @@
     "run_configuration": false
   },
   "local": {
-    "upstream_build": null,
-    "update_sha256": null,
+    "upstream_build": true,
+    "update_sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0",
     "rom_sha256": null,
     "first_instruction": null,
     "first_display": null,
     "rec": null,
-    "first_frontier": null
+    "first_frontier": "body xh1 has no firmware 2.15; the catalog has none",
+    "explicit_boot_exit_code": 1,
+    "native_architecture": "arm64",
+    "firmware_parser_tests": {
+      "unit_passed": 14,
+      "cli_passed": 2
+    },
+    "catalog_plans_tests": {
+      "passed": 3,
+      "failed": 0,
+      "filtered_out": 17
+    }
   },
-  "note": "Repository inspection only. Absence of run configuration alone does not prevent a boot; startup and body records matter. No exact-model execution attempted."
+  "note": "Native Apple Silicon CLI built and help executed. Explicit boot request used exact policy, one-instruction and one-wall-second limits; refused missing firmware identity before guest execution. Generic CLI wording says after boot ROM but this is an input/planning refusal, not ROM execution. Source catalog remains unchanged at pin; no first instruction, display or REC. Partial local parser metadata in xh1-215-analysis.json; no proprietary bytes tracked."
 }

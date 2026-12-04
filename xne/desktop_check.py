@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import sys
 
-TOOLS = ("git", "clang", "cmake", "ninja", "mise", "rustc", "cargo")
+TOOLS = ("git", "clang", "cmake", "ninja", "mise", "rustc", "cargo", "pkg-config")
 
 
 def check_tool(name, *, which=shutil.which, run=subprocess.run):

@@ -16,6 +16,11 @@ The source-level refusal chain is:
 
 The bundled `crates/emulator-camera/tests/integration/catalog_plans.rs` test lists firmware identities exhaustively. X-H1 is absent because it has no identity record; running this test alone cannot produce an X-H1 refusal. Add an explicit X-H1 planner request or invoke the CLI once built, preserving stdout, stderr and exit status.
 
+Executed later in this session: the native arm64 CLI's explicit X-H1 2.15
+`boot` request with exact policy and a one-instruction limit exited 1 and
+confirmed `body xh1 has no firmware 2.15; the catalog has none`. No guest
+instruction ran. See [native-bringup.md](native-bringup.md) for logs and limits.
+
 ## Application entry is the first target
 
 `crates/emulator-boot/src/lib.rs::boot_rom_use` returns `BootRomUse::Unused` for `StartupPath::Application`. Thus the XPP application-entry path can avoid a ROM once all other facts are available. The shared CLI README's boot-ROM discussion does not make a sibling ROM necessary or acceptable for this path. Full ROM boot remains a separate objective with separate exact-model identity and hardware requirements.

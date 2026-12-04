@@ -1,0 +1,14 @@
+{
+  "schema": "xne.firmware.provenance.v1",
+  "body": "xh1",
+  "version": "2.15",
+  "source": "https://www.fujifilm-x.com/global/support/download/firmware/cameras/x-h1/",
+  "download_url": "https://dl.fujifilm-x.com/support/firmware/x-h1-215-og6u23as/FWUP0015.DAT",
+  "retrieved_date": "2026-12-03",
+  "size": 54407600,
+  "sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0",
+  "terms_reviewed": true,
+  "terms_note": "Download agreement Article 3 restricts reverse engineering, decompilation and disassembly. Downloading signifies agreement. No assessment of legal exceptions is made.",
+  "authenticity": "Downloaded over HTTPS from Fujifilm; SHA-256 is local content identity, not vendor signature verification.",
+  "physical_camera_access": false
+}
