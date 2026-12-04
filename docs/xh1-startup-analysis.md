@@ -272,3 +272,24 @@ PL330 DMAGO, annotates failed stores with their initial addresses and
 progress, and appends R0, R1, R2 and LR to unmapped ARM faults.
 The diagnostics change no execution behavior.
 [Transfer and fault evidence](../evidence/xh1-flash-dma-span.json).
+
+### Later flash copies and buffer initialization
+
+Covering the measured zero fill at `0x33e4a00` exposed later channel-4
+flash copies. In two fresh runs per fixture, increasing the virtual extent
+to each observed destination advanced startup through the same sequence.
+The latest two runs completed the copy to
+`[0x33d8000, 0x3408000)`, then stopped in the firmware copy at `0xd3b458`.
+The faulted write is at `0x3408004`, the second word of the first eight-byte
+group. At that point the counter is `0xe0` with no residual tail, which
+gives the requested range `[0x3408000, 0x3408700)`. The source is the
+`0x12c2ec0` buffer just filled by the flash transfer from `0xf39e0000`.
+
+The earlier occurrence of the same routine copied `0xc700` bytes from
+that buffer to `0x33f8000`. The fault's R2 value of `0xffffffff` was loaded
+data from the erased flash fixture, while R7 and R12 held the copy counts.
+This distinguishes an ordinary bounded copy from a possible corrupt-length
+interpretation. The physical flash contents beyond the update slice and
+installed RAM capacity remain unknown. No frame was verified.
+
+[Reproduction fixture, transfer sizes, and repeated stops](../evidence/xh1-post-dma-initialization.json).
