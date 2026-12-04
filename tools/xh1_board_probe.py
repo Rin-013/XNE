@@ -21,6 +21,10 @@ def main():
         help="test the first Method-4 image entry as R0 using the pinned decompression CLI",
     )
     parser.add_argument("--update-flash", action="store_true", help="use the descriptor-derived update slice as virtual flash backing")
+    parser.add_argument(
+        "--raw-sections", action="store_true",
+        help="load verified raw sections 1 through 4 and their descriptor block",
+    )
     args = parser.parse_args()
     if not 1 <= args.trace_limit <= 10_000_000:
         parser.error("trace limit must be between 1 and 10,000,000 entries")
@@ -58,6 +62,20 @@ def main():
         (local / flash_name).write_bytes(flash)
         entry = [["Pc", raw["declared_entry"]], ["Pstate", 0xd3]]
         images = [{"address": raw["declared_base"], "file": "raw.bin", "sha256": raw["sha256"]}]
+        if args.raw_sections:
+            manifest = json.loads((root / "evidence/xh1-raw-sections.json").read_text())
+            if manifest["update_sha256"] != evidence["sha256"]:
+                raise ValueError("raw section manifest does not match the update")
+            with update.open("rb") as source:
+                for section in manifest["sections"]:
+                    source.seek(section["dat_offset"])
+                    data = source.read(section["declared_extent"]).translate(bytes(range(255, -1, -1)))
+                    if hashlib.sha256(data).hexdigest() != section["sha256"]:
+                        raise ValueError(f"raw section {section['id']} differs from its inventory")
+                    name = f"raw-section-{section['id']}.bin"
+                    (local / name).write_bytes(data)
+                    images.append({"address": section["declared_base"], "file": name,
+                                   "sha256": section["sha256"]})
         if args.candidate_callback:
             streams = evidence["validated_method4_streams"]
             for index, stream in enumerate(streams):

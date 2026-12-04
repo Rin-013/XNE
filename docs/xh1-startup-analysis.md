@@ -344,3 +344,34 @@ tail and then freezing on entry to `0x57bc4`. The final CLI variant reads the
 All captured frame directories were empty. The
 [scoped fixture and repeated-run evidence](../evidence/xh1-adc-gpio-exception.json)
 include the exact reset inputs, trace hashes, and saved context.
+
+### Resolving two exceptions with firmware image data
+
+A 32,768-entry trace frozen at the terminal loop identifies the original
+trigger. At `0xd34bc4` the firmware dispatches through a zero function
+pointer, then enters its ARM prefetch-abort vector at `0x58b4c`. The
+firmware's own initializer sets the dispatch table pointer to `0x950400`,
+the start of raw section 3. The verified first table word is `0x96777c`.
+
+Loading raw sections 1–4 moved both strict runs past that null dispatch.
+The next saved exception was at `0xd3fbd0`, where firmware dereferences the
+overlay pointer read from `0x950004`. The separate descriptor block starts
+at DAT offset `0x120274` and maps to `0x950000`; its word at offset 4 is
+`0x9501c8`. Its guest span ends at section 3's base. Section 3's DAT offset
+is separate. The runner's `--raw-sections` flag loads the four sections
+and descriptor block with hash checks and keeps decoded bytes temporary.
+
+With all five raw mappings in place, two fresh runs reached a
+`0x18784`-byte zero-fill at `0x39ff000`. The callee and immediate byte
+count were verified from raw section 3. Mapping through its page-rounded
+endpoint advanced two further runs to the same write at `0x3a1b7c0`
+from `0x969af0`. No frame was captured. The modeled extent is a lower
+bound, and the synthetic reset assumptions from the earlier fixture
+still apply.
+
+Use the firmware catalog entry in
+[the paired run evidence](../evidence/xh1-raw-startup-progress.json)
+with the body fixture above. Reproduce with the callback, update-flash,
+and raw-sections flags, `--budget 70000000 --wall-seconds 25
+--trace-limit 32768 --capture-frames`. The local diagnostic CLI retains
+the trace history leading to the exception loop and reports unmapped accesses.

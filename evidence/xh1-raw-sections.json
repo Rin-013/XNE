@@ -1,0 +1,49 @@
+{
+  "schema": "xne.xh1.raw-section-images.v1",
+  "update_sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0",
+  "sections": [
+    {
+      "id": 1,
+      "declared_base": 1966080,
+      "declared_extent": 4406008,
+      "dat_offset": 22479476,
+      "flash_extent": 4456448,
+      "encoding_flag": 0,
+      "sha256": "7efd05db7034ca74d1495a478d5a58f3f5f819cefbe68bb54f47d87aad87279d"
+    },
+    {
+      "id": 2,
+      "declared_base": 7274496,
+      "declared_extent": 590640,
+      "dat_offset": 28508788,
+      "flash_extent": 655360,
+      "encoding_flag": 0,
+      "sha256": "1767b5a2896fb32b294c1252b99ac302cb886d71a4c8ae4951114ec45d0af294"
+    },
+    {
+      "id": 3,
+      "declared_base": 9765888,
+      "declared_extent": 234176,
+      "dat_offset": 1245812,
+      "flash_extent": 262144,
+      "encoding_flag": 0,
+      "sha256": "e83d68ad18d4dd7ee6026754a1b89c99782dc69da3d194a2d02dc15f42f9b422"
+    },
+    {
+      "id": 4,
+      "declared_base": 10814464,
+      "declared_extent": 234176,
+      "dat_offset": 1770100,
+      "flash_extent": 262144,
+      "encoding_flag": 0,
+      "sha256": "7e324b3a7354d9e89b4b5cefa93a6784ab908d44119b9b9f862f7e86375d81e4"
+    },
+    {
+      "id": "descriptor-block",
+      "declared_base": 9764864,
+      "declared_extent": 1024,
+      "dat_offset": 1180276,
+      "sha256": "606e0d3c90a8bd05fa2d2e2e5c8265e15075e3dc3d29c1f0f04d965e18915e84"
+    }
+  ]
+}
