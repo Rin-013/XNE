@@ -1,0 +1,90 @@
+{
+  "schema": "xne.xh1.extended-startup.v1",
+  "extends": "xh1-later-flash-copies.json",
+  "cases": {
+    "copy-4700": {
+      "exclusive_extent": "0x340d000",
+      "instruction_limit": 10000000,
+      "fresh_runs": 2,
+      "exit_code": 0,
+      "last_diagnostics": [
+        "PL330 preview channel=4 guest_tick=7459103 source=0xf39e0000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=8065890 source=0xf39a0000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=8717919 source=0xf39b0000 destination=0x33d8000 bytes=0x30000",
+        "PL330 preview channel=4 guest_tick=9329627 source=0xf39e0000 destination=0x12c2ec0 bytes=0x10000"
+      ],
+      "receipt_sha256": "5131a6665ba42031363331268418c6bee5bf9916b27a39c435ac4ac44705ae7c",
+      "instructions_by_core": [
+        5372927,
+        4627073
+      ]
+    },
+    "after-10m": {
+      "exclusive_extent": "0x340d000",
+      "instruction_limit": 30000000,
+      "fresh_runs": 2,
+      "exit_code": 1,
+      "last_diagnostics": [
+        "PL330 preview channel=4 guest_tick=9942845 source=0xf39a0000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=10586887 source=0xf39b0000 destination=0x33d8000 bytes=0x30000",
+        "PL330 preview channel=4 guest_tick=11198444 source=0xf39e0000 destination=0x12c2ec0 bytes=0x10000",
+        "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b458, address 0x340d004 r0=0x3408000 r1=0x12c2ec0 r2=0xffffffff r4=0x340d008 r5=0x12c7ec8 r6=0x0 r7=0x10e0 r8=0x48700 r12=0x6e0 r14=0xd25144"
+      ],
+      "receipt_sha256": "62c986afcbcbdce8b961e2fecdde19a41a4bfdc93819903b1b0ad8c6eee7be20",
+      "captured_png_count": 0
+    },
+    "copy-8700": {
+      "exclusive_extent": "0x3411000",
+      "instruction_limit": 30000000,
+      "fresh_runs": 2,
+      "exit_code": 1,
+      "last_diagnostics": [
+        "PL330 preview channel=4 guest_tick=10586887 source=0xf39b0000 destination=0x33d8000 bytes=0x30000",
+        "PL330 preview channel=4 guest_tick=11198444 source=0xf39e0000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=11820639 source=0xf3a00000 destination=0x3428000 bytes=0x10000",
+        "fujimod-emulator: no physical bus memory at 0x3428000, request ends at 0x3428040; PL330 data store (channel 4, SAR=0xf3a00040, DAR=0x3428000, CCR=0x2bd4af5, initial source=Some(4087349248), initial destination=Some(54689792), bytes transferred=0x0)"
+      ],
+      "receipt_sha256": "02cb48503d7b9c36a3e6d60fc09f17ccd2c47ec8323cbb33f3cf3b6ed04b0a80",
+      "captured_png_count": 0
+    },
+    "3428": {
+      "exclusive_extent": "0x3438000",
+      "instruction_limit": 30000000,
+      "fresh_runs": 2,
+      "exit_code": 1,
+      "last_diagnostics": [
+        "PL330 preview channel=4 guest_tick=11198444 source=0xf39e0000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=11820639 source=0xf3a00000 destination=0x3428000 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=12426035 source=0xf3a10000 destination=0x12c2ec0 bytes=0x10000",
+        "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b458, address 0x3438004 r0=0x3438000 r1=0x12c2ec0 r2=0xffffffff r4=0x3438008 r5=0x12c2ec8 r6=0x0 r7=0x1ff8 r8=0x0 r12=0x1ff8 r14=0xd25144"
+      ],
+      "receipt_sha256": "c655e6fec274636e2716ec519631b5d0d89ad90b1743fc474be66cd39eef15f5",
+      "captured_png_count": 0
+    }
+  },
+  "fixture_firmware": {
+    "$schema": "https://fujimod.com/schemas/firmware.schema.json",
+    "schema": 1,
+    "id": "xh1-215",
+    "body_id": "xh1",
+    "version": "2.15",
+    "update": {
+      "size": 54407600,
+      "sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0"
+    },
+    "start": {
+      "kind": "loader"
+    },
+    "dram_address_space": {
+      "limit_bytes": 54755328,
+      "basis": "Observed channel-4 copy to [0x3428000,0x3438000). Installed DRAM unknown."
+    }
+  },
+  "next_cpu_copy": {
+    "dest": "0x3438000",
+    "end_exclusive": "0x3447fc0",
+    "size": "0xffc0",
+    "basis": "0x1ff8 eight-byte groups and no residual tail in two runs"
+  },
+  "first_frame_verified": false
+}

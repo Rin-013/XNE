@@ -303,3 +303,19 @@ observed exclusive endpoint is `0x340c700`. The paired runs stopped before
 a display frame. The source remains in the erased tail fixture.
 
 [Per-run fixture limits and DMA previews](../evidence/xh1-later-flash-copies.json).
+
+### Beyond ten million instructions
+
+Two fresh strict runs reached ten million instructions after the modeled
+extent covered the observed `0x4700`-byte copy. Neither reported a frame.
+A longer run revisited the same buffer with `0x10e0` eight-byte groups and
+no tail, so the modeled extent was increased to cover those `0x8700`
+bytes. The next DMA operation used a 64 KiB destination at `0x3428000`.
+Covering it exposed a second 64 KiB flash read into the staging buffer and
+a CPU copy of `0xffc0` bytes to `[0x3438000, 0x3447fc0)`.
+
+The longer runs use `--budget 30000000 --budget 30000000 --wall-seconds 12
+--capture-frames` alongside the existing callback and update-flash flags.
+Each invocation gets a new ignored frame directory. Neither run produced
+a PNG. Flash bytes beyond the update extent still use the erased fixture.
+[Paired run evidence and fixture](../evidence/xh1-extended-startup.json).

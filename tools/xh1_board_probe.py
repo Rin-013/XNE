@@ -4,7 +4,7 @@ import hashlib
 import json
 import subprocess
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 
 
 
@@ -14,6 +14,8 @@ def main():
     parser.add_argument("executable", type=Path, help="FujiMod CLI built with the scoped X-H1 fixture")
     parser.add_argument("--budget", action="append", type=int, help="instruction limit, repeatable")
     parser.add_argument("--trace-limit", type=int, default=32, help="PC entries saved per run")
+    parser.add_argument("--wall-seconds", type=int, default=2, help="emulator wall limit per run")
+    parser.add_argument("--capture-frames", action="store_true", help="keep frames under ignored artifacts")
     parser.add_argument(
         "--candidate-callback", type=Path, metavar="DECOMPRESSOR",
         help="test the first Method-4 image entry as R0 using the pinned decompression CLI",
@@ -23,8 +25,10 @@ def main():
     if not 1 <= args.trace_limit <= 10_000_000:
         parser.error("trace limit must be between 1 and 10,000,000 entries")
     budgets = args.budget or [1, 1, 128]
-    if any(not 1 <= count <= 10_000_000 for count in budgets):
-        parser.error("budget must be between 1 and 10,000,000 instructions")
+    if any(not 1 <= count <= 100_000_000 for count in budgets):
+        parser.error("budget must be between 1 and 100,000,000 instructions")
+    if not 1 <= args.wall_seconds <= 30:
+        parser.error("wall limit must be between 1 and 30 seconds")
     evidence = json.loads((root / "evidence/xh1-215-analysis.json").read_text())
     raw = evidence["raw_header_candidates"][0]
     update = root / "data/local/firmware/xh1/2.15/FWUP0015.DAT"
@@ -83,13 +87,20 @@ def main():
             "application_plan": str(local / "plan.json"),
         }
         for count in budgets:
+            frame_dir = None
+            output_args = []
+            if args.capture_frames:
+                frame_dir = Path(mkdtemp(dir=root / "artifacts", prefix="xh1-frames-"))
+                output_args = ["--output", str(frame_dir)]
             result = subprocess.run(
                 [str(exe), "boot", "--camera", json.dumps(camera), "--instruction-limit", str(count),
-                 "--wall-seconds", "2", "--cpu-backend", "unicorn", "--trace", str(local / "trace.json"),
-                 "--trace-limit", str(args.trace_limit)], capture_output=True, text=True, timeout=20)
+                 "--wall-seconds", str(args.wall_seconds), "--cpu-backend", "unicorn",
+                 "--trace", str(local / "trace.json"), "--trace-limit", str(args.trace_limit),
+                 *output_args], capture_output=True, text=True, timeout=args.wall_seconds + 18)
             trace = local / "trace.json"
             receipts.append({"budget": count, "exit_code": result.returncode, "stdout": result.stdout,
-                             "stderr": result.stderr, "trace": trace.read_text() if trace.exists() else None})
+                             "stderr": result.stderr, "trace": trace.read_text() if trace.exists() else None,
+                             "frame_directory": str(frame_dir) if frame_dir is not None else None})
             trace.unlink(missing_ok=True)
     print(json.dumps(receipts, indent=2))
 
