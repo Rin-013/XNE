@@ -52,6 +52,68 @@
       "exit_code": 1,
       "stderr": "fujimod-emulator: camera open stopped after boot ROM: catalog: firmware xh1-215 declares no start",
       "first_instruction": null
+    },
+    "loader_declaration_experiment": {
+      "exit_code": 1,
+      "stderr": "fujimod-emulator: camera open stopped after boot ROM: catalog: body xh1 has unknown installed DRAM capacity and firmware xh1-215 declares no DRAM address space",
+      "guest_execution": false
+    },
+    "modeled_extent_experiment": {
+      "exit_code": 1,
+      "stderr": "fujimod-emulator: camera open stopped after boot ROM: firmware xh1-215 starts from an application startup plan, which the catalog does not hold yet; name one in application_plan",
+      "guest_execution": false,
+      "exclusive_lower_bound_bytes": 51232768
+    },
+    "plan_shape_experiment": {
+      "exit_code": 1,
+      "stderr": "fujimod-emulator: X-Processor Pro startup plan core count differs from the selected SoC",
+      "guest_execution": false
+    },
+    "soc_core_count_shape_experiment": {
+      "exit_code": 1,
+      "stderr": "fujimod-emulator: X-Processor Pro assembly requires hardware inputs",
+      "guest_execution": false,
+      "fixture_register_lists": 2
+    },
+    "cpu_only_experiment": {
+      "runtime": "Unicorn Cortex-A7 model, single core",
+      "entry_pc": "0x57980",
+      "post_first_instruction_pc": "0x57984",
+      "one_instruction_repeated": 2,
+      "initial_cpsr": "0xd3, synthetic ARM SVC",
+      "other_registers": "Unicorn defaults; genuine handoff values unknown",
+      "image_only_fault": {
+        "pc": "0x49004",
+        "sp": "0x89800",
+        "write_address": "0x897dc",
+        "fetch_events_including_fault": 67
+      },
+      "synthetic_stack_page": "0x89000 through 0x89fff, read/write, zero initialized",
+      "stack_variant_instruction_budget": 1000000,
+      "emulator_watchdog_us": 1000000,
+      "stack_variant_fault": {
+        "pc": "0x5889c",
+        "sp": "0x897d8",
+        "write_address": "0x10c000",
+        "fetch_events_including_fault": 194708,
+        "identical_fresh_runs": 2
+      },
+      "receipt_sha256": "1090587c1bd212d2bc479a21daa66d24724895d6e9d0d6835abca53dde5cebef",
+      "scope": "Verified firmware bytes in a CPU-only mapping. No XPP board, complete loader handoff, display or REC.",
+      "translation_table_variant": {
+        "mapped_range": "[0x10c000, 0x110000)",
+        "basis": "Firmware clears this range and later installs its base in TTBR0.",
+        "fault_pc": "0x588b8",
+        "fault_write_address": "0x7f710",
+        "fetch_events_including_fault": 211095
+      },
+      "globals_variant": {
+        "additional_synthetic_range": "[0x7f000, 0x80000)",
+        "fault_pc": "0x58964",
+        "write_protected_address": "0x5bac8",
+        "fetch_events_including_fault": 325604,
+        "identical_fresh_runs": 2
+      }
     }
   },
   "note": "Native Apple Silicon CLI built and help executed. Explicit boot request used exact policy, one-instruction and one-wall-second limits; refused missing firmware identity before guest execution. Generic CLI wording says after boot ROM but this is an input/planning refusal, not ROM execution. Source catalog remains unchanged at pin; no first instruction, display or REC. Partial local parser metadata in xh1-215-analysis.json; no proprietary bytes tracked."

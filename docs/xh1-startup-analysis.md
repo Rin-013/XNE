@@ -78,3 +78,62 @@ The next catalog input is a supported start declaration. Source inspection
 shows that firmware address-space validation follows that declaration.
 Both still need evidence from this firmware. The raw-header candidate and
 partially characterized Method-4 streams leave the loader handoff unresolved.
+
+## Section descriptors and native CPU execution
+
+The X-H1 section probe cross-checks three independent image headers against
+one nine-row descriptor table and a common flash-to-DAT offset. It follows
+the descriptor roots to three overlay entries, whose highest exclusive
+address is `0x30dc000`. That address provides a lower bound for a modeled
+mapping. Installed RAM and the full required address space remain unknown.
+
+```sh
+.venv/bin/python -m xne.xh1_section_probe \
+  data/local/firmware/xh1/2.15/FWUP0015.DAT evidence/xh1-215-analysis.json
+```
+
+The first Method-4 image's decoded length rounds to the declared extent on a
+4 KiB boundary. The loader code in that image conditionally zero-fills the
+adjacent range `[0x10ed000, 0x156d000)`, consistent with the section descriptor.
+That operation leaves the semantics of the 2,140 bytes inside the preceding
+page unresolved. Local inspection of the raw entry also found incoming R0
+used as an optional callback and R1 as an optional pointer to a 1,472-byte
+block. The initial values and block contents remain unknown.
+
+In the isolated FujiMod CLI, declaring the test loader exposed the missing
+DRAM extent. Providing the overlay-derived lower bound for planning exposed
+the missing application plan. An empty plan failed the core-count check.
+With two empty register lists matching the upstream SoC model, the CLI
+reached XPP assembly and reported `X-Processor Pro assembly requires hardware
+inputs`. The empty lists are a planning fixture. They convey no X-H1 reset
+state or physical core-count measurement. The test checkout holds the
+catalog metadata and the two plan fixtures remain in the local logs directory.
+
+The CPU-only probe uses the pinned Unicorn archive and verifies the update
+and raw image digests before mapping its read-only executable pages. Two
+fresh runs executed the instruction at `0x57980` and advanced to
+`0x57984`. The probe selects an ARM SVC starting state and uses Unicorn's
+default values for the other registers. With only code mapped, it faults on
+the 67th fetch event at a stack write. With one explicitly synthetic stack
+page, two fresh runs reach the same unmapped write at `0x10c000` from
+`0x5889c` on fetch event 194,708. The count includes the faulting instruction.
+The test verifies execution of the raw image under those CPU assumptions.
+Full XPP assembly and the genuine loader handoff remain open.
+
+The local harness source and runner are in `artifacts/xh1-cpu-probe`. Build
+with Clang against the pinned Unicorn headers and the native build's
+`libunicorn.a`, then run `.venv/bin/python artifacts/xh1-cpu-probe/run.py`
+from the XNE root. The command sandbox traps during Unicorn memory setup on
+this Mac, so the measured run used the approved host command environment.
+The runner emits address traces and exit statuses. Decoded firmware bytes
+are passed in memory and are not saved to disk.
+
+The write at `0x10c000` begins the firmware's 16 KiB translation-table
+initialization. Local ARM inspection verifies that startup clears
+`[0x10c000, 0x110000)` and later installs its base in TTBR0. Mapping that exact
+scratch range advances the CPU probe to a write at `0x7f710`, next to the
+handoff globals. Adding a synthetic writable page for those globals reaches
+a write-protection fault at `0x5bac8` from `0x58964` on fetch event 325,604.
+Two fresh runs agree. The address falls inside the loaded raw image. Its
+role and expected guest permissions require further analysis before changing
+the harness mapping.
