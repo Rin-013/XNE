@@ -531,5 +531,59 @@
       "0x56e48"
     ],
     "omitted_trace_entries": 249991808
+  },
+  "hdmi_observation": {
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_HDMI_TRACE": "1"
+    },
+    "getter": "0xd02090",
+    "status_decoder": "0xd08ffc",
+    "hdmi_conditional_helper": "0xd09064",
+    "paired_runs": [
+      {
+        "fresh_runs": 2,
+        "instruction_ceiling": 100000000,
+        "wall_seconds_per_run": 30,
+        "trace_limit": 4096,
+        "guest_tick": 1365168827,
+        "transmitter_accesses": 52,
+        "phy_status_zero_reads": 1,
+        "first_phy_status_read": "XH1 HDMI tick=1351887428 read4 0xf800c010 -> 0x0",
+        "last_phy_status_read": "XH1 HDMI tick=1351887428 read4 0xf800c010 -> 0x0",
+        "hdmi_trace_sha256": "d9681c35d1135089c35da9eaec7630177a8302832453ccbccff9c43e686f464d",
+        "receipt_sha256": "b592d2b90884bdb57b3aafd09fd52f0a5b698fdc9819b3c4fffeb9d9382acd7d",
+        "captured_pngs_by_run": [
+          0,
+          0
+        ]
+      },
+      {
+        "fresh_runs": 2,
+        "instruction_ceiling": 250000000,
+        "wall_seconds_per_run": 60,
+        "trace_limit": 8192,
+        "guest_tick": 5303966187,
+        "transmitter_accesses": 216,
+        "phy_status_zero_reads": 165,
+        "first_phy_status_read": "XH1 HDMI tick=1351887428 read4 0xf800c010 -> 0x0",
+        "last_phy_status_read": "XH1 HDMI tick=5287886779 read4 0xf800c010 -> 0x0",
+        "hdmi_trace_sha256": "bfe97c1ddb1318838a0ae4c40e403a18421dadf658de03c3891a25f123c7455c",
+        "receipt_sha256": "37f5f17d250fe3ffe1cafe9521d9286467a47f5dd280a587041a5a21762bda2a",
+        "captured_pngs_by_run": [
+          0,
+          0
+        ]
+      }
+    ],
+    "scanout_read_paths": [
+      "0xcec6b0",
+      "0xcec72c"
+    ],
+    "scanout_write_paths": [
+      "0xcef344",
+      "0xcef3c0"
+    ],
+    "local_diagnostic_patch_sha256": "bbc29602302b5b414674cbce01c9372428be74b718a9e31fbe8a0ddade285861"
   }
 }

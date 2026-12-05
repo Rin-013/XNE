@@ -517,3 +517,37 @@ frame, and neither run produced a PNG. The device summary recorded
 scanout controller. This places the next investigation before scanout
 programming. The SD host, ADC, and serial activity shows that the
 firmware continued to service devices over the extended interval.
+
+### HDMI initialization and scanout entry points
+
+The local diagnostic switch `XNE_XH1_HDMI_TRACE=1` logs the HDMI
+transmitter's accesses with guest ticks. It leaves reset values,
+register semantics, and guest execution unchanged. Keep the DMA
+probe and SD fixture from the preceding runs.
+
+At 100 million instructions, both runs recorded the same 52 HDMI
+accesses. Initialization starts at tick `1327825109` and concludes
+with the write at `1327826867`. The only subsequent HDMI access in
+that interval was a read at `0xf800c010` returning zero, at tick
+`1351887428`. This is the pinned transmitter model's disconnected PHY
+status. The firmware getter at `0xd02090` decodes bits 7, 6, 5, 4, 1,
+and 0. One caller at `0xd08ffc` publishes bit 1 separately and
+combines bits 4 through 7 into a second result. A separate firmware
+routine checks bit 1 before calling three helpers. This establishes a
+conditional HDMI path. Whether it also gates internal scanout remains
+unverified.
+
+The firmware contains distinct register access paths for both modeled
+scanout banks. The code around `0xcec6b0` and `0xcec72c` reads
+registers from the `0xfff64000` and `0xfff59000` banks into RAM,
+respectively. The code around `0xcef344` and `0xcef3c0` issues
+writes in those same banks. These locations provide targets for
+following the guest's scanout setup path.
+
+The paired 250-million-instruction runs recorded the same 216 HDMI
+accesses. All 165 accesses after transmitter initialization were
+reads of `0xf800c010` returning zero. They continued through guest
+tick `5287886779`, with both outputs still inactive at the
+instruction ceiling. This distinguishes ongoing PHY polling from
+continued transmitter configuration. Both runs reproduced the
+uninstrumented instruction counts and final guest tick.
