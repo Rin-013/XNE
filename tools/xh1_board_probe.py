@@ -29,10 +29,10 @@ def main():
     if not 1 <= args.trace_limit <= 10_000_000:
         parser.error("trace limit must be between 1 and 10,000,000 entries")
     budgets = args.budget or [1, 1, 128]
-    if any(not 1 <= count <= 100_000_000 for count in budgets):
-        parser.error("budget must be between 1 and 100,000,000 instructions")
-    if not 1 <= args.wall_seconds <= 30:
-        parser.error("wall limit must be between 1 and 30 seconds")
+    if any(not 1 <= count <= 250_000_000 for count in budgets):
+        parser.error("budget must be between 1 and 250,000,000 instructions")
+    if not 1 <= args.wall_seconds <= 60:
+        parser.error("wall limit must be between 1 and 60 seconds")
     evidence = json.loads((root / "evidence/xh1-215-analysis.json").read_text())
     raw = evidence["raw_header_candidates"][0]
     update = root / "data/local/firmware/xh1/2.15/FWUP0015.DAT"

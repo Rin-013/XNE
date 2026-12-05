@@ -500,3 +500,20 @@ geometry and iterates the reported sets and ways. This identifies the
 code at the sampling boundary. The trace alone does not establish that
 the routine remains stuck there. Display bank 0 stayed disabled and
 neither run produced a PNG.
+
+### Extended startup trace
+
+With the same SD and DMA fixtures, run `--budget 250000000 --budget
+250000000 --wall-seconds 60 --trace-limit 8192`. Both runs reached
+250 million instructions at guest tick `5303966187` with matching
+per-core counts, PC traces, and device access counts. The trace
+advanced beyond the cache routine. Its final sample was in a
+raw-section-0 routine that advances a per-core halfword index using
+ARM exclusive accesses.
+
+Both scanout outputs remained inactive, the runtime reported no first
+frame, and neither run produced a PNG. The device summary recorded
+216 accesses to the HDMI transmitter and no accesses to either modeled
+scanout controller. This places the next investigation before scanout
+programming. The SD host, ADC, and serial activity shows that the
+firmware continued to service devices over the extended interval.

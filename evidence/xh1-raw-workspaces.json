@@ -460,5 +460,76 @@
         "sequence": 0
       }
     ]
+  },
+  "sd0_extended_fixture": {
+    "extends": "sd0_fixture",
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "exit_codes": [
+      0,
+      0
+    ],
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "guest_tick": 5303966187,
+    "first_frame_by_run": [
+      null,
+      null
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "device_accesses": {
+      "0xfff19000": 881535,
+      "0xfff1a000": 465030,
+      "0xfff92000": 44634,
+      "0xfff0c000": 49613,
+      "0xfff2d000": 150605,
+      "0xfff29000": 39087,
+      "0xfff20000": 5589,
+      "0xfff0b000": 2179,
+      "0xfff18000": 798,
+      "0xfff2a000": 792,
+      "0xfff14000": 216,
+      "0xf8000000": 216,
+      "0xfff0a000": 108,
+      "0xffc00000": 23,
+      "0xfff2f0a0": 2,
+      "0xfff2f04c": 2,
+      "0xfff1b000": 1,
+      "0xfff2f040": 1
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "be8d70260e199ac333a0e2055b7100ad423c8f06574069142eb52f9eb7a6ddc5",
+    "last_pcs": [
+      "0x56e1c",
+      "0x56e20",
+      "0x56e24",
+      "0x56e28",
+      "0x56e2c",
+      "0x56e30",
+      "0x56e34",
+      "0x56e38",
+      "0x56e3c",
+      "0x56e40",
+      "0x56e44",
+      "0x56e48"
+    ],
+    "omitted_trace_entries": 249991808
   }
 }
