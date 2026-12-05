@@ -619,3 +619,39 @@ An upstream indirect path passes callback `0xd5a9b4` at call
 `0xd5b49c`. That callback can in turn call the display initializer
 at `0xd5aafc`. These exact upstream points were outside this
 counter set and provide positions for tracing initialization dispatch.
+
+### Display callback dispatch
+
+The firmware word at `0x10b13c4` points to `0xd5c96c`. That
+routine calls `0xd5b474`, which passes `0xd5a9b4` as a callback
+at `0xd5b49c`. The callback can invoke the display initializer
+`0xce8c88` at `0xd5aafc`.
+
+The table-driven dispatch routine at `0xd5c218` loads the resource-2
+table from `0x10b13ac`. For this resource the selector index is
+six times the halfword at `0x13bb820` plus the halfword at
+`0x13019dc`, truncated to 16 bits. The dispatcher looks up a
+selector byte in the two-byte rows at `0x10b11dc` and calls the
+corresponding table entry at `0xd5c294`. Row zero selects slot two,
+which is the display callback path above. The guest's runtime state
+values at this dispatcher remain unverified.
+
+The dispatch probe adds these callback entries and call sites to
+the previous landmark set, keeping the same disconnected fixture
+and paired 250-million-instruction limits.
+
+Neither core reached callback registration or invocation in the
+first dispatch probe. The two runs matched the previous guest tick,
+instruction counts and trace. The subsequent selector probe adds the
+generic dispatcher, its indirect call, and the resource-2 preparation
+paths. For example, `0xd5c3dc` dispatches resource 2 after writing
+zero to `0x13bb820`; the branch at `0xd5c3c4` selects this path
+when the byte at `0x136ec6c` is zero.
+
+The selector counters recorded two CPU0 visits to the generic
+dispatcher and two indirect calls in each run. None of the monitored
+resource-2 preparation sites or display callback PCs executed.
+Both outputs stayed disabled and neither run produced a PNG. This
+distinguishes active dispatch from delivery of the display callback.
+The next discriminating observation is the resource argument at
+`0xd5c218` and the actual callee at `0xd5c294` for those two calls.

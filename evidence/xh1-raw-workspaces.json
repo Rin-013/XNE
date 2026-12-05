@@ -898,5 +898,233 @@
       "upstream_callback": "0xd5a9b4",
       "upstream_callback_display_call": "0xd5aafc"
     }
+  },
+  "display_dispatch_probe": {
+    "extends": "display_callers_extended",
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "guest_tick": 5303966187,
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "added_landmark_hits_by_core": {
+      "0xd2c4bc": [
+        0,
+        0
+      ],
+      "0xd5a9b4": [
+        0,
+        0
+      ],
+      "0xd5aafc": [
+        0,
+        0
+      ],
+      "0xd5b474": [
+        0,
+        0
+      ],
+      "0xd5b49c": [
+        0,
+        0
+      ],
+      "0xd5c938": [
+        0,
+        0
+      ],
+      "0xd5c96c": [
+        0,
+        0
+      ],
+      "0xd5c974": [
+        0,
+        0
+      ],
+      "0x18ee528": [
+        0,
+        0
+      ],
+      "0x18ee80c": [
+        0,
+        0
+      ]
+    },
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "ac2a2b216a54d40d579e491913c54ec7586f6480840fb87d5340efc0adf3f6fd",
+    "local_diagnostic_patch_sha256": "35e02306a9a3d3c8787fe768cfb47f63a654c1d65197053e9a5679d4106b93dc",
+    "firmware_dispatch": {
+      "entry": "0xd5c218",
+      "indirect_call": "0xd5c294",
+      "resource_index": 2,
+      "selector_table": "0x10b11dc",
+      "callback_table": "0x10b13bc",
+      "state_halfwords": [
+        "0x13bb820",
+        "0x13019dc"
+      ],
+      "first_field_multiplier": 6,
+      "selector_row_zero_slot": 2,
+      "slot_two_callback": "0xd5c96c",
+      "example_resource_two_dispatch_call": "0xd5c3dc"
+    }
+  },
+  "display_selector_probe": {
+    "extends": "display_dispatch_probe",
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "guest_tick": 5303966187,
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "added_landmark_hits_by_core": {
+      "0xd2c4bc": [
+        0,
+        0
+      ],
+      "0xd5a9b4": [
+        0,
+        0
+      ],
+      "0xd5aafc": [
+        0,
+        0
+      ],
+      "0xd5b474": [
+        0,
+        0
+      ],
+      "0xd5b49c": [
+        0,
+        0
+      ],
+      "0xd5c218": [
+        2,
+        0
+      ],
+      "0xd5c294": [
+        2,
+        0
+      ],
+      "0xd5c3ac": [
+        0,
+        0
+      ],
+      "0xd5c3dc": [
+        0,
+        0
+      ],
+      "0xd5c410": [
+        0,
+        0
+      ],
+      "0xd5c434": [
+        0,
+        0
+      ],
+      "0xd5c45c": [
+        0,
+        0
+      ],
+      "0xd5c484": [
+        0,
+        0
+      ],
+      "0xd5c4ac": [
+        0,
+        0
+      ],
+      "0xd5c4d4": [
+        0,
+        0
+      ],
+      "0xd5c4ec": [
+        0,
+        0
+      ],
+      "0xd5c814": [
+        0,
+        0
+      ],
+      "0xd5c88c": [
+        0,
+        0
+      ],
+      "0xd5c8b8": [
+        0,
+        0
+      ],
+      "0xd5c938": [
+        0,
+        0
+      ],
+      "0xd5c96c": [
+        0,
+        0
+      ],
+      "0xd5c974": [
+        0,
+        0
+      ],
+      "0x18ee528": [
+        0,
+        0
+      ],
+      "0x18ee80c": [
+        0,
+        0
+      ]
+    },
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "6495b9f59ecf38fc0bdc87cdb915281b6074ef6a29202fc5b04cc222351bd4ab",
+    "local_diagnostic_patch_sha256": "3c93a327a488e0028326944b192a7c435abff718eb50fc3079e5440e8cbe20a6",
+    "firmware_dispatch": {
+      "entry": "0xd5c218",
+      "indirect_call": "0xd5c294",
+      "resource_index": 2,
+      "selector_table": "0x10b11dc",
+      "callback_table": "0x10b13bc",
+      "state_halfwords": [
+        "0x13bb820",
+        "0x13019dc"
+      ],
+      "first_field_multiplier": 6,
+      "selector_row_zero_slot": 2,
+      "slot_two_callback": "0xd5c96c",
+      "example_resource_two_dispatch_call": "0xd5c3dc"
+    }
   }
 }
