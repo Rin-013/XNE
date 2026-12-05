@@ -762,3 +762,21 @@ The `0xc9bf50` request is a candidate for the outstanding owner.
 This probe did not capture its return or identify the requesting
 task, so it cannot establish ownership. Both runs finished with zero
 display PNGs.
+
+### Confirmed handle acquisition and event wait
+
+Two paired 120-million-instruction probes with
+`XNE_XH1_COMPETING_OPEN_TRACE=1` confirmed the earlier acquisition.
+CPU0 calls the competing open at `0xce311c`, requests handle
+27 at `0xc9bf50`, sees a zero return at `0xc9bf54`, and then
+returns success to its caller at `0xce3120`. The open's
+configuration selects index 2.
+
+The follow-through probe adds `XNE_XH1_DISPLAY_LANDMARKS=1` for
+the subsequent caller PCs. Both traces reach the operation at
+`0xce31f8` and proceed down its successful return path. At
+`0xce3210`, the caller invokes `0xd37784` with an event mask of
+3 and timeout `-1`. Neither trace reaches the next instruction,
+the cleanup call at `0xce3250`, or the cleanup routine at
+`0xc9c098`. The remaining question is which producer sets that
+event. No scanout frame was emitted in either paired probe.

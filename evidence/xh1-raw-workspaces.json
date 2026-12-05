@@ -1792,5 +1792,97 @@
       0,
       0
     ]
+  },
+  "handle_27_acquisition_followthrough": {
+    "competing_open": {
+      "fresh_runs": 2,
+      "instruction_ceiling": 120000000,
+      "wall_seconds_per_run": 40,
+      "trace_limit": 8192,
+      "guest_tick": 1537645015,
+      "instructions_by_core": [
+        56260038,
+        63739962
+      ],
+      "captured_pngs_by_run": [
+        0,
+        0
+      ],
+      "samples": [
+        "XH1 competing CPU0 pc=0xce311c r0=0xfb344c r1=0x1240b14 r4=0x1144044 sp=0x1240af8 lr=0xce3110",
+        "XH1 competing CPU0 pc=0xc9bf50 r0=0x1b r1=0xffffffff r4=0x2 sp=0x1240ae0 lr=0xce3120",
+        "XH1 competing CPU0 pc=0xc9bf54 r0=0x0 r1=0x5bf98 r4=0x2 sp=0x1240ae0 lr=0x554d0",
+        "XH1 competing CPU0 pc=0xc9bf6c r0=0x2 r1=0x9 r4=0x2 sp=0x1240ae0 lr=0x554d0",
+        "XH1 competing CPU0 pc=0xc9bf78 r0=0x0 r1=0x0 r4=0x2 sp=0x1240ae0 lr=0xc9bf70",
+        "XH1 competing CPU0 pc=0xc9bfb8 r0=0x0 r1=0xfb3454 r4=0x2 sp=0x1240ae0 lr=0xc9bfa4",
+        "XH1 competing CPU0 pc=0xce3120 r0=0x0 r1=0xfb3454 r4=0x1144044 sp=0x1240af8 lr=0xc9bfa4"
+      ],
+      "receipt_sha256": "1721aa0bda7ff53767aa3076e3fdcced1a7cc43bd35426b9793b420334675b87",
+      "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc"
+    },
+    "open_followthrough": {
+      "fresh_runs": 2,
+      "instruction_ceiling": 120000000,
+      "wall_seconds_per_run": 40,
+      "trace_limit": 8192,
+      "guest_tick": 1537645015,
+      "instructions_by_core": [
+        56260038,
+        63739962
+      ],
+      "captured_pngs_by_run": [
+        0,
+        0
+      ],
+      "samples": [
+        "XH1 competing CPU0 pc=0xce311c r0=0xfb344c r1=0x1240b14 r4=0x1144044 sp=0x1240af8 lr=0xce3110",
+        "XH1 competing CPU0 pc=0xc9bf50 r0=0x1b r1=0xffffffff r4=0x2 sp=0x1240ae0 lr=0xce3120",
+        "XH1 competing CPU0 pc=0xc9bf54 r0=0x0 r1=0x5bf98 r4=0x2 sp=0x1240ae0 lr=0x554d0",
+        "XH1 competing CPU0 pc=0xc9bf6c r0=0x2 r1=0x9 r4=0x2 sp=0x1240ae0 lr=0x554d0",
+        "XH1 competing CPU0 pc=0xc9bf78 r0=0x0 r1=0x0 r4=0x2 sp=0x1240ae0 lr=0xc9bf70",
+        "XH1 competing CPU0 pc=0xc9bfb8 r0=0x0 r1=0xfb3454 r4=0x2 sp=0x1240ae0 lr=0xc9bfa4",
+        "XH1 competing CPU0 pc=0xce3120 r0=0x0 r1=0xfb3454 r4=0x1144044 sp=0x1240af8 lr=0xc9bfa4"
+      ],
+      "receipt_sha256": "f6153c34a8a617b4f6f31ee5e27a24cdc48a5852af3949f14e8c574437eb5261",
+      "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc",
+      "landmarks": {
+        "0xce3120": [
+          1,
+          0
+        ],
+        "0xce31f8": [
+          1,
+          0
+        ],
+        "0xce31fc": [
+          1,
+          0
+        ],
+        "0xce3200": [
+          1,
+          0
+        ],
+        "0xce3210": [
+          1,
+          0
+        ],
+        "0xce3214": [
+          0,
+          0
+        ],
+        "0xce3250": [
+          0,
+          0
+        ],
+        "0xc9c098": [
+          0,
+          0
+        ],
+        "0xc9c15c": [
+          0,
+          0
+        ]
+      }
+    }
   }
 }
