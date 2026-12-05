@@ -1884,5 +1884,83 @@
         ]
       }
     }
+  },
+  "handle_27_completion_event_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 120000000,
+    "wall_seconds_per_run": 40,
+    "trace_limit": 8192,
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_DISPLAY_LANDMARKS": "1",
+      "XNE_XH1_DMA_EVENT_TRACE": "1"
+    },
+    "snapshot": {
+      "first_frame": null,
+      "tick": 1537645015,
+      "instructions": [
+        56260038,
+        63739962
+      ],
+      "dma_events": 32,
+      "dma_interrupt_enable": 32,
+      "route": 212,
+      "line_level": true,
+      "enabled_by_core": [
+        false,
+        false
+      ],
+      "pending_by_core": [
+        true,
+        false
+      ],
+      "active_by_core": [
+        false,
+        false
+      ]
+    },
+    "channel_five_preview": [
+      "PL330 preview channel=5 guest_tick=1329129237 source=0x114c048 destination=0xfff2f044 bytes=0x920"
+    ],
+    "landmarks": {
+      "0xce3210": [
+        1,
+        0
+      ],
+      "0xce3214": [
+        0,
+        0
+      ],
+      "0xce34e0": [
+        0,
+        0
+      ],
+      "0xce34f8": [
+        0,
+        0
+      ],
+      "0xce3500": [
+        1,
+        0
+      ],
+      "0xce3510": [
+        1,
+        0
+      ],
+      "0xc9caf0": [
+        1,
+        0
+      ],
+      "0xc9ccf0": [
+        1,
+        0
+      ]
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "receipt_sha256": "3efbd1145db55900de962d516093cdc8b84617085c8d9fa2307d109a9fa00cac",
+    "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc"
   }
 }

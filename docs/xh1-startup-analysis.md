@@ -780,3 +780,24 @@ the subsequent caller PCs. Both traces reach the operation at
 the cleanup call at `0xce3250`, or the cleanup routine at
 `0xc9c098`. The remaining question is which producer sets that
 event. No scanout frame was emitted in either paired probe.
+
+### Completion callback and pending DMA interrupt
+
+The transfer call at `0xce31f8` passes callback `0xce34e0`.
+The callback posts event bits 1 or 2 on resource 142, depending on
+its argument. A separate callback at `0xce3500` posts bit 4 on
+the same resource. Both paired 120-million-instruction runs reached
+the bit-4 callback once and never reached the transfer callback.
+
+With `XNE_XH1_DMA_EVENT_TRACE=1` added to the existing DMA and
+landmark probes, both runs recorded channel 5 moving `0x920` bytes
+from `0x114c048` to `0xfff2f044` in the preview. Both final board
+snapshots show PL330 event bit 5 latched and its interrupt enabled at
+the PL330. The pinned route, GIC line 212, was asserted and pending
+on CPU0, with the line disabled on both cores. Neither run reached
+the cleanup or captured a frame.
+
+This connects the outstanding event to a missing guest completion
+callback and identifies an undelivered DMA interrupt in the same
+interval. The X-H1 interrupt route and the precise handler chain
+from PL330 completion to the callback remain to be established.
