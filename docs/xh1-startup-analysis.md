@@ -801,3 +801,23 @@ This connects the outstanding event to a missing guest completion
 callback and identifies an undelivered DMA interrupt in the same
 interval. The X-H1 interrupt route and the precise handler chain
 from PL330 completion to the callback remain to be established.
+
+### Guest DMA route and interrupt enable
+
+The X-H1 firmware uses the IRQ resource table at `0xfb1c20`.
+The normal DMA interrupt setup uses resource `31 + channel`. The
+first word in row 36 at `0xfb1dd0` is 212, matching the emulator's
+channel-5 route. The separate callback table at `0x10dd648`
+selects `0xc84504` for channel 5. This handler passes channel 5
+to the common callback dispatcher at `0xc84494`.
+
+Two strict 120-million-instruction runs with
+`XNE_XH1_GIC_TRACE=1` matched all 862 nonzero GIC distributor
+enable/disable writes. The guest wrote 26 enables and 52 disables
+for line 211, and no enable or disable for line 212. Both runs
+visited the DMA start routine `0xc8b9d8` 27 times and the resource
+lookup call at `0xc83dd8` 26 times. Neither reached the monitored
+callback registration or dispatcher PCs, and neither emitted a
+frame. The IRQ number agrees with the firmware table. The next
+distinction is why the final transfer follows a path that leaves
+its GIC line disabled.

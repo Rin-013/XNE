@@ -1962,5 +1962,64 @@
     ],
     "receipt_sha256": "3efbd1145db55900de962d516093cdc8b84617085c8d9fa2307d109a9fa00cac",
     "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc"
+  },
+  "xh1_dma_gic_route_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 120000000,
+    "wall_seconds_per_run": 40,
+    "trace_limit": 8192,
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_GIC_TRACE": "1",
+      "XNE_XH1_DISPLAY_LANDMARKS": "1"
+    },
+    "guest_tick": 1537645015,
+    "firmware_dma_resource_row_36": "0xfb1dd0",
+    "firmware_line": 212,
+    "channel_five_handler_table_slot": "0x10dd65c",
+    "channel_five_handler": "0xc84504",
+    "distributor_enable_disable_writes": 862,
+    "line_211_write_counts": {
+      "line_211_disable": 52,
+      "line_211_enable": 26
+    },
+    "line_212_enable_disable_writes": 0,
+    "landmarks": {
+      "0xc83dd8": [
+        26,
+        0
+      ],
+      "0xc84114": [
+        0,
+        0
+      ],
+      "0xc84120": [
+        0,
+        0
+      ],
+      "0xc84494": [
+        0,
+        0
+      ],
+      "0xc84504": [
+        0,
+        0
+      ],
+      "0xc845ec": [
+        0,
+        0
+      ],
+      "0xc8b9d8": [
+        27,
+        0
+      ]
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "receipt_sha256": "4dcd56dd3751cca63a8c04b262812ae01eabf9e8eca7c593d12d3ed40794f886",
+    "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc",
+    "local_diagnostic_patch_sha256": "ce6edd78bca44bad97469ea38ea73c7f0731f0ea2a75fa82cb8f062c6bef9afb"
   }
 }
