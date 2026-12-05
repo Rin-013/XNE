@@ -714,5 +714,189 @@
         0
       ]
     }
+  },
+  "display_callers_extended": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_DISPLAY_LANDMARKS": "1"
+    },
+    "guest_tick": 5303966187,
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "landmark_hits_by_core": {
+      "0xce7910": [
+        0,
+        0
+      ],
+      "0xce8094": [
+        0,
+        0
+      ],
+      "0xce811c": [
+        0,
+        0
+      ],
+      "0xce8244": [
+        0,
+        0
+      ],
+      "0xce8274": [
+        0,
+        0
+      ],
+      "0xce844c": [
+        0,
+        0
+      ],
+      "0xce84a0": [
+        0,
+        0
+      ],
+      "0xce89cc": [
+        0,
+        0
+      ],
+      "0xce8a60": [
+        0,
+        0
+      ],
+      "0xce8c88": [
+        0,
+        0
+      ],
+      "0xce8dac": [
+        0,
+        0
+      ],
+      "0xce8dbc": [
+        0,
+        0
+      ],
+      "0xcec2bc": [
+        0,
+        0
+      ],
+      "0xcec5e4": [
+        0,
+        0
+      ],
+      "0xcec6b0": [
+        0,
+        0
+      ],
+      "0xcec72c": [
+        0,
+        0
+      ],
+      "0xcee0e0": [
+        0,
+        0
+      ],
+      "0xcef344": [
+        0,
+        0
+      ],
+      "0xcef3c0": [
+        0,
+        0
+      ],
+      "0xcefa44": [
+        0,
+        0
+      ],
+      "0xcf14cc": [
+        0,
+        0
+      ],
+      "0xcf14e0": [
+        0,
+        0
+      ],
+      "0xd08ffc": [
+        0,
+        165
+      ],
+      "0xd09064": [
+        0,
+        165
+      ],
+      "0xd0909c": [
+        0,
+        0
+      ],
+      "0xd09c50": [
+        0,
+        0
+      ],
+      "0xd5aca8": [
+        0,
+        0
+      ],
+      "0xd5b184": [
+        0,
+        0
+      ],
+      "0x17bd134": [
+        0,
+        0
+      ],
+      "0x17bd1ac": [
+        0,
+        0
+      ],
+      "0x18592a8": [
+        0,
+        0
+      ],
+      "0x18592dc": [
+        0,
+        0
+      ],
+      "0x18ee578": [
+        0,
+        0
+      ],
+      "0x1a51f40": [
+        0,
+        0
+      ],
+      "0x1a51f84": [
+        0,
+        0
+      ]
+    },
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "d30d809a7d9066a5225b48d696c988efe04d94bcea529138fd983aa54d2e60f7",
+    "local_diagnostic_patch_sha256": "5f84ff0c481afe5a2ff897e56127d2f95765c064b920c032011702525444b14f",
+    "callback_paths": {
+      "state_byte": "0x121ba72",
+      "setup_routine": "0xce8c88",
+      "callback": "0xce811c",
+      "callback_install_call": "0xce8db8",
+      "direct_request_call": "0xce8dbc",
+      "upstream_callback_setup_call": "0xd5b49c",
+      "upstream_callback": "0xd5a9b4",
+      "upstream_callback_display_call": "0xd5aafc"
+    }
   }
 }

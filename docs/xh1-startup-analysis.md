@@ -588,3 +588,34 @@ and MMIO instruction paths. This narrows the internal display
 investigation to how these routines are reached. It also identifies
 the early HDMI status check as an observed path separate from those
 scanout routines.
+
+### Scanout callers and initialization state
+
+Static analysis follows the scanout paths upstream to two branches in
+the firmware. The routine at `0xce8c88` can pass `0xce811c` as a
+callback at `0xce8db8`, or call `0xce844c` at `0xce8dbc`. The
+callback can reach scanout register reads through the helpers at
+`0xce7910` and `0xce8094`. It also increments the state byte at
+`0x121ba72` at PC `0xce8244`. A companion path decrements the byte
+at `0xce8274`. The routine at `0xce844c` reads this same byte
+and takes an early return if it is zero. These operations establish
+the byte's role in these call paths. Its intended startup value
+outside this firmware sequence is unknown.
+
+The extended diagnostic adds the upstream callers, the state-byte
+updates, and the branch at `0xce84a0` to the previous landmark set.
+Use the disconnected SD and DMA fixture and
+`XNE_XH1_DISPLAY_LANDMARKS=1` with two 250-million-instruction
+budgets, `--wall-seconds 60`, and `--trace-limit 8192`.
+
+Both runs reached their budgets at guest tick `5303966187` with
+matching PC traces and matching counts at all 35 landmarks. The only
+nonzero counts were 165 CPU1 visits each to the HDMI status decoder
+and its caller. Neither core reached the display initialization
+entry point, its callback installation, or the request's early-return
+branch. Both outputs stayed disabled and neither run emitted a PNG.
+
+An upstream indirect path passes callback `0xd5a9b4` at call
+`0xd5b49c`. That callback can in turn call the display initializer
+at `0xd5aafc`. These exact upstream points were outside this
+counter set and provide positions for tracing initialization dispatch.
