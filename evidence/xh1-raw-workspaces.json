@@ -1126,5 +1126,242 @@
       "slot_two_callback": "0xd5c96c",
       "example_resource_two_dispatch_call": "0xd5c3dc"
     }
+  },
+  "dispatch_registers_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "guest_tick": 5303966187,
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "register_samples": [
+      "XH1 dispatch CPU0 pc=0xd5c218 r0=0x0 r3=0x13bb81c r4=0x136ec54 r6=0x0 lr=0xd5c348",
+      "XH1 dispatch CPU0 pc=0xd5c294 r0=0x10b118c r3=0xd5c7ec r4=0x0 r6=0x10b118c lr=0xd5c348",
+      "XH1 dispatch CPU0 pc=0xd5c218 r0=0x3 r3=0x13bb81c r4=0x0 r6=0x10b118c lr=0xd5c528",
+      "XH1 dispatch CPU0 pc=0xd5c294 r0=0x10b1384 r3=0xd5cd18 r4=0x3 r6=0x10b1384 lr=0xd5c528"
+    ],
+    "resource_callbacks": [
+      {
+        "resource": 0,
+        "caller": "0xd5c344",
+        "selector_row": "0x10b118c",
+        "callee": "0xd5c7ec"
+      },
+      {
+        "resource": 3,
+        "caller": "0xd5c524",
+        "selector_row": "0x10b1384",
+        "callee": "0xd5cd18"
+      }
+    ],
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "3e72254d63ab3d2a223aed835ea1ecc73a0afecd19e9c04784aa340a7ed5ad0a"
+  },
+  "resource3_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "guest_tick": 5303966187,
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "register_samples": [
+      "XH1 dispatch CPU0 pc=0xd5c218 r0=0x0 r3=0x13bb81c r4=0x136ec54 r6=0x0 lr=0xd5c348",
+      "XH1 dispatch CPU0 pc=0xd5c294 r0=0x10b118c r3=0xd5c7ec r4=0x0 r6=0x10b118c lr=0xd5c348",
+      "XH1 dispatch CPU0 pc=0xd5c218 r0=0x3 r3=0x13bb81c r4=0x0 r6=0x10b118c lr=0xd5c528",
+      "XH1 dispatch CPU0 pc=0xd5c294 r0=0x10b1384 r3=0xd5cd18 r4=0x3 r6=0x10b1384 lr=0xd5c528"
+    ],
+    "resource_callbacks": [
+      {
+        "resource": 0,
+        "caller": "0xd5c344",
+        "selector_row": "0x10b118c",
+        "callee": "0xd5c7ec"
+      },
+      {
+        "resource": 3,
+        "caller": "0xd5c524",
+        "selector_row": "0x10b1384",
+        "callee": "0xd5cd18"
+      }
+    ],
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "9d50562d75a46a52a317059bd113150be3f6136913091b9541b8076c626c9f63",
+    "landmark_hits_by_core": {
+      "0xd5c298": [
+        1,
+        0
+      ],
+      "0xd5c524": [
+        1,
+        0
+      ],
+      "0xd5c528": [
+        1,
+        0
+      ],
+      "0xd5c7ec": [
+        1,
+        0
+      ],
+      "0xd5c7f0": [
+        1,
+        0
+      ],
+      "0xd5c7f4": [
+        1,
+        0
+      ],
+      "0xd5c7f8": [
+        1,
+        0
+      ],
+      "0xd5c7fc": [
+        1,
+        0
+      ],
+      "0xd5c800": [
+        0,
+        0
+      ],
+      "0xd5c804": [
+        0,
+        0
+      ],
+      "0xd5c808": [
+        0,
+        0
+      ],
+      "0xd5c80c": [
+        0,
+        0
+      ],
+      "0xd5c810": [
+        0,
+        0
+      ],
+      "0xd5c814": [
+        0,
+        0
+      ],
+      "0xd5cd18": [
+        1,
+        0
+      ],
+      "0xd5cd1c": [
+        1,
+        0
+      ],
+      "0xd5cd20": [
+        1,
+        0
+      ],
+      "0xd5cd24": [
+        1,
+        0
+      ],
+      "0xd5cd28": [
+        1,
+        0
+      ],
+      "0xd5cd2c": [
+        1,
+        0
+      ],
+      "0xd5cd30": [
+        1,
+        0
+      ],
+      "0xd5cd34": [
+        1,
+        0
+      ],
+      "0xd5cd38": [
+        1,
+        0
+      ],
+      "0xd5cd3c": [
+        1,
+        0
+      ],
+      "0xd5cd40": [
+        1,
+        0
+      ],
+      "0xd5cd44": [
+        1,
+        0
+      ],
+      "0xd5cd48": [
+        1,
+        0
+      ],
+      "0xd5cd4c": [
+        1,
+        0
+      ],
+      "0xd5cd50": [
+        1,
+        0
+      ],
+      "0xd5cd54": [
+        1,
+        0
+      ],
+      "0xd5cd58": [
+        1,
+        0
+      ],
+      "0xd5cd5c": [
+        1,
+        0
+      ],
+      "0xd5cd60": [
+        1,
+        0
+      ],
+      "0xd5cd64": [
+        1,
+        0
+      ],
+      "0xd5cd68": [
+        1,
+        0
+      ]
+    },
+    "local_diagnostic_patch_sha256": "7a948055970c73607585bd1fcc2fb4648d33d8de63b418132de4961ab0d1b201"
   }
 }

@@ -655,3 +655,34 @@ Both outputs stayed disabled and neither run produced a PNG. This
 distinguishes active dispatch from delivery of the display callback.
 The next discriminating observation is the resource argument at
 `0xd5c218` and the actual callee at `0xd5c294` for those two calls.
+
+### Dispatcher register capture
+
+The isolated diagnostic switch `XNE_XH1_DISPATCH_REGISTERS=1`
+reads scalar registers at the generic dispatch entry `0xd5c218`
+and at its indirect call `0xd5c294`. It logs up to 16 samples per
+core. At entry, R0 is the resource index and LR identifies the
+caller. At the indirect call, R4 preserves the resource index, R3
+holds the callback target, and R6 points to the selected row.
+The probe uses the same disconnected SD and DMA fixture, paired
+250-million-instruction ceilings, `--wall-seconds 60` and
+`--trace-limit 8192`.
+
+Both runs recorded identical register samples. The first call used
+resource 0 from `0xd5c344`, row `0x10b118c`, and callback
+`0xd5c7ec`. The second used resource 3 from `0xd5c524`, row
+`0x10b1384`, and callback `0xd5cd18`. Static control flow shows
+that the resource-0 callback calls the resource-3 preparation routine
+at `0xd5c7f4`, before its later call into display preparation at
+`0xd5c814`. Both runs finished at the same guest tick as the
+baseline, with both outputs inactive and no PNGs.
+
+The paired resource-3 return probe shows that the nested callback
+returns. CPU0 reaches `0xd5c298` once, returns through
+`0xd5c528`, then reaches `0xd5c7f8` and `0xd5c7fc`. Neither
+run reaches the instruction at `0xd5c800`, which follows a
+direct call to `0xd5b274`. This localizes the first outstanding
+initialization call on the observed path before the display
+resource. Both runs still reached their instruction ceilings with
+both scanout outputs disabled and no PNGs. The evidence establishes
+that the call had not returned by that ceiling.
