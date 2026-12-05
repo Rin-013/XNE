@@ -551,3 +551,40 @@ tick `5287886779`, with both outputs still inactive at the
 instruction ceiling. This distinguishes ongoing PHY polling from
 continued transmitter configuration. Both runs reproduced the
 uninstrumented instruction counts and final guest tick.
+
+### HDMI hot-plug comparison
+
+The isolated diagnostic switch `XNE_XH1_HDMI_HPD_PROBE=1` changes only
+PHY status bit 1 from zero to one. The firmware consumes bit 1
+separately, and the pinned transmitter documents it as hot-plug
+detect. This synthetic input supplies no receiver sense, PHY lock,
+EDID, or sink interrupts. Run it with the DMA, SD, and HDMI trace
+settings above, using two 100-million-instruction budgets,
+`--wall-seconds 30`, and `--trace-limit 8192`.
+
+Both runs continued to their instruction ceilings with equal traces
+and guest timing. The first asserted status read occurred at the
+same guest tick as the first disconnected read. The guest then read
+and updated the HDMI global interrupt mute register at
+`0xf80007fc` from `0x02` to `0x03`. All subsequent HDMI accesses
+through the ceiling were status reads. Both scanout outputs remained
+inactive and neither run produced a PNG. This tests bit 1 alone over
+the observed interval.
+
+### Scanout call coverage
+
+With hot-plug off, the local opt-in
+`XNE_XH1_DISPLAY_LANDMARKS=1` counters observe 12 exact guest PCs
+across both cores independently of the retained trace suffix. Use
+two 100-million-instruction budgets, `--wall-seconds 40`, and
+`--trace-limit 8192`. Both runs reproduced the disconnected
+baseline's per-core instruction counts and final guest tick.
+
+CPU1 reached the HDMI status decoder at `0xd08ffc` and its caller at
+`0xd09064` once each. Neither core reached the eight scanout
+landmarks, including the read routine entry `0xcec2bc`, the
+register-write routine entry `0xcee0e0`, and their selected callers
+and MMIO instruction paths. This narrows the internal display
+investigation to how these routines are reached. It also identifies
+the early HDMI status check as an observed path separate from those
+scanout routines.

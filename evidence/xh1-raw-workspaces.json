@@ -585,5 +585,134 @@
       "0xcef3c0"
     ],
     "local_diagnostic_patch_sha256": "bbc29602302b5b414674cbce01c9372428be74b718a9e31fbe8a0ddade285861"
+  },
+  "hdmi_hpd": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 100000000,
+    "wall_seconds_per_run": 30,
+    "trace_limit": 8192,
+    "exit_codes": [
+      0,
+      0
+    ],
+    "guest_tick": 1365196452,
+    "instructions_by_core": [
+      45977790,
+      54022210
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 1364800000
+      },
+      "1": {
+        "active": false,
+        "tick": 1364800000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "trace_sha256": "8790cb47ccec2127d89d2fc73187f7dc6d99e52b2c21cbc761955b12d53e6aa5",
+    "receipt_sha256": "fbe08b5ebc1558a82266b5c8cbba774ecab748a0d58b7cdfaeb32563a5c12129",
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_HDMI_TRACE": "1",
+      "XNE_XH1_HDMI_HPD_PROBE": "1"
+    },
+    "synthetic_behavior": "PHY_STAT0 returns bit 1 set at all reads, without modeling any additional sink behavior.",
+    "transmitter_accesses": 75,
+    "asserted_phy_status_reads": 22,
+    "first_discriminating_accesses": [
+      "XH1 HDMI tick=1351887428 read4 0xf800c010 -> 0x2",
+      "XH1 HDMI tick=1351887644 read4 0xf80007fc -> 0x2",
+      "XH1 HDMI tick=1351887674 write4 0xf80007fc <- 0x3"
+    ]
+  },
+  "display_landmarks": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 100000000,
+    "wall_seconds_per_run": 40,
+    "trace_limit": 8192,
+    "exit_codes": [
+      0,
+      0
+    ],
+    "guest_tick": 1365168827,
+    "instructions_by_core": [
+      45986931,
+      54013069
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 1364800000
+      },
+      "1": {
+        "active": false,
+        "tick": 1364800000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "trace_sha256": "559e3601153803c1cbf5b081c7558ae360c1b950ecf532ab50dd5a363e330b99",
+    "receipt_sha256": "7cc31407ad57c6ccb76c6ae25778a682d5e0ca13e6e1db500720bec30860f490",
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_DISPLAY_LANDMARKS": "1"
+    },
+    "landmark_hits_by_core": {
+      "0xce7910": [
+        0,
+        0
+      ],
+      "0xce8094": [
+        0,
+        0
+      ],
+      "0xcec2bc": [
+        0,
+        0
+      ],
+      "0xcec6b0": [
+        0,
+        0
+      ],
+      "0xcec72c": [
+        0,
+        0
+      ],
+      "0xcee0e0": [
+        0,
+        0
+      ],
+      "0xcef344": [
+        0,
+        0
+      ],
+      "0xcef3c0": [
+        0,
+        0
+      ],
+      "0xd08ffc": [
+        0,
+        1
+      ],
+      "0xd09064": [
+        0,
+        1
+      ],
+      "0xd0909c": [
+        0,
+        0
+      ],
+      "0xd09c50": [
+        0,
+        0
+      ]
+    }
   }
 }
