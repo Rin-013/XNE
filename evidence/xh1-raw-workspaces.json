@@ -1666,5 +1666,91 @@
       ],
       "selected_path": "firmware fallback after the initial data request and signature check"
     }
+  },
+  "fallback_transaction_probe": {
+    "status": {
+      "fresh_runs": 2,
+      "ceiling": 100000000,
+      "wall_seconds": 30,
+      "trace_limit": 8192,
+      "guest_tick": 1365168827,
+      "instructions_by_core": [
+        45986931,
+        54013069
+      ],
+      "captured_pngs_by_run": [
+        0,
+        0
+      ],
+      "trace_sha256": "559e3601153803c1cbf5b081c7558ae360c1b950ecf532ab50dd5a363e330b99",
+      "receipt_sha256": "f891862ad2c323ff0ece21b23211e4e0b40e8c92baab225a9c98e058a8806da3",
+      "sample_count": 45,
+      "sampled_poll_statuses": [
+        "[0, 1, 1, 0]"
+      ]
+    },
+    "scoped": {
+      "fresh_runs": 2,
+      "ceiling": 120000000,
+      "wall_seconds": 40,
+      "trace_limit": 8192,
+      "guest_tick": 1537645015,
+      "instructions_by_core": [
+        56260038,
+        63739962
+      ],
+      "captured_pngs_by_run": [
+        0,
+        0
+      ],
+      "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc",
+      "receipt_sha256": "7a39ff641f6563a4ac4b6322e359087fded7b04d44540ed12d9a9fb79ceb2a6b",
+      "sample_count": 32,
+      "sampled_poll_statuses": [],
+      "fallback_entry": "XH1 fallback CPU0 pc=0xca1314 r0=Ok(15) r1=Ok(0) lr=Ok(13802900)"
+    },
+    "handle": {
+      "fresh_runs": 2,
+      "ceiling": 120000000,
+      "wall_seconds": 40,
+      "trace_limit": 8192,
+      "guest_tick": 1537645015,
+      "instructions_by_core": [
+        56260038,
+        63739962
+      ],
+      "captured_pngs_by_run": [
+        0,
+        0
+      ],
+      "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc",
+      "receipt_sha256": "861644afd190e3c096020a5b04948c12fc646f8161a44394d94f55f10bea6d59",
+      "selected_instruction_hits": {
+        "0xca1160": [
+          10,
+          21
+        ],
+        "0xca1164": [
+          9,
+          20
+        ],
+        "0xca118c": [
+          9,
+          20
+        ],
+        "0xca1190": [
+          9,
+          20
+        ],
+        "0xc774e8": [
+          1147,
+          4165
+        ],
+        "0xc774ec": [
+          1146,
+          4164
+        ]
+      }
+    }
   }
 }

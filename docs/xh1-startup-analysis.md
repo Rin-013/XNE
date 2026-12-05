@@ -718,3 +718,28 @@ with ID 10 and polls a three-byte predicate before reading the
 response. This identifies where to sample the transaction next.
 The trace has yet to establish which individual poll condition
 is delaying its return.
+
+### Fallback serial handle acquisition
+
+The first status probe sampled the shared serial helper at 100 million
+instructions. Earlier transactions returned status bytes `[0, 1, 1, 0]`.
+The next probe gated sampling on the exact fallback return address
+`0xd29d94`. At 120 million instructions it confirmed entry with
+logical index 15. Other serial calls on CPU0 filled the sample budget
+while that caller was outstanding, so those samples cannot identify
+the fallback's status.
+
+The instruction counters locate the outstanding operation before
+status polling. Each paired 120-million-instruction run counted ten
+CPU0 calls to the serial handle opener at `0xca1160` and nine returns
+at `0xca1164`. In the opener, CPU0 reached the wait call at
+`0xc774e8` 1147 times and its continuation at `0xc774ec` 1146 times.
+That call passes a table-selected handle and a timeout of `-1`.
+Both cores continued running other code. The missing return points
+to handle contention or an incomplete wakeup, and identifying the
+owner or signaling path requires a handle-specific trace.
+
+For reproduction, use the disconnected SD and DMA fixture, enable
+`XNE_XH1_DISPLAY_LANDMARKS=1` with counters at the call and return
+sites above, and run two 120-million-instruction boots with
+`--wall-seconds 40 --trace-limit 8192`. Both runs emitted zero PNGs.
