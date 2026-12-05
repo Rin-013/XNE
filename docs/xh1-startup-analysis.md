@@ -450,3 +450,53 @@ bursts through its explicit source windows. This destination has no
 such window, so the store falls through to the physical RAM path and
 faults. The trace establishes a DMA-facing word and a CPU write helper.
 It leaves the peripheral's buffering and completion behavior unknown.
+
+### PL330 endpoint probe
+
+The channel 5 CCR encodes a four-byte destination beat with destination
+increment clear. The isolated FujiMod checkout adds an explicit PL330
+source window that accepts only four-byte stores at `0xfff2f044`.
+The probe discards the payload, rejects reads, and leaves transfer timing
+and interrupts to the existing PL330 model. It adds no CPU mapping.
+Discarding payloads and using the controller's default transfer timing
+are synthetic diagnostic behavior. The physical device and any status,
+buffering, or completion behavior remain unknown.
+
+Run the same paired 80-million-instruction probe with
+`XNE_XH1_DMA_WORD_PROBE=1`. This switch activates the local diagnostic
+in `emulator-xpp/src/board.rs`. The separate FujiMod
+checkout and the local patch remain under ignored artifacts.
+
+The first probe was attached to the XP4 board constructor and
+reproduced the previous DMA fault. The strict XPP application board
+uses its own PL330 construction. With the probe wired there, both
+runs continued to a 16-bit read of `0xfff92228` at `0x5abb4`. Bank 0
+remained disabled with frame sequence zero in both runs.
+
+### SD host control
+
+The guest call at `0xc92100` reads a halfword at port 0's
+`0xfff92000 + 0x200 + 0x28`. The firmware sets bits 6 and 7 and
+writes the halfword back. The register location and width match the
+pinned XPP SDHCI model. The prior X-H1 body fixture omitted this host
+because the board assembler pairs it with a card input.
+
+The SD probe removes the body override for `sd0` and reuses the pinned
+controller with a blank virtual 8 GiB FAT32 SDHC card. Card parameters,
+presence, and controller timing and interrupt settings are fixture
+inputs. They are unverified on the X-H1. The probe uses the same
+instruction limits and DMA switch as above.
+
+Both 80-million-instruction runs reached their instruction ceiling
+with identical PC traces and guest timing. The final retained PC lies
+in an indexed handle validator. The paired runs ended with display
+bank 0 disabled and zero PNGs.
+
+Two extended runs at `100000000` instructions and
+`--wall-seconds 30` also reached their ceiling. Both ended at guest
+tick `1365168827` with matching traces. The last PCs fall inside the
+raw-section-0 ARM cache clean-by-set/way routine, which reads CP15 cache
+geometry and iterates the reported sets and ways. This identifies the
+code at the sampling boundary. The trace alone does not establish that
+the routine remains stuck there. Display bank 0 stayed disabled and
+neither run produced a PNG.

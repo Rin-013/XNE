@@ -250,5 +250,215 @@
       0,
       0
     ]
+  },
+  "dma_word_fixture": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 80000000,
+    "wall_seconds_per_run": 25,
+    "trace_limit": 4096,
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1"
+    },
+    "board_wiring": "emulator-xpp/src/board.rs",
+    "synthetic_behavior": "Accept and discard exactly four bytes at 0xfff2f044. Reads error. No CPU mapping, peripheral status, or pacing is added.",
+    "prior_xp4_wiring_attempt": "Both runs reproduced the baseline fault and trace because the active XPP application board uses its own PL330 construction.",
+    "exit_code": 1,
+    "last_diagnostic": "fujimod-emulator: unmodeled MMIO read2 at 0xfff92228, CPU0 PC=0x5abb4: unowned MMIO",
+    "last_pcs": [
+      "0xc9209c",
+      "0xc920a0",
+      "0xc920a4",
+      "0xc920a8",
+      "0xc920ac",
+      "0xc920b0",
+      "0xc920b4",
+      "0xc920fc",
+      "0xc92100",
+      "0x5abac",
+      "0x5abb0",
+      "0x5abb4"
+    ],
+    "omitted_trace_entries": 71524854,
+    "trace_sha256": "aea34d22f7264c765b510b0f72db4c2c70b6bf04e0d8834c3ec342cc54f7bcd0",
+    "receipt_sha256": "3af05cf4f828654a111503c232404187b3ee2869f7fbfaaaee1b7ac083acaabd",
+    "local_diagnostic_patch_sha256": "47f25470d75a29aebbf7367566565f3089dd0028504784865cf4fa1ef83eac51",
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "bank0_status_by_run": [
+      {
+        "bank": 0,
+        "enabled": false,
+        "sequence": 0
+      },
+      {
+        "bank": 0,
+        "enabled": false,
+        "sequence": 0
+      }
+    ]
+  },
+  "sd0_fixture": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 80000000,
+    "wall_seconds_per_run": 25,
+    "trace_limit": 4096,
+    "exit_codes": [
+      0,
+      0
+    ],
+    "sd_fixture": {
+      "removed_body_override": "sd0",
+      "virtual_card": {
+        "basis": "Synthetic X-H1 diagnostic. The firmware accesses SDHCI control at 0xfff92228. Reuse the pinned sd0 and blank 8 GiB FAT32 SDHC card profile. Card presence, identification, geometry, interrupts, and timing are model inputs.",
+        "format": {
+          "filesystem": "fat32",
+          "label": "CAMERA",
+          "partition_start": 8192,
+          "sectors_per_cluster": 64
+        },
+        "high_speed": true,
+        "rca": 1,
+        "sectors": 16777216
+      }
+    },
+    "instructions_by_run": [
+      [
+        38749592,
+        41250408
+      ],
+      [
+        38749592,
+        41250408
+      ]
+    ],
+    "guest_ticks_by_run": [
+      1345796960,
+      1345796960
+    ],
+    "last_diagnostics_by_run": [
+      "XH1 exception record tag=0 context_words=0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000",
+      "XH1 exception record tag=0 context_words=0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000"
+    ],
+    "last_pcs": [
+      "0xc8dc44",
+      "0xc8dc48",
+      "0xc8dc4c",
+      "0xc8dc50",
+      "0xc8dc54",
+      "0xc8dc58",
+      "0xc8dc5c",
+      "0xc8dc60",
+      "0xc8dc64",
+      "0xc8dc68",
+      "0xc8dc6c",
+      "0xc8dc70"
+    ],
+    "omitted_trace_entries": 79995904,
+    "paired_trace_identical": true,
+    "paired_stderr_identical": true,
+    "trace_sha256_by_run": [
+      "38d0ab4d4d1cbf0fa4703c1f33393f4e51ca3a30e9d0f3b417c29e14571d7ed5",
+      "38d0ab4d4d1cbf0fa4703c1f33393f4e51ca3a30e9d0f3b417c29e14571d7ed5"
+    ],
+    "receipt_sha256": "ad70d1c045dd4d46ab2ee410a2f9c58de8d5000484fe8925f53781641c5308d4",
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "bank0_status_by_run": [
+      {
+        "bank": 0,
+        "enabled": false,
+        "sequence": 0
+      },
+      {
+        "bank": 0,
+        "enabled": false,
+        "sequence": 0
+      }
+    ]
+  },
+  "sd0_long_fixture": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 100000000,
+    "wall_seconds_per_run": 30,
+    "trace_limit": 4096,
+    "exit_codes": [
+      0,
+      0
+    ],
+    "sd_fixture": {
+      "removed_body_override": "sd0",
+      "virtual_card": {
+        "basis": "Synthetic X-H1 diagnostic. The firmware accesses SDHCI control at 0xfff92228. Reuse the pinned sd0 and blank 8 GiB FAT32 SDHC card profile. Card presence, identification, geometry, interrupts, and timing are model inputs.",
+        "format": {
+          "filesystem": "fat32",
+          "label": "CAMERA",
+          "partition_start": 8192,
+          "sectors_per_cluster": 64
+        },
+        "high_speed": true,
+        "rca": 1,
+        "sectors": 16777216
+      }
+    },
+    "instructions_by_run": [
+      [
+        45986931,
+        54013069
+      ],
+      [
+        45986931,
+        54013069
+      ]
+    ],
+    "guest_ticks_by_run": [
+      1365168827,
+      1365168827
+    ],
+    "last_diagnostics_by_run": [
+      "XH1 exception record tag=0 context_words=0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000",
+      "XH1 exception record tag=0 context_words=0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000"
+    ],
+    "last_pcs": [
+      "0x590d4",
+      "0x590d8",
+      "0x590dc",
+      "0x590e0",
+      "0x590e4",
+      "0x590e8",
+      "0x590ec",
+      "0x590f0",
+      "0x590d4",
+      "0x590d8",
+      "0x590dc",
+      "0x590e0"
+    ],
+    "omitted_trace_entries": 99995904,
+    "paired_trace_identical": true,
+    "paired_stderr_identical": true,
+    "trace_sha256_by_run": [
+      "99588ca9d1dd86c286cf50bfca65efcec4a0d2550a4dac4254cfc6330a983bc6",
+      "99588ca9d1dd86c286cf50bfca65efcec4a0d2550a4dac4254cfc6330a983bc6"
+    ],
+    "receipt_sha256": "c272a6c367f666d2e84bfe22ab81b17d8617d3e2de1ffcbace0ac632e3c6511a",
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "bank0_status_by_run": [
+      {
+        "bank": 0,
+        "enabled": false,
+        "sequence": 0
+      },
+      {
+        "bank": 0,
+        "enabled": false,
+        "sequence": 0
+      }
+    ]
   }
 }
