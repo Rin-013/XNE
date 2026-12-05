@@ -1752,5 +1752,45 @@
         ]
       }
     }
+  },
+  "serial_handle_27_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 120000000,
+    "wall_seconds_per_run": 40,
+    "trace_limit": 8192,
+    "environment": {
+      "XNE_XH1_HANDLE_OWNER_TRACE": "1",
+      "XNE_XH1_DMA_WORD_PROBE": "1"
+    },
+    "guest_tick": 1537645015,
+    "handle_id": 27,
+    "timeout": "0xffffffff",
+    "candidate_earlier_acquire_call_pc": "0xc9bf50",
+    "last_samples": [
+      "XH1 handle CPU0 pc=0xd37af4 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13221716)",
+      "XH1 handle CPU1 pc=0xc774e8 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13242724)",
+      "XH1 handle CPU1 pc=0xd37af4 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13071596)",
+      "XH1 handle CPU0 pc=0xc774e8 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13242724)",
+      "XH1 handle CPU0 pc=0xd37af4 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13071596)"
+    ],
+    "sample_counts_by_line": {
+      "XH1 handle CPU0 pc=0xc774e8 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13242724)": 10,
+      "XH1 handle CPU0 pc=0xd37af4 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13071596)": 11,
+      "XH1 handle CPU0 pc=0xca1164 r0=Ok(0) r1=Ok(16452640) lr=Ok(13072440)": 9,
+      "XH1 handle CPU0 pc=0xd37b40 r0=Ok(27) r1=Ok(7) lr=Ok(13073372)": 10,
+      "XH1 handle CPU0 pc=0xc774e8 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13242924)": 1,
+      "XH1 handle CPU1 pc=0xc774e8 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13242724)": 21,
+      "XH1 handle CPU1 pc=0xd37af4 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13071596)": 21,
+      "XH1 handle CPU1 pc=0xca1164 r0=Ok(0) r1=Ok(16452640) lr=Ok(13072440)": 20,
+      "XH1 handle CPU1 pc=0xd37b40 r0=Ok(27) r1=Ok(7) lr=Ok(13073372)": 20,
+      "XH1 handle CPU0 pc=0xd37af4 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13221716)": 1
+    },
+    "receipt_sha256": "d3b788a53625f0d962d6e4b69999605f12af5e6fd29c7ff617d30553f68595ff",
+    "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc",
+    "local_diagnostic_patch_sha256": "3df86a424b8d85cf89ff6728d9a7b3ede5f896f2872031c99f25100ac1f443fa",
+    "captured_pngs_by_run": [
+      0,
+      0
+    ]
   }
 }

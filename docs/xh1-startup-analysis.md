@@ -743,3 +743,22 @@ For reproduction, use the disconnected SD and DMA fixture, enable
 `XNE_XH1_DISPLAY_LANDMARKS=1` with counters at the call and return
 sites above, and run two 120-million-instruction boots with
 `--wall-seconds 40 --trace-limit 8192`. Both runs emitted zero PNGs.
+
+### Handle 27 contention
+
+Enable the isolated read-only diagnostic `XNE_XH1_HANDLE_OWNER_TRACE=1`
+with the same 120-million-instruction paired run. The probe samples
+the serial wait call, its return site, and the firmware wait and
+release wrappers for handle 27. Both runs agree on all 124 samples.
+
+The fallback path requests handle 27 with timeout `0xffffffff`.
+Earlier serial transactions on both cores acquired and released the
+same handle. The last observed release was on CPU1. The next request
+came from CPU0 at `0xc9bf50`, an independent table-driven open routine.
+CPU1 then entered the serial wait, followed by CPU0's display
+fallback. No further release was observed within either run.
+
+The `0xc9bf50` request is a candidate for the outstanding owner.
+This probe did not capture its return or identify the requesting
+task, so it cannot establish ownership. Both runs finished with zero
+display PNGs.
