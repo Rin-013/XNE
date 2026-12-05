@@ -415,3 +415,38 @@ With these blocks and the same run flags, raising both ceilings to
 at `0x5ab9c`. Both runs agreed on stderr and the retained trace, which
 records the call at `0xc9d340` immediately before the helper.
 Neither run produced a display PNG.
+
+### Indexed startup word
+
+The read call at `0xc9d340` belongs to an indexed getter whose entry is
+`0xc9d2f4`. It accepts indices 0 through 7. Indices 0 through 4 select
+five words starting at `0xfff2f00c`. Indices 5 through 7 select three
+words starting at `0xfff3000c`. Both banks have a `0x20` stride, so
+the observed `0xfff2f04c` read selects index 2. The companion routine at
+`0xc9d360` invokes the getter and writes back the value masked with
+`0x00010001`. The physical device and reset values remain unknown.
+
+The isolated fixture adds a single four-byte block for the observed
+address with synthetic zero reset and plain write readback. The other
+indexed words remain unmodeled in this probe.
+
+Both runs passed the read and stopped on a zero write to
+`0xfff2f040`. The writer at `0xc9ccb0` uses the same index and bank
+calculation, with a base of `0xfff2f000` in the first bank and
+`0xfff30000` in the second. This places the clear word 12 bytes
+before its corresponding getter word. The trace records the write
+call at `0xc9ccf0`. The clear-word probe adds one synthetic four-byte
+block at the observed address.
+
+Both clear-word runs then reached a PL330 channel 5 store from
+`0x114c068` to `0xfff2f044` with CCR `0x810237`. The channel
+transferred zero bytes before the fault. The same PC trace and DMA
+diagnostic were recorded in both runs, with no display PNGs.
+
+The destination is four bytes after the indexed clear word. Firmware
+helpers at `0xc9d408` and `0xc9d44c` compute this neighboring word
+using the same bank and stride. The pinned PL330 model routes peripheral
+bursts through its explicit source windows. This destination has no
+such window, so the store falls through to the physical RAM path and
+faults. The trace establishes a DMA-facing word and a CPU write helper.
+It leaves the peripheral's buffering and completion behavior unknown.

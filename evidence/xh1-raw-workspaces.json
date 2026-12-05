@@ -162,5 +162,93 @@
       0,
       0
     ]
+  },
+  "indexed_word_fixture": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 80000000,
+    "wall_seconds_per_run": 25,
+    "trace_limit": 4096,
+    "catalog_blocks_added": [
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-status-fff2f04c",
+        "base": 4294111308,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 2.15 fixture. Guest helpers at 0xc9d2f4 and 0xc9d360 read the indexed word and write back its bits 0 and 16. Zero reset and plain readback are synthetic. Peripheral identity is unknown."
+        }
+      }
+    ],
+    "exit_code": 1,
+    "last_diagnostic": "fujimod-emulator: unmodeled MMIO write4 at 0xfff2f040, CPU0 PC=0x5ab54 value=0x0: unowned MMIO",
+    "last_pcs": [
+      "0xc9cc68",
+      "0xc9cc6c",
+      "0xc9ccd8",
+      "0xc9ccdc",
+      "0xc9cce0",
+      "0xc9cce4",
+      "0xc9cce8",
+      "0xc9ccec",
+      "0xc9ccf0",
+      "0x5ab4c",
+      "0x5ab50",
+      "0x5ab54"
+    ],
+    "omitted_trace_entries": 68736072,
+    "trace_sha256": "f54ef72852ea90df57803f50455fe2992950ea640a68509abbd423d8e69861b5",
+    "receipt_sha256": "80cc2321a166673de452f2b2073ceb9e38f6c3c78f23bef13ea4d2348ed99b21",
+    "captured_pngs_by_run": [
+      0,
+      0
+    ]
+  },
+  "indexed_clear_fixture": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 80000000,
+    "wall_seconds_per_run": 25,
+    "trace_limit": 4096,
+    "catalog_blocks_added": [
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-clear-fff2f040",
+        "base": 4294111296,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 2.15 fixture. Guest helper at 0xc9ccb0 writes zero to this indexed word. Zero reset and plain readback are synthetic. Peripheral identity is unknown."
+        }
+      }
+    ],
+    "exit_code": 1,
+    "last_diagnostic": "fujimod-emulator: no physical bus memory at 0xfff2f044, request ends at 0xfff2f048; PL330 data store (channel 5, SAR=0x114c068, DAR=0xfff2f044, CCR=0x810237, initial source=Some(18137160), initial destination=Some(4294111300), bytes transferred=0x0)",
+    "last_pcs": [
+      "0x48dd0",
+      "0x48dd4",
+      "0x48dd8",
+      "0x48ddc",
+      "0x48de0",
+      "0x48de4",
+      "0x48de8",
+      "0x48dec",
+      "0x48e00",
+      "0x48e04",
+      "0x48e08",
+      "0x48e0c"
+    ],
+    "omitted_trace_entries": 69342179,
+    "trace_sha256": "086d9ec182b1c2cfbfc2ce7294237884ff40b3500d8843a274b3735b27530438",
+    "receipt_sha256": "ea26a215e18a091609cb1b43dc23a3407763a91a7bd98a9d978cea615cf79864",
+    "captured_pngs_by_run": [
+      0,
+      0
+    ]
   }
 }
