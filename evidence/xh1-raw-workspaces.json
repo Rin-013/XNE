@@ -1363,5 +1363,308 @@
       ]
     },
     "local_diagnostic_patch_sha256": "7a948055970c73607585bd1fcc2fb4648d33d8de63b418132de4961ab0d1b201"
+  },
+  "pre_display_call_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "guest_tick": 5303966187,
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "routine_points_hit": [
+      "0xd5b274",
+      "0xd5b278",
+      "0xd5b27c",
+      "0xd5b280",
+      "0xd5b284",
+      "0xd5b288",
+      "0xd5b28c",
+      "0xd5b290",
+      "0xd5b294",
+      "0xd5b298",
+      "0xd5b29c",
+      "0xd5b2a0",
+      "0xd5b2a4",
+      "0xd5b2a8",
+      "0xd5b2ac",
+      "0xd5b2b0",
+      "0xd5b2b4",
+      "0xd5b2b8",
+      "0xd5b2bc",
+      "0xd5b2c0"
+    ],
+    "routine_points_hit_count": 20,
+    "routine_points_monitored": 58,
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "dd99b73e28f28b94f8214495d10ba49e81d6194c1a23db1927fc8b2587989b25"
+  },
+  "pre_display_nested_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "guest_tick": 5303966187,
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "groups": {
+      "initializer": {
+        "start": "0xd29c8c",
+        "end_exclusive": "0xd29f18",
+        "hit_ranges": [
+          {
+            "start": "0xd29c8c",
+            "end_inclusive": "0xd29cf4",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          },
+          {
+            "start": "0xd29d14",
+            "end_inclusive": "0xd29d40",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          },
+          {
+            "start": "0xd29d44",
+            "end_inclusive": "0xd29d5c",
+            "hits_by_core": [
+              2,
+              0
+            ]
+          },
+          {
+            "start": "0xd29d60",
+            "end_inclusive": "0xd29d90",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          },
+          {
+            "start": "0xd29da4",
+            "end_inclusive": "0xd29db4",
+            "hits_by_core": [
+              15,
+              0
+            ]
+          },
+          {
+            "start": "0xd29db8",
+            "end_inclusive": "0xd29dc8",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          },
+          {
+            "start": "0xd29de8",
+            "end_inclusive": "0xd29df4",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          },
+          {
+            "start": "0xd29e54",
+            "end_inclusive": "0xd29ea4",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          }
+        ]
+      },
+      "setup": {
+        "start": "0xd2739c",
+        "end_exclusive": "0xd274f0",
+        "hit_ranges": [
+          {
+            "start": "0xd2739c",
+            "end_inclusive": "0xd273c8",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          },
+          {
+            "start": "0xd273e0",
+            "end_inclusive": "0xd27460",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          },
+          {
+            "start": "0xd27464",
+            "end_inclusive": "0xd27464",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          },
+          {
+            "start": "0xd27478",
+            "end_inclusive": "0xd27480",
+            "hits_by_core": [
+              6,
+              0
+            ]
+          },
+          {
+            "start": "0xd27484",
+            "end_inclusive": "0xd27490",
+            "hits_by_core": [
+              3,
+              0
+            ]
+          },
+          {
+            "start": "0xd274b0",
+            "end_inclusive": "0xd274b0",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          },
+          {
+            "start": "0xd274b4",
+            "end_inclusive": "0xd274ec",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          }
+        ]
+      },
+      "request": {
+        "start": "0xd27540",
+        "end_exclusive": "0xd27864",
+        "hit_ranges": [
+          {
+            "start": "0xd27540",
+            "end_inclusive": "0xd27580",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          },
+          {
+            "start": "0xd27598",
+            "end_inclusive": "0xd275dc",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          },
+          {
+            "start": "0xd275f4",
+            "end_inclusive": "0xd27620",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          },
+          {
+            "start": "0xd27624",
+            "end_inclusive": "0xd2763c",
+            "hits_by_core": [
+              12,
+              0
+            ]
+          },
+          {
+            "start": "0xd27688",
+            "end_inclusive": "0xd27704",
+            "hits_by_core": [
+              12,
+              0
+            ]
+          },
+          {
+            "start": "0xd27708",
+            "end_inclusive": "0xd27708",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          },
+          {
+            "start": "0xd27848",
+            "end_inclusive": "0xd27854",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          },
+          {
+            "start": "0xd2785c",
+            "end_inclusive": "0xd27860",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "callbacks": {
+      "0xd293c8": [
+        0,
+        0
+      ],
+      "0xd29800": [
+        0,
+        0
+      ]
+    },
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "4026204a1d464caddedcee253b3965ff148f912b0aa2402beea0f0375098f142",
+    "local_diagnostic_patch_sha256": "7c628ea199f662ad4b22ec1262705f2829fe537aac00d85c3a503d3207057984",
+    "confirmed_nested_boundary": {
+      "call_pc": "0xd29d90",
+      "callee": "0xca1314",
+      "next_pc": "0xd29d94",
+      "next_pc_hits_by_core": [
+        0,
+        0
+      ],
+      "selected_path": "firmware fallback after the initial data request and signature check"
+    }
   }
 }

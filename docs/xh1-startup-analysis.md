@@ -686,3 +686,35 @@ initialization call on the observed path before the display
 resource. Both runs still reached their instruction ceilings with
 both scanout outputs disabled and no PNGs. The evidence establishes
 that the call had not returned by that ceiling.
+
+### Call immediately before display preparation
+
+With `XNE_XH1_DISPLAY_LANDMARKS=1` expanded to cover
+`0xd5b274..0xd5b358`, both paired 250-million-instruction runs
+executed the first 20 instructions of this routine on CPU0. Both
+reached the direct call at `0xd5b2c0` to `0xd29c8c` and neither
+reached the following instruction at `0xd5b2c4`. The earlier calls
+returned. Display stayed inactive and both runs emitted zero PNGs.
+
+The callee prepares two callbacks, `0xd293c8` and `0xd29800`,
+and passes them to `0xd2739c` along with a 4096-byte size and a
+handle output at `0x11f104c`. It then passes that handle to
+`0xd27540`. The nested probe adds counters across these routines
+to distinguish the callback setup from the subsequent data request.
+
+In both nested runs, setup and the data request returned, and neither
+registered callback executed. The initializer prepared its fallback
+buffer, performed a 15-byte accumulation, and checked the signature
+byte against `0xaa`. The unsuccessful signature check led to a
+second attempt through the descriptor-based byte reader. CPU0
+reached the call at `0xd29d90` to `0xca1314` once and did not
+reach `0xd29d94` within the budget.
+
+For the first lookup, the firmware table at `0x10a2abc` supplies
+index 15 and the six-byte descriptor table at `0xfb3fb8` supplies
+word `0x5000`. Static control flow maps that descriptor to a
+transaction helper at `0xca1138`. The helper obtains a handle
+with ID 10 and polls a three-byte predicate before reading the
+response. This identifies where to sample the transaction next.
+The trace has yet to establish which individual poll condition
+is delaying its return.
