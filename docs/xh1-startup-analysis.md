@@ -375,3 +375,43 @@ with the body fixture above. Reproduce with the callback, update-flash,
 and raw-sections flags, `--budget 70000000 --wall-seconds 25
 --trace-limit 32768 --capture-frames`. The local diagnostic CLI retains
 the trace history leading to the exception loop and reports unmapped accesses.
+
+### Workspaces in the two raw sections
+
+Raw section 3 initializes two words spaced `0xe00` bytes apart, then sets
+up the remaining workspace from `0x3a20900` for `0xf738` bytes. The
+modeled mapping through that workspace let both strict runs reach the
+zero-fill in raw section 4. The fault registers at `0xa77350` and the
+identical fill loop in section 3 establish the remaining endpoint as
+`0x3a48784`.
+
+Covering that endpoint exposed the section 4 copy of the same workspace
+initializer. The guest access shifted by `0x31000`. A comparison of the
+initializer through its faulting instruction found only MOVT relocations
+of references to each section's own globals. Using this evidence, the
+isolated fixture applied the same shift to the previous workspace endpoint
+and rounded the result to `0x3a62000`. Both runs passed the RAM writes and
+stopped on a read at `0xfff2f0a0`. The pinned XPP catalog has no device
+window claiming that address. No display PNG was emitted.
+
+Reproduce using the firmware entry in
+[the workspace evidence](../evidence/xh1-raw-workspaces.json) and the
+earlier ADC/GPIO body fixture. Use the callback, update-flash, and
+raw-sections flags with `--budget 70000000 --budget 70000000
+--wall-seconds 25 --trace-limit 4096 --capture-frames`. The evidence
+records the exact virtual limits and repeated stops.
+
+### Control-word probe
+
+The retained trace identifies the caller at `0xc9d274`. It selects
+`0xfff2f0a0` or `0xfff300a0` and changes one of the low eight bits
+using a 32-bit read-modify-write. The physical peripheral and reset
+values are unknown. The isolated probe models exactly those two words
+with synthetic zero reset and write readback, using the catalog blocks
+in the workspace evidence.
+
+With these blocks and the same run flags, raising both ceilings to
+`80000000` exposed a read at `0xfff2f04c` through the same MMIO helper
+at `0x5ab9c`. Both runs agreed on stderr and the retained trace, which
+records the call at `0xc9d340` immediately before the helper.
+Neither run produced a display PNG.

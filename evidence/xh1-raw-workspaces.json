@@ -1,0 +1,166 @@
+{
+  "schema": "xne.xh1.raw-workspaces.v1",
+  "extends": "xh1-raw-startup-progress.json",
+  "sparse_writes": {
+    "first": "0x3a1b7c0",
+    "second": "0x3a1c5c0",
+    "stride": "0xe00",
+    "source_register": "R6"
+  },
+  "remaining_buffer": {
+    "base": "0x3a20900",
+    "length": "0xf738",
+    "end_exclusive": "0x3a30038"
+  },
+  "second_zero_fill_tail": {
+    "first_unmapped_address": "0x3a31000",
+    "words_remaining": "0x5de1",
+    "end_exclusive": "0x3a48784",
+    "pc": "0xa77350"
+  },
+  "fixture_firmware": {
+    "$schema": "https://fujimod.com/schemas/firmware.schema.json",
+    "schema": 1,
+    "id": "xh1-215",
+    "body_id": "xh1",
+    "version": "2.15",
+    "update": {
+      "size": 54407600,
+      "sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0"
+    },
+    "start": {
+      "kind": "loader"
+    },
+    "dram_address_space": {
+      "limit_bytes": 61218816,
+      "basis": "Scoped virtual extent through section 4 workspace. Observed sparse stores shifted by 0x31000 from section 3; matching initializer structure predicts the same shift for the workspace end. Installed DRAM unknown."
+    }
+  },
+  "cases": {
+    "sparse-init": {
+      "modeled_ram_limit": "0x3a1d000",
+      "exit_code": 1,
+      "fresh_runs": 2,
+      "instruction_ceiling": 70000000,
+      "last_diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x969c20, address 0x3a1fe40 r0=0x1237ed8 r1=0xffffffff r2=0x2a80 r4=0x2 r5=0x9bfe60 r6=0xffffffff r7=0xf738 r8=0x2168 r12=0x3a20900 r14=0x96770c",
+      "receipt_sha256": "bda16e3681a633260ae2520c20c4a19a0201c09e6992dbceb8e22bab83ad5dc2",
+      "captured_pngs_by_run": [
+        0,
+        0
+      ]
+    },
+    "workspace": {
+      "modeled_ram_limit": "0x3a31000",
+      "exit_code": 1,
+      "fresh_runs": 2,
+      "instruction_ceiling": 70000000,
+      "last_diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xa77350, address 0x3a31000 r0=0x3a31004 r1=0x0 r2=0x5de1 r4=0xabfe24 r5=0x1239f40 r6=0x1 r7=0xd5becc r8=0x1239f94 r12=0x137b r14=0xa67550",
+      "receipt_sha256": "4a35a4ac182932a94049c1eecde6c06ae88df642c3346d009cce80797972d1de",
+      "captured_pngs_by_run": [
+        0,
+        0
+      ]
+    },
+    "second-workspace": {
+      "modeled_ram_limit": "0x3a49000",
+      "exit_code": 1,
+      "fresh_runs": 2,
+      "instruction_ceiling": 70000000,
+      "last_diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xa69af0, address 0x3a4c7c0 r0=0x1239ee0 r1=0x1239edc r2=0x1239ed8 r4=0x0 r5=0xabfe60 r6=0xffffffff r7=0x1c00 r8=0x2168 r12=0x3a4d5c0 r14=0xa6770c",
+      "receipt_sha256": "c9e8cd4b4c0b2b1139f223a2d470b5978c739d76d1eeaba087369e2f759824b9",
+      "captured_pngs_by_run": [
+        0,
+        0
+      ]
+    },
+    "mirrored-workspace": {
+      "modeled_ram_limit": "0x3a62000",
+      "exit_code": 1,
+      "fresh_runs": 2,
+      "instruction_ceiling": 70000000,
+      "last_diagnostic": "fujimod-emulator: unmodeled MMIO read4 at 0xfff2f0a0, CPU0 PC=0x5ab9c: unowned MMIO",
+      "receipt_sha256": "1652a2dccae50802c1b0215a4019318f7c0a41205c15177f36126e41be485795",
+      "captured_pngs_by_run": [
+        0,
+        0
+      ]
+    }
+  },
+  "mmio_origin": {
+    "fresh_runs": 2,
+    "operation": "32-bit read at 0xfff2f0a0",
+    "caller": "0xc9d274",
+    "read_call": "0xc9d2b8",
+    "access_pc": "0x5ab9c",
+    "caller_behavior": "Chooses between two word addresses and changes one of the low eight bits with read-modify-write. Device identity and reset values are unknown.",
+    "trace_sha256": "fb3fe803b9ba93f800ef9936077eb463a574bced4f2611b00ccb5cadaf0070df",
+    "receipt_sha256": "36371955dd2b8dc69d7a37126f6e3fed991dcd9ee607a9b033d0f1e6cbddfc1d",
+    "last_pcs": [
+      "0xc9d298",
+      "0xc9d29c",
+      "0xc9d2a0",
+      "0xc9d2a4",
+      "0xc9d2a8",
+      "0xc9d2ac",
+      "0xc9d2b0",
+      "0xc9d2b4",
+      "0xc9d2b8",
+      "0x5ab94",
+      "0x5ab98",
+      "0x5ab9c"
+    ]
+  },
+  "control_word_fixture": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 80000000,
+    "wall_seconds_per_run": 25,
+    "trace_limit": 4096,
+    "exit_code": 1,
+    "catalog_blocks": [
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-control-fff2f0a0",
+        "base": 4294111392,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 2.15 fixture. Caller 0xc9d274 computes this 32-bit register address and performs bit read-modify-write. Reset zero and readback-only behavior are synthetic. Peripheral identity is unknown."
+        }
+      },
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-control-fff300a0",
+        "base": 4294115488,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 2.15 fixture. Caller 0xc9d274 computes this 32-bit register address and performs bit read-modify-write. Reset zero and readback-only behavior are synthetic. Peripheral identity is unknown."
+        }
+      }
+    ],
+    "last_diagnostic": "fujimod-emulator: unmodeled MMIO read4 at 0xfff2f04c, CPU0 PC=0x5ab9c: unowned MMIO",
+    "last_pcs": [
+      "0xc9d330",
+      "0xc9d334",
+      "0xc9d338",
+      "0xc9d33c",
+      "0xc9d340",
+      "0x5ab94",
+      "0x5ab98",
+      "0x5ab9c"
+    ],
+    "omitted_trace_entries": 68730959,
+    "trace_sha256": "48ff3a0d092b79b25e82515c96578e77308dd03f6e64f4432b7879808f06d89c",
+    "receipt_sha256": "1d54ada0d7ca74c25766a42ec3cb86691ea12d42ae97d228a8809b82654d7e3c",
+    "captured_pngs_by_run": [
+      0,
+      0
+    ]
+  }
+}
