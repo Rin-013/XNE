@@ -873,3 +873,38 @@ so the next pair extended the contiguous virtual RAM fixture to
 `0x65a4000` exclusive. That range is a model assumption. Both runs
 passed the copy and stopped when serial-flash chip select 0 had no
 attached register device. None of these runs emitted a display PNG.
+
+### Serial-flash chip select 0
+
+The strict failure occurs at the command-port start write from
+`0xc7f4dc` through the raw MMIO helper at `0x5ab54`. The caller
+loads the opcode and phase count from a firmware command table
+before writing 1 to `0xfff1401c`.
+
+The isolated body fixture attaches the pinned XPP NOR model on
+chip select 0 using the X-T20 discovery parameters. Identification,
+reset state, geometry and timing are synthetic on X-H1. The flash
+aperture still uses the private update backing. Enable the local
+`XNE_XH1_FLASH_TRACE=1` switch in addition to the completion
+fixture and repeat the same paired 120-million-instruction run.
+The trace records command metadata without logging flash payloads.
+
+Both 120-million-instruction runs recorded 93 commands on chip select
+0, starting with write-enable (`0x06`), followed by status reads and
+64 KiB erases. The guest reached the display initializer at `0xce8c88`
+and the instruction that prepares its callback at `0xce8dac`.
+The callback itself had zero visits.
+
+Both extended runs used 250-million-instruction ceilings,
+`--wall-seconds 60`, and the same fixture. They stopped at the same
+channel-4 transfer from `0xf04d0000` to `0x7994000`. The preview
+establishes a 64 KiB destination span. The next probe extends the
+contiguous virtual RAM bound to `0x79a4000` exclusive, as an emulator
+assumption. Neither earlier pair emitted a display frame.
+
+The pair with the extended RAM fixture passed that transfer and
+stopped at the adjacent 64 KiB copy from `0xf04e0000` to
+`0x79a4000`. Both traces and command logs matched. The matching
+source and destination increments identify a sequential transfer
+to investigate for its full firmware-declared extent. Neither
+run emitted a display PNG.

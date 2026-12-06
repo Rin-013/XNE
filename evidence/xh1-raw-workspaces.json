@@ -2253,5 +2253,204 @@
       }
     },
     "local_diagnostic_patch_sha256": "3f73168f1601512b5801e9773cd32a5f72739df46ab9871f9eeae6ca2ce746c2"
+  },
+  "serial_flash_attachment_probe": {
+    "nor_fixture": {
+      "basis": "Synthetic X-H1 experiment. The guest addresses chip select zero. Reuse the pinned XPP NOR command model and X-T20 fixture parameters. Identification, reset state, geometry and timing are unverified on X-H1.",
+      "chip_select": 0,
+      "enhanced_volatile_reset": 255,
+      "identification": [
+        32
+      ],
+      "erase_ticks": 4096,
+      "page_bytes": 256,
+      "page_ticks": 512,
+      "register_write_ticks": 16
+    },
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_DMA_COMPLETION_PROBE": "1",
+      "XNE_XH1_FLASH_TRACE": "1",
+      "XNE_XH1_DISPLAY_LANDMARKS": "1"
+    },
+    "cases": {
+      "nor": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 120000000,
+        "wall_seconds": 40,
+        "trace_limit": 8192,
+        "exit_code": 0,
+        "flash_commands_by_opcode": {
+          "0x6": 40,
+          "0x5": 45,
+          "0xdc": 8
+        },
+        "first_command": "XH1 flash tick=1335164151 cs=0 opcode=0x6 control=0x1805f phases=0x1",
+        "last_command": "XH1 flash tick=1365835955 cs=0 opcode=0x5 control=0x38046 phases=0x21",
+        "landmarks": {
+          "0xd29d94": [
+            16,
+            0
+          ],
+          "0xd5c814": [
+            1,
+            0
+          ],
+          "0xce8c88": [
+            1,
+            0
+          ],
+          "0xce811c": [
+            0,
+            0
+          ],
+          "0xcec2bc": [
+            0,
+            0
+          ],
+          "0xcee0e0": [
+            0,
+            0
+          ]
+        },
+        "captured_pngs_by_run": [
+          0,
+          0
+        ],
+        "trace_sha256": "5b52127eb538118db2c1658e6f5008ed635abd0476e6f1cdc9e7c7e4fd274ae1",
+        "receipt_sha256": "f5f1b52324aabace886a3ec893f372da59694700b6d874cc3c6fd4daf861c11a",
+        "guest_tick": 1369705878,
+        "instructions_by_core": [
+          58077446,
+          61922554
+        ],
+        "first_frame_by_run": [
+          null,
+          null
+        ],
+        "scanout_state": {
+          "0": {
+            "active": false,
+            "tick": 1369600000
+          },
+          "1": {
+            "active": false,
+            "tick": 1369600000
+          }
+        }
+      },
+      "nor-extended": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 250000000,
+        "wall_seconds": 60,
+        "trace_limit": 8192,
+        "exit_code": 1,
+        "flash_commands_by_opcode": {
+          "0x6": 40,
+          "0x5": 45,
+          "0xdc": 8
+        },
+        "first_command": "XH1 flash tick=1335164151 cs=0 opcode=0x6 control=0x1805f phases=0x1",
+        "last_command": "XH1 flash tick=1365835955 cs=0 opcode=0x5 control=0x38046 phases=0x21",
+        "landmarks": {
+          "0xd29d94": [
+            16,
+            0
+          ],
+          "0xd5c814": [
+            1,
+            0
+          ],
+          "0xce8c88": [
+            1,
+            0
+          ],
+          "0xce811c": [
+            0,
+            0
+          ],
+          "0xcec2bc": [
+            0,
+            0
+          ],
+          "0xcee0e0": [
+            0,
+            0
+          ]
+        },
+        "captured_pngs_by_run": [
+          0,
+          0
+        ],
+        "trace_sha256": "f15e8e162d41d038e00eee995c867f519314a580747b258fad5e0bab964923b9",
+        "receipt_sha256": "3db62e32e234ecc948b90078eb41e7d854132c565a74d2e39c7a83314c6ad622",
+        "last_diagnostic": "fujimod-emulator: no physical bus memory at 0x7994000, request ends at 0x7994040; PL330 data store (channel 4, SAR=0xf04d0040, DAR=0x7994000, CCR=0x2bd4af5, initial source=Some(4031578112), initial destination=Some(127483904), bytes transferred=0x0)"
+      },
+      "nor-ram": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 250000000,
+        "wall_seconds": 60,
+        "trace_limit": 8192,
+        "exit_code": 1,
+        "flash_commands_by_opcode": {
+          "0x6": 40,
+          "0x5": 45,
+          "0xdc": 8
+        },
+        "first_command": "XH1 flash tick=1335164151 cs=0 opcode=0x6 control=0x1805f phases=0x1",
+        "last_command": "XH1 flash tick=1365835955 cs=0 opcode=0x5 control=0x38046 phases=0x21",
+        "landmarks": {
+          "0xd29d94": [
+            16,
+            0
+          ],
+          "0xd5c814": [
+            1,
+            0
+          ],
+          "0xce8c88": [
+            1,
+            0
+          ],
+          "0xce811c": [
+            0,
+            0
+          ],
+          "0xcec2bc": [
+            0,
+            0
+          ],
+          "0xcee0e0": [
+            0,
+            0
+          ]
+        },
+        "captured_pngs_by_run": [
+          0,
+          0
+        ],
+        "trace_sha256": "f718df12df93df2624da272e166b84711e10812f6fb7f2310d21a58226158a68",
+        "receipt_sha256": "a5af33e7624d040948109bd3e07002c80ae0f35b5fc2e1b3a5d635dec3d48c35",
+        "last_diagnostic": "fujimod-emulator: no physical bus memory at 0x79a4000, request ends at 0x79a4040; PL330 data store (channel 4, SAR=0xf04e0040, DAR=0x79a4000, CCR=0x2bd4af5, initial source=Some(4031643648), initial destination=Some(127549440), bytes transferred=0x0)"
+      }
+    },
+    "local_diagnostic_patch_sha256": "ae4b0909c73a1cc53705b8a512a4ffa6534aac9aab84225e85d0c2c66e81465f",
+    "dma_ram_observation": {
+      "previous_limit": "0x65a4000",
+      "tested_limit": "0x79a4000",
+      "first_transfer": {
+        "source": "0xf04d0000",
+        "destination": "0x7994000",
+        "bytes": 65536,
+        "tick": 1369731961
+      },
+      "next_transfer": {
+        "source": "0xf04e0000",
+        "destination": "0x79a4000",
+        "bytes": 65536,
+        "tick": 1370047437
+      },
+      "basis": "Contiguous virtual bounds through the observed transfer. Installed DRAM and intervening mapping remain unverified."
+    }
   }
 }
