@@ -2021,5 +2021,48 @@
     "receipt_sha256": "4dcd56dd3751cca63a8c04b262812ae01eabf9e8eca7c593d12d3ed40794f886",
     "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc",
     "local_diagnostic_patch_sha256": "ce6edd78bca44bad97469ea38ea73c7f0731f0ea2a75fa82cb8f062c6bef9afb"
+  },
+  "channel_five_peripheral_completion_path": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 120000000,
+    "wall_seconds_per_run": 40,
+    "trace_limit": 8192,
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_DMA_LAUNCH_TRACE": "1"
+    },
+    "guest_tick": 1537645015,
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "launch_samples_total": 109,
+    "selected_launch_samples": [
+      "XH1 DMA launch CPU0 pc=0xc9caf8 r0=0x50427 r1=0x1240ad8 r4=0xce34e0 lr=0xc9ccf4",
+      "XH1 DMA launch CPU0 pc=0xc83d5c r0=0x50427 r1=0x1240ad8 r4=0xce34e0 lr=0xc9cafc",
+      "XH1 DMA launch CPU0 pc=0xc83d5c r0=0x40429 r1=0x12481b8 r4=0x0 lr=0xc7d7a0",
+      "XH1 DMA launch CPU0 pc=0xc83dd8 r0=0x23 r1=0x124816f r4=0x4 lr=0xc8bbf8",
+      "XH1 DMA launch CPU0 pc=0xc83e50 r0=0x5 r1=0x0 r4=0x5 lr=0xd3a688",
+      "XH1 DMA launch CPU0 pc=0xc8b9d8 r0=0x5 r1=0x0 r4=0x5 lr=0xc84f34",
+      "XH1 DMA launch CPU0 pc=0xc9cafc r0=0x0 r1=0x60000053 r4=0xce34e0 lr=0x56360",
+      "XH1 DMA launch CPU0 pc=0xc83e50 r0=0x4 r1=0x0 r4=0x4 lr=0xd3a688"
+    ],
+    "peripheral_index": 2,
+    "irq_resource_selector": "0xfb336e",
+    "irq_resource": 29,
+    "irq_resource_row": "0xfb1d7c",
+    "peripheral_irq_line": 90,
+    "line_90_enabled_by_core": [
+      true,
+      false
+    ],
+    "peripheral_handler": "0xc9bdc4",
+    "common_handler": "0xc9bcd0",
+    "status_reader_call": "0xc9bd2c",
+    "status_ack_call": "0xc9bd34",
+    "callback_indirect_call": "0xc9bd88",
+    "receipt_sha256": "e9fd9ddf5d2415a43269a37c82fbf16a9d53f846a27c222e2b5a13c92878141b",
+    "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc",
+    "local_diagnostic_patch_sha256": "f4e89f1a5782c93f111d7e778ee703c4f57297ce2cee7c5cceaf6a9f51634478"
   }
 }

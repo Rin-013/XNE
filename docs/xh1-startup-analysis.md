@@ -821,3 +821,23 @@ callback registration or dispatcher PCs, and neither emitted a
 frame. The IRQ number agrees with the firmware table. The next
 distinction is why the final transfer follows a path that leaves
 its GIC line disabled.
+
+### Peripheral completion interrupt
+
+Two strict 120-million-instruction runs with
+`XNE_XH1_DMA_LAUNCH_TRACE=1` matched all 109 register samples.
+The channel-5 request at `0xc9caf8` passes handle `0x50427` and
+reaches the launcher with channel 5. It skips the interrupt-resource
+lookup that the earlier channel-4 requests use, then returns zero
+at `0xc9cafc`. Both runs emitted zero PNGs.
+
+The peripheral driver has its own interrupt path. Its configuration
+selects index 2, which maps through byte `0xfb336e` to resource 29.
+That resource's descriptor at `0xfb1d7c` names GIC line 90, enabled
+on CPU0 in the run snapshot. The lower-bank handler registered from
+`0xfb3364` is `0xc9bdc4`. Its common routine reads and acknowledges
+the indexed status through `0xc9bd2c` and `0xc9bd34`. Nonzero
+status takes the path to the stored callback at `0xc9bd88`, with
+bit 16 selecting the error result. This is a separate path from
+PL330's line 212. The existing diagnostic DMA endpoint discards
+payloads and supplies no peripheral completion status or interrupt.
