@@ -2064,5 +2064,194 @@
     "receipt_sha256": "e9fd9ddf5d2415a43269a37c82fbf16a9d53f846a27c222e2b5a13c92878141b",
     "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc",
     "local_diagnostic_patch_sha256": "f4e89f1a5782c93f111d7e778ee703c4f57297ce2cee7c5cceaf6a9f51634478"
+  },
+  "peripheral_completion_fixture": {
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_DMA_COMPLETION_PROBE": "1",
+      "XNE_XH1_DISPLAY_LANDMARKS": "1"
+    },
+    "synthetic_behavior": "After a nonempty DMA channel-5 transfer to 0xfff2f044, post bit 0 at 0xfff2f04c and assert IRQ90 until guest acknowledgment. The DMA data sink discards payloads.",
+    "idle_status_windows": [
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-status-fff2f00c",
+        "base": 4294111244,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 completion probe. The bank-0 interrupt handler surveys index 0 and acknowledges bits 0 and 16. Idle zero with no active transfer on this index is synthetic."
+        }
+      },
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-status-fff2f02c",
+        "base": 4294111276,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 completion probe. The bank-0 interrupt handler surveys index 1 and acknowledges bits 0 and 16. Idle zero with no active transfer on this index is synthetic."
+        }
+      },
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-status-fff2f06c",
+        "base": 4294111340,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 completion probe. The bank-0 interrupt handler surveys index 3 and acknowledges bits 0 and 16. Idle zero with no active transfer on this index is synthetic."
+        }
+      },
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-status-fff2f08c",
+        "base": 4294111372,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 completion probe. The bank-0 interrupt handler surveys index 4 and acknowledges bits 0 and 16. Idle zero with no active transfer on this index is synthetic."
+        }
+      }
+    ],
+    "extended_virtual_ram_limit": "0x65a4000",
+    "cases": {
+      "dma-completion": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 120000000,
+        "wall_seconds_per_run": 40,
+        "trace_limit": 8192,
+        "exit_code": 1,
+        "last_diagnostic": "fujimod-emulator: unmodeled MMIO read4 at 0xfff2f00c, CPU0 PC=0x5ab9c: unowned MMIO",
+        "completion_log": [
+          "XH1 peripheral completion IRQ90 tick=1329129399"
+        ],
+        "landmarks": {
+          "0xce3214": [
+            0,
+            0
+          ],
+          "0xce34e0": [
+            0,
+            0
+          ],
+          "0xc9c15c": [
+            0,
+            0
+          ],
+          "0xce8c88": [
+            0,
+            0
+          ],
+          "0xce811c": [
+            0,
+            0
+          ]
+        },
+        "captured_pngs_by_run": [
+          0,
+          0
+        ],
+        "receipt_sha256": "588aa036f3017681f33a6acc728302c02546e4c20a2396305c03c9b7c44d0d46",
+        "trace_sha256": "80fd026ab5b3d9c08c503df33d299babaf9b7aa4d5640635a4190b97762b09c4"
+      },
+      "completion-bank": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 120000000,
+        "wall_seconds_per_run": 40,
+        "trace_limit": 8192,
+        "exit_code": 1,
+        "last_diagnostic": "fujimod-emulator: no physical bus memory at 0x6594000, request ends at 0x6594040; PL330 data store (channel 4, SAR=0xf3f20040, DAR=0x6594000, CCR=0x2bd4af5, initial source=Some(4092723200), initial destination=Some(106512384), bytes transferred=0x0)",
+        "completion_log": [
+          "XH1 peripheral completion IRQ90 tick=1329129399",
+          "XH1 peripheral completion acknowledged tick=1329130140",
+          "XH1 peripheral completion IRQ90 tick=1329993219",
+          "XH1 peripheral completion acknowledged tick=1329993960"
+        ],
+        "landmarks": {
+          "0xce3214": [
+            2,
+            0
+          ],
+          "0xce34e0": [
+            2,
+            0
+          ],
+          "0xc9c15c": [
+            1,
+            0
+          ],
+          "0xce8c88": [
+            0,
+            0
+          ],
+          "0xce811c": [
+            0,
+            0
+          ]
+        },
+        "captured_pngs_by_run": [
+          0,
+          0
+        ],
+        "receipt_sha256": "88a07d38963c883e4b4c99626382b296c5ae13f85641d0f84274e1adb4c46dd4",
+        "trace_sha256": "043558f916a5efd0facfeb0945f93881ff35f712331bdeafc618aaaa593392a3"
+      },
+      "post-completion-ram": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 120000000,
+        "wall_seconds_per_run": 40,
+        "trace_limit": 8192,
+        "exit_code": 1,
+        "last_diagnostic": "fujimod-emulator: Serial-flash chip select 0 has no attached register device",
+        "completion_log": [
+          "XH1 peripheral completion IRQ90 tick=1329129399",
+          "XH1 peripheral completion acknowledged tick=1329130140",
+          "XH1 peripheral completion IRQ90 tick=1329993219",
+          "XH1 peripheral completion acknowledged tick=1329993960"
+        ],
+        "landmarks": {
+          "0xce3214": [
+            2,
+            0
+          ],
+          "0xce34e0": [
+            2,
+            0
+          ],
+          "0xc9c15c": [
+            1,
+            0
+          ],
+          "0xce8c88": [
+            0,
+            0
+          ],
+          "0xce811c": [
+            0,
+            0
+          ]
+        },
+        "captured_pngs_by_run": [
+          0,
+          0
+        ],
+        "receipt_sha256": "b7d75b82f7b6b5db0ee6424a1d4de9a600985ab12c4fe67650d9e762e7dbc033",
+        "trace_sha256": "571de8042022d7b7882e95d32268d36ba6351fdf5349763fec8ab20089567994"
+      }
+    },
+    "local_diagnostic_patch_sha256": "3f73168f1601512b5801e9773cd32a5f72739df46ab9871f9eeae6ca2ce746c2"
   }
 }

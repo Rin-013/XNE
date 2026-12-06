@@ -841,3 +841,35 @@ status takes the path to the stored callback at `0xc9bd88`, with
 bit 16 selecting the error result. This is a separate path from
 PL330's line 212. The existing diagnostic DMA endpoint discards
 payloads and supplies no peripheral completion status or interrupt.
+
+### Synthetic peripheral completion
+
+The isolated FujiMod probe `XNE_XH1_DMA_COMPLETION_PROBE=1`
+posts a completion only after a nonempty channel-5 transfer to
+`0xfff2f044`. The posted write sets status bit 0 at `0xfff2f04c`
+and asserts GIC line 90. A guest acknowledgment of bit 0 clears
+the status and deasserts the line. This models the firmware's
+observed status, interrupt and acknowledge path. The choice to
+complete at the end of DMA, the success bit, and the continued
+discard of the DMA payload are synthetic fixture assumptions.
+
+Run with the existing disconnected SD and DMA fixture and enable
+`XNE_XH1_DISPLAY_LANDMARKS=1`. Use two `--budget 120000000`
+arguments, `--wall-seconds 40`, and `--trace-limit 8192`.
+
+The first paired runs both asserted line 90 at tick `1329129399`.
+The handler then stopped on a 32-bit read at `0xfff2f00c` before
+reaching index 2. The second probe adds the observations the guest
+handler makes while scanning indices 0 through 4. Four single-word
+catalog windows at `0xfff2f00c`, `0xfff2f02c`, `0xfff2f06c`, and
+`0xfff2f08c` use synthetic idle zero. Index 2 retains the active
+completion behavior.
+
+With the complete lower status bank, both runs posted and acknowledged
+two interrupts, invoked the guest completion callback twice, returned
+from both waits, and reached the handle release once. They then stopped
+at a channel-4 DMA copy to `0x6594000`. The preview gave a 64 KiB span,
+so the next pair extended the contiguous virtual RAM fixture to
+`0x65a4000` exclusive. That range is a model assumption. Both runs
+passed the copy and stopped when serial-flash chip select 0 had no
+attached register device. None of these runs emitted a display PNG.
