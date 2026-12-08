@@ -930,3 +930,21 @@ wait at `0xce7874`. That wait requests selector 1, which checks
 bit 1 of the status word at `0xfff65030` or `0xfff5a030` based on
 the selected bank. The captured bank states returned zero at both
 status offsets. This identifies the next device behavior to verify.
+
+### Display ready and high RAM buffer
+
+The isolated display catalog adds a synthetic read-set bit at offset
+`0x1030` of the `0xfff64000` bank. The mask is `0x2`, matching the
+guest predicate. Its readiness timing and reset behavior remain
+unverified. Both strict runs passed that wait and reached a zero-fill
+at `0x3f589b04`, with `0x348c` words pending.
+
+A second pair mapped the page-rounded window
+`[0x3f589000, 0x3f597000)` as sparse read/write virtual RAM on both
+cores and the DMA bus. It covers the observed fill. Both runs
+continued to an unmodeled CPU1 read of `0xfff0e0ec`. The pinned XPP
+catalog declares that address inside the DRAM controller window,
+which the current X-H1 body fixture omits. Neither pair captured a
+display PNG. Reproduce with the previous section 6 fixture, the
+display catalog change, and two 250-million-instruction budgets with
+`--wall-seconds 60 --trace-limit 8192`.

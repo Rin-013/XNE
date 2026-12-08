@@ -2558,5 +2558,78 @@
       "required_bit": 1,
       "basis": "The observed return branches to the selector-1 reader again when the extracted value is not 1."
     }
+  },
+  "display_ready_and_buffer_probe": {
+    "display_block": "display",
+    "forced_read_bits": {
+      "offset": 4144,
+      "mask": 2
+    },
+    "sparse_ram_window": {
+      "base": "0x3f589000",
+      "end_exclusive": "0x3f597000",
+      "cores": [
+        0,
+        1
+      ],
+      "permissions": 3,
+      "dma": true
+    },
+    "cases": {
+      "display-ready": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 250000000,
+        "wall_seconds": 60,
+        "trace_limit": 8192,
+        "last_diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b59c, address 0x3f589b04 r0=0x3f589b08 r1=0x0 r2=0x348c r4=0xd230 r5=0x3f589b04 r6=0x0 r7=0x3f589b04 r8=0x0 r12=0x0 r14=0xd98f54",
+        "last_pcs": [
+          "0xd98f38",
+          "0xd98f3c",
+          "0xd98f40",
+          "0xd98f44",
+          "0xd98f48",
+          "0xd98f4c",
+          "0xd98f50",
+          "0xd3b588",
+          "0xd3b58c",
+          "0xd3b590",
+          "0xd3b594",
+          "0xd3b598"
+        ],
+        "trace_sha256": "485b60490b7472bf2fcfdd015d710fe9183cbdf76fe8ff04ddf1f90f0a996454",
+        "receipt_sha256": "e0598947413bd82736e5f69b2781a8f9071b8ac9a55b661bc40427668eea31c8",
+        "frames_by_run": [
+          0,
+          0
+        ]
+      },
+      "display-buffer": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 250000000,
+        "wall_seconds": 60,
+        "trace_limit": 8192,
+        "last_diagnostic": "fujimod-emulator: unmodeled MMIO read4 at 0xfff0e0ec, CPU1 PC=0x5ab9c: unowned MMIO",
+        "last_pcs": [
+          "0xc9da14",
+          "0xcd325c",
+          "0xcd3260",
+          "0xcd3264",
+          "0xcd3268",
+          "0xcd326c",
+          "0xc9d9ec",
+          "0xc9d9f0",
+          "0xc9d9f4",
+          "0x5ab94",
+          "0x5ab98",
+          "0x5ab9c"
+        ],
+        "trace_sha256": "c33946097c50a6a0c6fb97e4b958ef87da1736dab5221395d6aec9db7eba44c1",
+        "receipt_sha256": "1822c688735c7f364ef8fc9ff248c8824e8335c645ff82b86e090e1f9058ff59",
+        "frames_by_run": [
+          0,
+          0
+        ]
+      }
+    }
   }
 }
