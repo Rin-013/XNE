@@ -1038,3 +1038,28 @@ hashes. The startup probes and synthetic RAM, clocks, peripheral state,
 DMA and interrupt behavior, and display timing described in the earlier
 sections still apply. These results establish application-entry emulation
 through the language screen under that fixture.
+
+### Timed virtual MENU/OK input
+
+The runner accepts an `--actions` JSON file and passes it to each fresh
+FujiMod process. A 150 ms press of `menu_ok_button` at virtual time
+30 seconds was rejected before guest execution with
+`selected firmware has no control IDs`. The pinned body catalog
+defines the physical MENU/OK button, and the X-H1 2.15 firmware catalog
+lacks the firmware input map required to resolve it.
+
+To reproduce the input resolution check, create an ignored action file.
+
+```sh
+printf '%s\n' '[{"at_ms":30000,"press":{"control":"menu_ok_button","hold_ms":150}}]' \
+  > artifacts/xh1-menu-ok-probe.json
+.venv/bin/python tools/xh1_board_probe.py \
+  artifacts/fujimod-native-target/release/fujimod-emulator \
+  --candidate-callback artifacts/fujimod-native-target/debug/fujimod-decompress \
+  --update-flash --raw-sections --budget 1 --wall-seconds 2 \
+  --actions artifacts/xh1-menu-ok-probe.json
+```
+
+The one-instruction budget is sufficient because resolution happens before
+board startup. A successful button test needs the X-H1 guest input identity
+and the GPIO contact or ADC band that delivers it.

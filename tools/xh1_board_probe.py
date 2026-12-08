@@ -16,6 +16,7 @@ def main():
     parser.add_argument("--trace-limit", type=int, default=32, help="PC entries saved per run")
     parser.add_argument("--wall-seconds", type=int, default=2, help="emulator wall limit per run")
     parser.add_argument("--capture-frames", action="store_true", help="keep frames under ignored artifacts")
+    parser.add_argument("--actions", type=Path, help="FujiMod JSON file with timed virtual inputs")
     parser.add_argument(
         "--candidate-callback", type=Path, metavar="DECOMPRESSOR",
         help="test the first Method-4 image entry as R0 using the pinned decompression CLI",
@@ -33,6 +34,11 @@ def main():
         parser.error("budget must be between 1 and 500,000,000 instructions")
     if not 1 <= args.wall_seconds <= 120:
         parser.error("wall limit must be between 1 and 120 seconds")
+    action_args = []
+    if args.actions is not None:
+        if not args.actions.is_file():
+            parser.error("actions must be an existing JSON file")
+        action_args = ["--actions", str(args.actions.resolve())]
     evidence = json.loads((root / "evidence/xh1-215-analysis.json").read_text())
     raw = evidence["raw_header_candidates"][0]
     update = root / "data/local/firmware/xh1/2.15/FWUP0015.DAT"
@@ -114,7 +120,8 @@ def main():
                 [str(exe), "boot", "--camera", json.dumps(camera), "--instruction-limit", str(count),
                  "--wall-seconds", str(args.wall_seconds), "--cpu-backend", "unicorn",
                  "--trace", str(local / "trace.json"), "--trace-limit", str(args.trace_limit),
-                 *output_args], capture_output=True, text=True, timeout=args.wall_seconds + 18)
+                 *output_args, *action_args], capture_output=True, text=True,
+                timeout=args.wall_seconds + 18)
             trace = local / "trace.json"
             receipts.append({"budget": count, "exit_code": result.returncode, "stdout": result.stdout,
                              "stderr": result.stderr, "trace": trace.read_text() if trace.exists() else None,
