@@ -116,5 +116,50 @@
     "runtime_configuration_base": "0x3268000",
     "runtime_lower": 660,
     "runtime_upper": 865
+  },
+  "skip_pairing_prompt": {
+    "fresh_runs": 1,
+    "channel": 3,
+    "synthetic_pressed_sample": 762,
+    "synthetic_release_sample": 1023,
+    "schedule": [
+      {
+        "sample": 762,
+        "guest_tick": 1836000000,
+        "stable_before": 0,
+        "raw_before": 0
+      },
+      {
+        "sample": 1023,
+        "guest_tick": 1846800000,
+        "stable_before": 1,
+        "raw_before": 1
+      }
+    ],
+    "instructions_by_core": [
+      287460144,
+      212539856
+    ],
+    "final_guest_tick": 2445911595,
+    "display_output": {
+      "active": true,
+      "capture": "osd-layers-over-black",
+      "format": "rgba8888-premultiplied",
+      "height": 480,
+      "layers": 1,
+      "sequence": 3,
+      "source": "0x3ffd000",
+      "tick": 2445600000,
+      "width": 720
+    },
+    "frame_sha256": [
+      "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+      "20f5d883ba3ba8209bcdb6d8a21c29386c9ca325fa6ae80444f3e647602d398c",
+      "de8cb5b5e67fa17a0d3fd27e99dba0bce06ea3404ae40c3b146b8da1c3f2710d"
+    ],
+    "third_frame": "START MENU asks whether to show smartphone pairing again at next startup",
+    "fixture_patch_sha256": "679fa4f741e567f40fb4f2c44ed40983d8d94407f8f73f9a988d3d337987de02",
+    "receipt_sha256": "c798427969505e76c6b9075607c60578b15842a3580492c9e5562ca585475898",
+    "trace_sha256": "17d313d6556d1c23122c1db66060b9327495b1b489fa5af99f73b3e1cea48a1a"
   }
 }

@@ -1142,3 +1142,14 @@ in the second run gave DISP/BACK an inclusive interval of **660–865**
 in the loaded configuration. These levels describe the emulation
 fixture's loaded values. Physical calibration remains unverified.
 [Paired receipts and input levels](../evidence/xh1-menu-ok-input.json).
+
+One fresh run with the ignored
+`artifacts/native-bringup-2026-12-03/xh1-skip-pairing-fixture.patch`
+and the additional switch `XNE_XH1_SKIP_PAIRING=1` delivered
+sample 762 at 34.0 guest seconds and sample 1023 at 34.2 seconds.
+The guest saw DISP/BACK pressed before the release. It changed
+to a confirmation screen asking whether to show the pairing
+prompt again at the next startup. The first two frame hashes
+matched the paired MENU/OK runs. The new third frame remained
+OSD-only. The screen offers DISP/BACK to suppress the prompt
+and continue setup.
