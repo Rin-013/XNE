@@ -161,5 +161,103 @@
     "fixture_patch_sha256": "679fa4f741e567f40fb4f2c44ed40983d8d94407f8f73f9a988d3d337987de02",
     "receipt_sha256": "c798427969505e76c6b9075607c60578b15842a3580492c9e5562ca585475898",
     "trace_sha256": "17d313d6556d1c23122c1db66060b9327495b1b489fa5af99f73b3e1cea48a1a"
+  },
+  "confirm_skip": {
+    "fresh_runs": 1,
+    "channel": 3,
+    "schedule": [
+      {
+        "control": "DISP/BACK",
+        "sample": 762,
+        "guest_tick": 1944000000,
+        "stable_before": 0,
+        "raw_before": 0
+      },
+      {
+        "control": "DISP/BACK",
+        "sample": 1023,
+        "guest_tick": 1954800000,
+        "stable_before": 1,
+        "raw_before": 1
+      }
+    ],
+    "fixture_patch_sha256": "30cfad7d14f9b99a14ba9887832bbb453bbedfcada3b9489051e2226ee38d076",
+    "frame_sha256": [
+      "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+      "20f5d883ba3ba8209bcdb6d8a21c29386c9ca325fa6ae80444f3e647602d398c",
+      "de8cb5b5e67fa17a0d3fd27e99dba0bce06ea3404ae40c3b146b8da1c3f2710d",
+      "5632271acd9cd881a3be53289c8a55bdcfb94d3f7b52f617f4e1cbf1347d00cf"
+    ],
+    "last_screen": "Initial date and time screen showing 2018-01-01 12:00 AM",
+    "exit_code": 0,
+    "receipt_sha256": "7e27bea8edd6d7343ecf34ffcc1b0e804fe3511f2912d3d2ed9042e2f55c8da4",
+    "trace_sha256": "1177a1b5c33b6d38269b50b3ffb58cb3cc599e82e503339957f62c78a780ebba",
+    "instructions_by_core": [
+      278000123,
+      221999877
+    ],
+    "final_guest_tick": 2577132568,
+    "display_output": {
+      "active": true,
+      "capture": "osd-layers-over-black",
+      "format": "rgba8888-premultiplied",
+      "height": 480,
+      "layers": 1,
+      "sequence": 4,
+      "source": "0x3ffd000",
+      "tick": 2576800000,
+      "width": 720
+    }
+  },
+  "accept_date": {
+    "fresh_runs": 1,
+    "channel": 3,
+    "schedule": [
+      {
+        "control": "MENU/OK",
+        "sample": 16,
+        "guest_tick": 2052000000,
+        "stable_before": 0,
+        "raw_before": 0
+      },
+      {
+        "control": "MENU/OK",
+        "sample": 1023,
+        "guest_tick": 2062800000,
+        "stable_before": 1,
+        "raw_before": 1
+      }
+    ],
+    "fixture_patch_sha256": "280f7df0343c2014db1f6f6d6bd6724356e69d7993e67a02e3aeb360b931bdf4",
+    "frame_sha256": [
+      "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+      "20f5d883ba3ba8209bcdb6d8a21c29386c9ca325fa6ae80444f3e647602d398c",
+      "de8cb5b5e67fa17a0d3fd27e99dba0bce06ea3404ae40c3b146b8da1c3f2710d",
+      "5632271acd9cd881a3be53289c8a55bdcfb94d3f7b52f617f4e1cbf1347d00cf"
+    ],
+    "last_screen": "No new frame after initial date and time screen. Both scanout outputs deactivated.",
+    "exit_code": 0,
+    "receipt_sha256": "398b01484be54033a2bfae54bb9c743e52973f0f1d0f885e0113fdbd98a22f31",
+    "trace_sha256": "88b452a19594eebae21860dc614429a46b3a8cfd8da19c7a3eda8701c9f6c4de",
+    "instructions_by_core": [
+      267137126,
+      232862874
+    ],
+    "final_guest_tick": 2708625479,
+    "display_output": {
+      "active": false,
+      "tick": 2708000000
+    },
+    "power_off": false,
+    "display_control_word": "0x1010100",
+    "final_waiting_by_core": [
+      true,
+      false
+    ],
+    "dominant_tail_routine": {
+      "core": 1,
+      "address": "0xd23a88",
+      "role": "configuration byte read"
+    }
   }
 }

@@ -1153,3 +1153,27 @@ prompt again at the next startup. The first two frame hashes
 matched the paired MENU/OK runs. The new third frame remained
 OSD-only. The screen offers DISP/BACK to suppress the prompt
 and continue setup.
+
+With the local `xh1-confirm-skip-fixture.patch` and
+`XNE_XH1_CONFIRM_SKIP=1`, a second DISP/BACK press sent the same
+synthetic samples at 36.0 and 36.2 guest seconds. The scanner changed
+from released to pressed before release. The guest reproduced the first
+three frame hashes and reached the initial date and time screen, which
+displayed January 1, 2018 at 12:00 AM. Output 0 was still OSD-only.
+
+A fresh run with the local `xh1-accept-date-fixture.patch` and
+`XNE_XH1_ACCEPT_DATE=1` added a MENU/OK press after the date screen
+appeared. It sent samples 16 and 1023 at 38.0 and 38.2 guest seconds.
+The scanner showed the press and the first four frame hashes matched
+the earlier run. The guest then disabled display output. Both planes
+were disabled in the final control word `0x01010100`, and no fifth
+frame appeared within 500 million instructions. The board remained
+powered in strict mode. CPU1's tail trace concentrated in the
+configuration-byte reader at `0xd23a88`. The trace does not establish
+whether the display shutdown persists or shooting mode was requested.
+
+Both patches are in `artifacts/native-bringup-2026-12-03` and apply
+to the pristine FujiMod pin. Start with the timed channel-3 pulse
+procedure and enable the skip switches above. Use the same single
+500-million-instruction budget, 120-second wall limit and 8192-entry
+trace. [Setup run evidence](../evidence/xh1-menu-ok-input.json).
