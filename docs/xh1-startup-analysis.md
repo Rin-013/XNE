@@ -1063,3 +1063,39 @@ printf '%s\n' '[{"at_ms":30000,"press":{"control":"menu_ok_button","hold_ms":150
 The one-instruction budget is sufficient because resolution happens before
 board startup. A successful button test needs the X-H1 guest input identity
 and the GPIO contact or ADC band that delivers it.
+
+#### MENU/OK firmware path
+
+The decoded second Method-4 image contains a table of 16-byte debug
+key records. The record at `0x1bd449c` names `EXE_M` and carries event
+`1`. The same table names the directional events and DISP/BACK.
+Firmware near `0x18f77c0` reads the halfword at record offset 12.
+
+The forward translation loop at `0xc4f514`–`0xc4f538` reads
+six-byte rows from `0xfa36a4`. Row 17 at `0xfa370a` translates physical
+key 22 to event 1. Scanner row 23 at `0x10ddbc4` matches key 22 and
+selects reader kind 1, channel 3. The channel sampling loop at
+`0xcd1004` stores the samples at `0x1142844 + 2 * channel`.
+The kind-1 scan at `0xcd0ccc` reads the calibration halfwords at
+offsets `0x3812` (lower bound) and `0x3810` (upper bound) through
+`0xd23d28` and checks the sample against the inclusive interval.
+The configuration reader uses the pointer at `0x116b728`.
+
+The default initializer at `0xd23c54` zeroes the configuration and
+applies the four-byte records from `0x10a242c`. Its 143 records omit
+the MENU/OK bounds. The initialized fallback values therefore cannot
+establish a physical calibration. The configured interval and a
+released level outside the other channel-3 bands must be checked in
+the running guest before a press can be validated.
+
+A read-only probe in the release CLI sampled the runtime configuration
+after a fresh 500-million-instruction run. The run reproduced the first
+frame hash and guest timing. The pointer at `0x116b728` contained
+`0x3268000`. The inclusive MENU/OK band was **0–33**, and the row's
+stable and immediate pressed flags were both 1. The fixture supplies
+ADC channel 3 with zero, inside that interval, so the guest already
+sees MENU/OK held at the language screen. The loaded bounds are
+evidence for this emulated boot and remain unmeasured on physical
+hardware. A button test must establish a released sample before
+applying a press and verify both edges in guest state.
+[Input mapping and run evidence](../evidence/xh1-menu-ok-input.json).

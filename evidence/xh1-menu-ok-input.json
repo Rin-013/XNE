@@ -1,0 +1,54 @@
+{
+  "firmware": "X-H1 2.15",
+  "update_sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0",
+  "debug_key": {
+    "name": "EXE_M",
+    "event": 1,
+    "record_address": "0x1bd449c",
+    "stride": 16,
+    "record_sha256": "80110425f16a5d5cdd334eab9ea4a9e939cc6b96a51600c0834fb482d2e59217"
+  },
+  "translation": {
+    "table_address": "0xfa36a4",
+    "row": 17,
+    "stride": 6,
+    "physical_key": 22,
+    "event": 1,
+    "row_sha256": "26681670e20159a591da2afdd323e3cb4059291bb66032b15b64b3cf5208d99e"
+  },
+  "scanner": {
+    "table_address": "0x10dd8e4",
+    "row": 23,
+    "stride": 32,
+    "reader_kind": 1,
+    "channel": 3,
+    "lower_offset": "0x3812",
+    "upper_offset": "0x3810",
+    "row_sha256": "602cf1feedf19780d890558ef2c8a0470dfd74ec670f33c66ff0026794e1b2d4"
+  },
+  "default_configuration": {
+    "pointer_address": "0x116b728",
+    "table_address": "0x10a242c",
+    "records": 143,
+    "includes_menu_ok_calibration": false
+  },
+  "runtime_language_screen": {
+    "exit_code": 0,
+    "instruction_ceiling": 500000000,
+    "instructions_by_core": [
+      251086908,
+      248913092
+    ],
+    "final_guest_tick": 2913089149,
+    "first_frame_guest_tick": 1526400000,
+    "frame_sha256": "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+    "receipt_sha256": "c76baaec6de77fb7e111f5fcb9b42f62c990ed3c5726d44f93d0928b7e56869e",
+    "configuration_base": "0x3268000",
+    "lower": 0,
+    "upper": 33,
+    "scanner_stable_pressed": 1,
+    "scanner_raw_pressed": 1,
+    "fixture_adc_channel_3": 0,
+    "physical_calibration_verified": false
+  }
+}
