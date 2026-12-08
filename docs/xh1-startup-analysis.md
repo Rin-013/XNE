@@ -1177,3 +1177,29 @@ to the pristine FujiMod pin. Start with the timed channel-3 pulse
 procedure and enable the skip switches above. Use the same single
 500-million-instruction budget, 120-second wall limit and 8192-entry
 trace. [Setup run evidence](../evidence/xh1-menu-ok-input.json).
+
+#### English setup
+
+The firmware debug label `UP` denotes event 2. Translation row 21
+maps physical key 26 to that event, and scanner row 20 uses ADC
+channel 3 with calibration offsets `0x3806` (lower) and `0x3804`
+(upper). A fresh probe read the inclusive band **226–336** from the
+loaded configuration. The midpoint sample 281 produced ten verified
+press edges, and sample 1023 released the key each time. These
+are synthetic inputs. Ten presses moved the selection from Japanese
+to German on page 1, with English two rows above German.
+
+The first schedule with twelve one-second steps ran out of instructions
+after starting the twelfth press. Shortening the spacing to 500 ms
+delivered all twelve UP presses, confirmed **ENGLISH** with MENU/OK
+at 36.5 guest seconds, and used DISP/BACK at 38.0 seconds. The guest
+rendered the pairing confirmation in English. The run reached its
+500-million-instruction limit at tick `2113697229`, before the
+scheduled second DISP/BACK at 40.0 seconds. Shooting mode and live
+view remain unverified in English.
+
+To reproduce, apply the local `xh1-english-setup-fixture.patch` to
+the pristine FujiMod pin, rebuild, and use the single-budget capture
+procedure with `XNE_XH1_LANGUAGE_PROBE=1` and
+`XNE_XH1_KEY_CALIBRATION_PROBE=1`. Leave the Japanese setup switches
+unset. [English setup evidence](../evidence/xh1-menu-ok-input.json).

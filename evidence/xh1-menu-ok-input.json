@@ -259,5 +259,127 @@
       "address": "0xd23a88",
       "role": "configuration byte read"
     }
+  },
+  "english_setup": {
+    "up": {
+      "debug_name": "UP",
+      "event": 2,
+      "physical_key": 26,
+      "translation_row": 21,
+      "scanner_row": 20,
+      "channel": 3,
+      "lower_offset": "0x3806",
+      "upper_offset": "0x3804",
+      "runtime_lower": 226,
+      "runtime_upper": 336,
+      "synthetic_pressed_sample": 281,
+      "synthetic_release_sample": 1023,
+      "physical_calibration_verified": false
+    },
+    "language_probe": {
+      "fixture_patch_sha256": "13a331c23604def8abe424cb9b9a3efc21ee6c203acc18b2b51ddce8566ec422",
+      "receipt_sha256": "162501d80cd5e03ff8d26d71961ba81c2bc1d03a044c5b2295192b49580bd21d",
+      "trace_sha256": "74bf54f0c563f12ba3d8f7bf934aa74a85f0ea427fa758671d780ef77c69d97d",
+      "instructions_by_core": [
+        292661223,
+        207338777
+      ],
+      "final_guest_tick": 2361294541,
+      "display_output": {
+        "active": true,
+        "capture": "osd-layers-over-black",
+        "format": "rgba8888-premultiplied",
+        "height": 480,
+        "layers": 1,
+        "sequence": 11,
+        "source": "0x3b4d000",
+        "tick": 2360800000,
+        "width": 720
+      },
+      "frame_sha256": [
+        "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+        "d5ce8b9e990cf20db8445b2d27085af33f784b4dbb1e0a88e2ac1ead752f5704",
+        "0f4a14dcb392e390a3d90b5d28229fd3aa2137e0e72756208cccee605c0af3e8",
+        "e69376da3713caf080a1a66366ca30546c036df00d78b342a387fa74de5421ba",
+        "d30d3146af2150a416b9f3bc1d3297ddb8c899136be372fcde5668ebafd8c43b",
+        "a8637523bcfa636ba7c258034e004078faa6be42815e7791dfe0e2ec428a9a5f",
+        "3c9efe9e55cb06292a481ecc775890a17a529f8a5a37b9f2e6e64a14379cc211",
+        "ab4029a6e31e0ba2bc81e3c9f007efec50cad3c2a53c7e7edf22c577abc63a6d",
+        "b2a079a5462a4dfccefd25bd2a10cf6462b4f530625a790eb838eed1df3e3e80",
+        "5decc46e0a0142b22fb2f65a25430e96de5297ad268779be690b4317ffbc884e",
+        "b35a090fc8dfe80df89a49c7d3c8624d760f6de9f2e936ce76001c41ec0e771b"
+      ],
+      "up_presses": 10,
+      "subsequent_edges": []
+    },
+    "english_setup": {
+      "fixture_patch_sha256": "c3052640a16141f0674afd04a88d489e8576f928e3c0f35bf90e90d18908685b",
+      "receipt_sha256": "c5cad647488f871ac5b913dd931fd1633af9a5918efb237c7c66a08eae2c3aa4",
+      "trace_sha256": "ccb1cdf5136dc89268967de62c1727b71756905a39a907dc3317a17035d95c02",
+      "instructions_by_core": [
+        311797994,
+        188202006
+      ],
+      "final_guest_tick": 2113697229,
+      "display_output": {
+        "active": true,
+        "capture": "osd-layers-over-black",
+        "format": "rgba8888-premultiplied",
+        "height": 480,
+        "layers": 1,
+        "sequence": 14,
+        "source": "0x3ffd000",
+        "tick": 2113600000,
+        "width": 720
+      },
+      "frame_sha256": [
+        "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+        "d5ce8b9e990cf20db8445b2d27085af33f784b4dbb1e0a88e2ac1ead752f5704",
+        "0f4a14dcb392e390a3d90b5d28229fd3aa2137e0e72756208cccee605c0af3e8",
+        "e69376da3713caf080a1a66366ca30546c036df00d78b342a387fa74de5421ba",
+        "d30d3146af2150a416b9f3bc1d3297ddb8c899136be372fcde5668ebafd8c43b",
+        "a8637523bcfa636ba7c258034e004078faa6be42815e7791dfe0e2ec428a9a5f",
+        "3c9efe9e55cb06292a481ecc775890a17a529f8a5a37b9f2e6e64a14379cc211",
+        "b2a079a5462a4dfccefd25bd2a10cf6462b4f530625a790eb838eed1df3e3e80",
+        "5decc46e0a0142b22fb2f65a25430e96de5297ad268779be690b4317ffbc884e",
+        "b35a090fc8dfe80df89a49c7d3c8624d760f6de9f2e936ce76001c41ec0e771b",
+        "b341432c2b3e8e17e5c61e2270530074ad87b268d0badd467f514a7e67e73b84",
+        "78fe7806502f5a9f877fc705777666a94076bd6ea6c99c4d4df1f7ae32583d63",
+        "590ee45286e3ec30a4c62105d0b9309749c336bcb66892f0531752379d41665c",
+        "9a36cee71374fa8ddd85586de5d3317838c04b34c0f90948dc69088e557548b3"
+      ],
+      "up_presses": 12,
+      "subsequent_edges": [
+        {
+          "control": "MENU/OK",
+          "sample": 16,
+          "guest_tick": 1971000000,
+          "stable_before": 0,
+          "raw_before": 0
+        },
+        {
+          "control": "MENU/OK",
+          "sample": 1023,
+          "guest_tick": 1981800000,
+          "stable_before": 1,
+          "raw_before": 1
+        },
+        {
+          "control": "DISP/BACK",
+          "sample": 762,
+          "guest_tick": 2052000000,
+          "stable_before": 0,
+          "raw_before": 0
+        },
+        {
+          "control": "DISP/BACK",
+          "sample": 1023,
+          "guest_tick": 2062800000,
+          "stable_before": 1,
+          "raw_before": 1
+        }
+      ],
+      "last_observed_screen": "English START MENU asks whether to show Pairing Registration again"
+    }
   }
 }
