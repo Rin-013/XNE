@@ -908,3 +908,25 @@ stopped at the adjacent 64 KiB copy from `0xf04e0000` to
 source and destination increments identify a sequential transfer
 to investigate for its full firmware-declared extent. Neither
 run emitted a display PNG.
+
+### Section 6 staging and scanout register polling
+
+Section 6 starts at flash offset `0x4d0000` after subtracting
+the descriptor's DAT bias. Its flash extent is `0x430000`. The
+observed destination starts at `0x7994000`, so the probe uses a
+contiguous virtual RAM limit of `0x7dc4000` exclusive. This is
+an emulated staging span. The installed DRAM remains unverified.
+
+Both strict 250-million-instruction runs reproduced all 67 sequential
+64 KiB transfers across that span and continued into three later
+copies. The display callback and register-read routine each ran
+once, and the register-write routine ran 136 times. The runtime
+counted 1,335,412 accesses to the modeled display bank at
+`0xfff64000`. Both outputs stayed inactive and neither run produced
+a PNG.
+
+The trace repeats a display status read at `0xcf7154` from the
+wait at `0xce7874`. That wait requests selector 1, which checks
+bit 1 of the status word at `0xfff65030` or `0xfff5a030` based on
+the selected bank. The captured bank states returned zero at both
+status offsets. This identifies the next device behavior to verify.

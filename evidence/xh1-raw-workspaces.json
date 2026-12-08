@@ -2452,5 +2452,111 @@
       },
       "basis": "Contiguous virtual bounds through the observed transfer. Installed DRAM and intervening mapping remain unverified."
     }
+  },
+  "section6_staging_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "exit_code": 0,
+    "fixture_limit_exclusive": "0x7dc4000",
+    "source_start": "0xf04d0000",
+    "destination_start": "0x7994000",
+    "descriptor_extent": "0x430000",
+    "matching_dma_previews": 67,
+    "last_dma_previews": [
+      {
+        "tick": 1389947410,
+        "source": "0xf08e0000",
+        "destination": "0x7da4000",
+        "bytes": 65536
+      },
+      {
+        "tick": 1390253469,
+        "source": "0xf08f0000",
+        "destination": "0x7db4000",
+        "bytes": 65536
+      },
+      {
+        "tick": 1390664467,
+        "source": "0xf1450000",
+        "destination": "0x8f0000",
+        "bytes": 393216
+      },
+      {
+        "tick": 1391001929,
+        "source": "0xf142a900",
+        "destination": "0x3408000",
+        "bytes": 8192
+      },
+      {
+        "tick": 1391469649,
+        "source": "0xf1410000",
+        "destination": "0x340a000",
+        "bytes": 108800
+      }
+    ],
+    "landmarks": {
+      "0xce8c88": [
+        1,
+        0
+      ],
+      "0xce811c": [
+        1,
+        0
+      ],
+      "0xcec2bc": [
+        1,
+        0
+      ],
+      "0xcee0e0": [
+        136,
+        0
+      ]
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "last_diagnostic": "XH1 exception record tag=0 context_words=0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000",
+    "trace_sha256": "22b618eccd34cf7372312e7e40436b6b0bb0229aaf2e016135ed9d09b3f668a8",
+    "receipt_sha256": "cca6b4770b97628074503c5dfffa654e6603ef523b58965dbd4f7c75f571ff37",
+    "guest_ticks_by_run": [
+      1482804516,
+      1482804516
+    ],
+    "first_frames_by_run": [
+      null,
+      null
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 1482400000
+      },
+      "1": {
+        "active": false,
+        "tick": 1482400000
+      }
+    },
+    "display_accesses": [
+      {
+        "name": "xpp-display-output",
+        "base": "0xfff64000",
+        "accesses": 1335412
+      }
+    ],
+    "display_poll": {
+      "caller": "0xce7874",
+      "loop_branch": "0xce7880",
+      "reader": "0xcf7154",
+      "access_pc": "0x5ab9c",
+      "sampled_bank_status_words": {
+        "0xfff65030": 0,
+        "0xfff5a030": 0
+      },
+      "required_bit": 1,
+      "basis": "The observed return branches to the selector-1 reader again when the extracted value is not 1."
+    }
   }
 }
