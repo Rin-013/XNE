@@ -1203,3 +1203,37 @@ the pristine FujiMod pin, rebuild, and use the single-budget capture
 procedure with `XNE_XH1_LANGUAGE_PROBE=1` and
 `XNE_XH1_KEY_CALIBRATION_PROBE=1`. Leave the Japanese setup switches
 unset. [English setup evidence](../evidence/xh1-menu-ok-input.json).
+
+A revised English schedule moved the two DISP/BACK presses to 37.3 and
+38.1 guest seconds. Both were registered by the scanner. The guest
+captured the English **DATE/TIME NOT SET** screen as frame 15. The
+500-million-instruction run ended at tick `2100787202`, just before
+the MENU/OK press scheduled at 39.0 guest seconds. Output 0 still showed only the OSD plane at the date screen.
+
+The tail of the earlier Japanese date-confirmation run includes callers
+at `0xcd0cd8` and `0xcd0cfc` reading key-band bounds through
+`0xd23d28`. The repeated configuration-byte reads therefore include
+normal scanner activity. They do not locate the reason the display
+stays inactive after date confirmation.
+
+The same fixture at 750 million instructions accepted the default
+date in English. It reproduced all 15 frame hashes before reaching
+an unmapped write at `0xe791b00` after 590,010,801 traced
+instructions. The firmware table contains a one-record entry at
+`0x1bc97c8` with base `0xe78e000`. The faulting initialization
+writes two words and a byte at that base plus `0x3b00`, `0x3b04`
+and `0x3b08`. A synthetic read/write page at `0xe791000` covers
+those accesses. The physical memory configuration remains unverified.
+
+With that single page mapped, the run passed the first write and
+reached the same initializer's 154-record table at `0x3e9d0000`.
+It stopped on the first write at `0x3e9d3b00`. The trace advanced to
+590,547,660 instructions and the 15 captured frame hashes still
+matched. Live-view scanout has yet to appear.
+
+Reproduce with the local `xh1-english-date-fixture.patch` and the
+existing English capture switches, using `--budget 750000000
+--wall-seconds 180 --trace-limit 16384`. The
+`xh1-post-setup-page-fixture.patch` adds only the observed page to that
+fixture. Both apply to the pristine FujiMod pin.
+[Run evidence](../evidence/xh1-menu-ok-input.json).

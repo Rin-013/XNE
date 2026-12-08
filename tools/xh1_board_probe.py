@@ -30,10 +30,10 @@ def main():
     if not 1 <= args.trace_limit <= 10_000_000:
         parser.error("trace limit must be between 1 and 10,000,000 entries")
     budgets = args.budget or [1, 1, 128]
-    if any(not 1 <= count <= 500_000_000 for count in budgets):
-        parser.error("budget must be between 1 and 500,000,000 instructions")
-    if not 1 <= args.wall_seconds <= 120:
-        parser.error("wall limit must be between 1 and 120 seconds")
+    if any(not 1 <= count <= 750_000_000 for count in budgets):
+        parser.error("budget must be between 1 and 750,000,000 instructions")
+    if not 1 <= args.wall_seconds <= 180:
+        parser.error("wall limit must be between 1 and 180 seconds")
     action_args = []
     if args.actions is not None:
         if not args.actions.is_file():

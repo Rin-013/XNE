@@ -381,5 +381,231 @@
       ],
       "last_observed_screen": "English START MENU asks whether to show Pairing Registration again"
     }
+  },
+  "english_date": {
+    "fixture_patch_sha256": "d98f93f4d0c1e0ab663138eafaace99bc9f8125bfcb3885c19ce518365f76cc8",
+    "frame_15": "English DATE/TIME NOT SET screen",
+    "runs": [
+      {
+        "exit_code": 0,
+        "instruction_ceiling": 500000000,
+        "receipt_sha256": "e307a76efd0f3bb5400abec70905c6de9ee5e5ad41473144350c04a776782660",
+        "trace_sha256": "3c3796db3add16ef39256770ae0a73154c84210093b86ff2e33cb6293cfb45a6",
+        "frame_sha256": [
+          "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+          "d5ce8b9e990cf20db8445b2d27085af33f784b4dbb1e0a88e2ac1ead752f5704",
+          "0f4a14dcb392e390a3d90b5d28229fd3aa2137e0e72756208cccee605c0af3e8",
+          "e69376da3713caf080a1a66366ca30546c036df00d78b342a387fa74de5421ba",
+          "d30d3146af2150a416b9f3bc1d3297ddb8c899136be372fcde5668ebafd8c43b",
+          "a8637523bcfa636ba7c258034e004078faa6be42815e7791dfe0e2ec428a9a5f",
+          "3c9efe9e55cb06292a481ecc775890a17a529f8a5a37b9f2e6e64a14379cc211",
+          "b2a079a5462a4dfccefd25bd2a10cf6462b4f530625a790eb838eed1df3e3e80",
+          "5decc46e0a0142b22fb2f65a25430e96de5297ad268779be690b4317ffbc884e",
+          "b35a090fc8dfe80df89a49c7d3c8624d760f6de9f2e936ce76001c41ec0e771b",
+          "b341432c2b3e8e17e5c61e2270530074ad87b268d0badd467f514a7e67e73b84",
+          "78fe7806502f5a9f877fc705777666a94076bd6ea6c99c4d4df1f7ae32583d63",
+          "590ee45286e3ec30a4c62105d0b9309749c336bcb66892f0531752379d41665c",
+          "9a36cee71374fa8ddd85586de5d3317838c04b34c0f90948dc69088e557548b3",
+          "92b1a0085f0660004ebeda133da9a0c831cea203d50b025aec8ff7bca5ea9db3"
+        ],
+        "setup_edges": [
+          {
+            "control": "MENU/OK",
+            "sample": 16,
+            "guest_tick": 1971000000,
+            "stable_before": 0,
+            "raw_before": 0
+          },
+          {
+            "control": "MENU/OK",
+            "sample": 1023,
+            "guest_tick": 1981800000,
+            "stable_before": 1,
+            "raw_before": 1
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 762,
+            "guest_tick": 2014200000,
+            "stable_before": 0,
+            "raw_before": 0
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 1023,
+            "guest_tick": 2025000000,
+            "stable_before": 1,
+            "raw_before": 1
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 762,
+            "guest_tick": 2057400000,
+            "stable_before": 0,
+            "raw_before": 0
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 1023,
+            "guest_tick": 2068200000,
+            "stable_before": 1,
+            "raw_before": 1
+          }
+        ],
+        "instructions_by_core": [
+          312839659,
+          187160341
+        ],
+        "final_guest_tick": 2100787202,
+        "display_output": {
+          "active": true,
+          "capture": "osd-layers-over-black",
+          "format": "rgba8888-premultiplied",
+          "height": 480,
+          "layers": 1,
+          "sequence": 15,
+          "source": "0x3ffd000",
+          "tick": 2100000000,
+          "width": 720
+        },
+        "waiting_by_core": [
+          false,
+          true
+        ],
+        "power_off": false,
+        "control_word": "0x1010104",
+        "predominant_tail_pcs": [
+          {
+            "core": 0,
+            "pc": "0xd3b598",
+            "count": 1872
+          },
+          {
+            "core": 0,
+            "pc": "0xd3b59c",
+            "count": 1872
+          },
+          {
+            "core": 0,
+            "pc": "0xd3b5a0",
+            "count": 1872
+          },
+          {
+            "core": 0,
+            "pc": "0xd3b5a4",
+            "count": 40
+          },
+          {
+            "core": 0,
+            "pc": "0xd3b5a8",
+            "count": 40
+          }
+        ]
+      },
+      {
+        "exit_code": 1,
+        "instruction_ceiling": 750000000,
+        "receipt_sha256": "06f631f5ae202dc18c6c8991e4d1153500853feba34525c3033cc8dee5e34262",
+        "trace_sha256": "55b1969fc77955b085fdf21b3f61f7841445dc93fbd366fbfa48af13bceae6ae",
+        "frame_sha256": [
+          "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+          "d5ce8b9e990cf20db8445b2d27085af33f784b4dbb1e0a88e2ac1ead752f5704",
+          "0f4a14dcb392e390a3d90b5d28229fd3aa2137e0e72756208cccee605c0af3e8",
+          "e69376da3713caf080a1a66366ca30546c036df00d78b342a387fa74de5421ba",
+          "d30d3146af2150a416b9f3bc1d3297ddb8c899136be372fcde5668ebafd8c43b",
+          "a8637523bcfa636ba7c258034e004078faa6be42815e7791dfe0e2ec428a9a5f",
+          "3c9efe9e55cb06292a481ecc775890a17a529f8a5a37b9f2e6e64a14379cc211",
+          "b2a079a5462a4dfccefd25bd2a10cf6462b4f530625a790eb838eed1df3e3e80",
+          "5decc46e0a0142b22fb2f65a25430e96de5297ad268779be690b4317ffbc884e",
+          "b35a090fc8dfe80df89a49c7d3c8624d760f6de9f2e936ce76001c41ec0e771b",
+          "b341432c2b3e8e17e5c61e2270530074ad87b268d0badd467f514a7e67e73b84",
+          "78fe7806502f5a9f877fc705777666a94076bd6ea6c99c4d4df1f7ae32583d63",
+          "590ee45286e3ec30a4c62105d0b9309749c336bcb66892f0531752379d41665c",
+          "9a36cee71374fa8ddd85586de5d3317838c04b34c0f90948dc69088e557548b3",
+          "92b1a0085f0660004ebeda133da9a0c831cea203d50b025aec8ff7bca5ea9db3"
+        ],
+        "setup_edges": [
+          {
+            "control": "MENU/OK",
+            "sample": 16,
+            "guest_tick": 1971000000,
+            "stable_before": 0,
+            "raw_before": 0
+          },
+          {
+            "control": "MENU/OK",
+            "sample": 1023,
+            "guest_tick": 1981800000,
+            "stable_before": 1,
+            "raw_before": 1
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 762,
+            "guest_tick": 2014200000,
+            "stable_before": 0,
+            "raw_before": 0
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 1023,
+            "guest_tick": 2025000000,
+            "stable_before": 1,
+            "raw_before": 1
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 762,
+            "guest_tick": 2057400000,
+            "stable_before": 0,
+            "raw_before": 0
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 1023,
+            "guest_tick": 2068200000,
+            "stable_before": 1,
+            "raw_before": 1
+          },
+          {
+            "control": "MENU/OK",
+            "sample": 16,
+            "guest_tick": 2106000000,
+            "stable_before": 0,
+            "raw_before": 0
+          },
+          {
+            "control": "MENU/OK",
+            "sample": 1023,
+            "guest_tick": 2116800000,
+            "stable_before": 1,
+            "raw_before": 1
+          }
+        ],
+        "last_diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x189505c, address 0xe791b00 r0=0x0 r1=0x4b20 r2=0x23c65d8 r4=0x1 r5=0x3b10 r6=0x0 r7=0x3b08 r8=0x3b04 r12=0xffffffff r14=0xe791b00"
+      }
+    ],
+    "page_probe": {
+      "fixture_patch_sha256": "5402fb8f498e9b067f2f7b6d77c501b0df5e816023cb50e10baeeb5c9b8bf45c",
+      "synthetic_page": {
+        "base": "0xe791000",
+        "size": 4096,
+        "permissions": "read/write",
+        "cores": [
+          0,
+          1
+        ]
+      },
+      "exit_code": 1,
+      "receipt_sha256": "4edeafa1f2f989797da2399b0e44272dd376b5938ac7615b6ba50791f19c0607",
+      "trace_sha256": "8cd9c4945e939fa07f5d315bf911ea1d93efea009b9c7e77f1d3467681538f24",
+      "traced_instructions": 590547660,
+      "last_diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x189505c, address 0x3e9d3b00 r0=0x0 r1=0x4b20 r2=0x23c65d8 r4=0x9a r5=0x3b10 r6=0x0 r7=0x3b08 r8=0x3b04 r12=0xffffffff r14=0x3e9d3b00",
+      "matching_setup_frames": 15,
+      "next_table_base": "0x3e9d0000",
+      "record_count": 154,
+      "record_stride": "0x3b10",
+      "last_write_end_exclusive": "0x3ec08799"
+    }
   }
 }
