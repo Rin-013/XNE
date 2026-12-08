@@ -967,7 +967,16 @@ guest state and instruction traces. Host timing varied. The guest
 accessed the DRAM controller five times and the display model 1,440
 times. Both outputs stayed inactive and neither run emitted a PNG.
 Both cores spent most of the final 8,192 traced instructions at
-`0x590d4`–`0x590f0`. The purpose of that routine remains unverified.
+`0x590d4`–`0x590f0`. Offline disassembly identifies this as
+the inner loop of ARM data-cache maintenance by set and way.
+It reads cache geometry through CP15 and counts down the ways
+and sets. This trace window alone cannot establish a stall.
+
+The `0xfff64000` display bank retained control word `0x01010100`.
+Bits 0 and 2 are clear, disabling the video and OSD planes under
+the pinned scanout model. The guest had programmed 720 × 480
+plane sizes, video buffer `0x72ea000`, and OSD buffer `0x3b4d000`.
+The other display bank had no retained register writes.
 
 Apply the DRAM catalog changes to the preceding display-buffer fixture,
 rebuild the native release CLI, and run the same paired capture.
@@ -981,3 +990,51 @@ XNE_XH1_FLASH_TRACE=1 XNE_XH1_DISPLAY_LANDMARKS=1 \
   --update-flash --raw-sections --capture-frames \
   --budget 250000000 --budget 250000000 --wall-seconds 60 --trace-limit 8192
 ```
+
+### First guest display frame
+
+At the larger instruction ceiling, strict X-H1 2.15 application-entry
+emulation reached the **START MENU** language selection screen.
+The guest enabled the OSD plane by writing `0x01010104` to display
+bank `0xfff64000`. The pinned scanout model read one premultiplied
+RGBA layer from guest RAM at `0x3b4d000` and composed it over black.
+The first-frame event occurred at guest tick `1526400000`.
+The 720 × 480 PNG remains in the ignored local capture directory.
+Video scanout and physical display behavior remain unverified.
+
+For reproduction, use the separate FujiMod checkout pinned to
+`f10731754c03ee7ddfe2aa751c7b8d1907c86b92` and the complete local
+`artifacts/native-bringup-2026-12-03/xh1-first-frame-fixture.patch`
+on a clean copy of that revision. The patch contains the body and
+firmware catalog, synthetic reset inputs, and diagnostic instrumentation.
+It was checked against the pristine pin. Keep the FujiMod tree
+and the hash-checked official update separate from the XNE source.
+
+From the XNE root, rebuild the local fixture and run two fresh captures.
+The optional tail probe reads the cache routine from virtual RAM into the
+private receipt. Its 112-byte sample matched the update image.
+
+```sh
+source artifacts/native-bringup-2026-12-03/native-env.sh
+cargo build --manifest-path artifacts/fujimod-identity-test/Cargo.toml \
+  --locked --release -p fujimod-emulator-cli
+cargo build --manifest-path artifacts/fujimod-identity-test/Cargo.toml \
+  --locked -p fujimod-firmware --bin fujimod-decompress
+XNE_XH1_IDLE_PROBE=1 XNE_XH1_DMA_WORD_PROBE=1 \
+XNE_XH1_DMA_COMPLETION_PROBE=1 XNE_XH1_FLASH_TRACE=1 \
+XNE_XH1_DISPLAY_LANDMARKS=1 \
+.venv/bin/python tools/xh1_board_probe.py \
+  artifacts/fujimod-native-target/release/fujimod-emulator \
+  --candidate-callback artifacts/fujimod-native-target/debug/fujimod-decompress \
+  --update-flash --raw-sections --capture-frames \
+  --budget 500000000 --budget 500000000 --wall-seconds 120 --trace-limit 8192
+```
+
+Two fresh runs each completed 500 million instructions with identical guest
+state, instruction traces, and diagnostic milestones. Each captured one
+nonblack frame, with byte-identical PNGs and matching first-frame ticks.
+The [first-frame evidence](../evidence/xh1-first-frame.json) records the
+hashes. The startup probes and synthetic RAM, clocks, peripheral state,
+DMA and interrupt behavior, and display timing described in the earlier
+sections still apply. These results establish application-entry emulation
+through the language screen under that fixture.
