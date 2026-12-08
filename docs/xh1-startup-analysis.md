@@ -1099,3 +1099,46 @@ evidence for this emulated boot and remain unmeasured on physical
 hardware. A button test must establish a released sample before
 applying a press and verify both edges in guest state.
 [Input mapping and run evidence](../evidence/xh1-menu-ok-input.json).
+
+#### Timed channel-3 pulse
+
+A local CLI diagnostic schedules synthetic channel-3 samples
+`1023 → 16 → 1023` at 30.0, 31.0 and 31.2 guest seconds. Sample
+16 is inside the observed MENU/OK interval. Sample 1023 is a
+candidate release level. The probe reads the row's stable and
+immediate pressed flags before each transition.
+
+The first run reached the initial release at tick `1620000000`
+with both flags still set. FujiMod refused the ADC input because
+the application control path looked up `xp4-adc` and `xpp-adc`,
+while the XPP board names its ADC node `adc`. The release was
+therefore never delivered in that run. The first PNG still
+matched the verified language screen.
+
+The follow-up fixture adds the `adc` node lookup to the application
+control path. To reproduce locally, apply the ignored
+`artifacts/native-bringup-2026-12-03/xh1-menu-adc-wiring-fixture.patch`
+to a clean copy of the pinned FujiMod revision and build the native CLI
+and decompressor as in the first-frame procedure. Use one
+`--budget 500000000` with the same first-frame capture command, plus
+`XNE_XH1_KEY_CALIBRATION_PROBE=1 XNE_XH1_MENU_PULSE=1`. The tail probe
+is optional. Leave `--actions` unset for this raw ADC experiment.
+
+With the ADC lookup fixed, guest scanner flags confirmed the release,
+press, and final release. The guest accepted the selected language and
+advanced to the smartphone pairing prompt. Display output 0 reached
+sequence 2 and remained an OSD-only capture. The snapshot at
+500 million instructions still shows setup in progress.
+
+The prompt offers DISP/BACK to skip pairing. Its debug name
+`DISP_B` maps to event 9. Translation row 18 maps physical key 23 to
+that event. Scanner row 16 uses reader kind 1 on the same ADC channel.
+It reads the lower bound at configuration offset `0x37f6` and the
+upper bound at `0x37f4`.
+
+Two fresh runs reached the pairing prompt with identical guest state,
+trace, and both captured PNG hashes. The read-only calibration probe
+in the second run gave DISP/BACK an inclusive interval of **660–865**
+in the loaded configuration. These levels describe the emulation
+fixture's loaded values. Physical calibration remains unverified.
+[Paired receipts and input levels](../evidence/xh1-menu-ok-input.json).
