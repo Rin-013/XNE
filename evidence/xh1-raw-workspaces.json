@@ -2631,5 +2631,54 @@
         ]
       }
     }
+  },
+  "dram-controller": {
+    "removed_body_override": "dram-controller",
+    "fixture_input": {
+      "path": "hardware.reset_inputs.dram_refresh",
+      "value": {
+        "level": 2,
+        "basis": "Synthetic X-H1 fixture using the existing XPP model and X-T20 level as a comparison point. Firmware reads bits 8 through 10 at 0xfff0e0ec. X-H1 value is unmeasured."
+      }
+    },
+    "map_only": {
+      "exit_codes": [
+        1,
+        1
+      ],
+      "diagnostic": "DRAM controller map and body input must be declared together",
+      "receipt_sha256": "fc61ef4212659dca1f9b37ae868f08ac03d494b7d9104c22e7da30dcbd711b33"
+    },
+    "map_with_fixture_input": {
+      "exit_codes": [
+        0,
+        0
+      ],
+      "instruction_ceiling": 250000000,
+      "wall_seconds": 60,
+      "trace_limit": 8192,
+      "instructions_by_core": [
+        128371505,
+        121628495
+      ],
+      "guest_ticks": 1480642024,
+      "guest_state_equal": true,
+      "trace_sha256": "7c436858cc770c44ad07dff25e68a1ff553ad8f8446fd673592260e79092ec70",
+      "receipt_sha256": "f25fe4be3c52f119950c07dd2e9c75d0845fb6054523aa571aa21b66f69314de",
+      "dram_controller_accesses": 5,
+      "display_model_accesses": 1440,
+      "outputs_active": [
+        false,
+        false
+      ],
+      "frames_by_run": [
+        0,
+        0
+      ],
+      "dominant_tail_pc_span": [
+        "0x590d4",
+        "0x590f0"
+      ]
+    }
   }
 }

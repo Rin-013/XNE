@@ -948,3 +948,36 @@ which the current X-H1 body fixture omits. Neither pair captured a
 display PNG. Reproduce with the previous section 6 fixture, the
 display catalog change, and two 250-million-instruction budgets with
 `--wall-seconds 60 --trace-limit 8192`.
+
+### DRAM controller and full-budget runs
+
+CPU1 calls the MMIO read helper from `0xcd326c`, extracts bits 8–10
+from the word at `0xfff0e0ec`, and stores the result at `0x114371d`.
+A conditional path reads `0xfff0f0ec`. The pinned XPP DRAM controller
+model covers both addresses. Removing the X-H1 body's unmodeled
+`dram-controller` override alone failed assembly twice because the
+model requires a reset input.
+
+With the override removed and `hardware.reset_inputs.dram_refresh`
+set as recorded in [the fixture evidence](../evidence/xh1-raw-workspaces.json),
+both strict runs completed the full 250-million-instruction budget.
+Level 2 is a synthetic input drawn from the X-T20 fixture. The physical
+X-H1 reset level remains unmeasured. Both runs produced identical
+guest state and instruction traces. Host timing varied. The guest
+accessed the DRAM controller five times and the display model 1,440
+times. Both outputs stayed inactive and neither run emitted a PNG.
+Both cores spent most of the final 8,192 traced instructions at
+`0x590d4`–`0x590f0`. The purpose of that routine remains unverified.
+
+Apply the DRAM catalog changes to the preceding display-buffer fixture,
+rebuild the native release CLI, and run the same paired capture.
+
+```sh
+XNE_XH1_DMA_WORD_PROBE=1 XNE_XH1_DMA_COMPLETION_PROBE=1 \
+XNE_XH1_FLASH_TRACE=1 XNE_XH1_DISPLAY_LANDMARKS=1 \
+.venv/bin/python tools/xh1_board_probe.py \
+  artifacts/fujimod-native-target/release/fujimod-emulator \
+  --candidate-callback artifacts/fujimod-native-target/debug/fujimod-decompress \
+  --update-flash --raw-sections --capture-frames \
+  --budget 250000000 --budget 250000000 --wall-seconds 60 --trace-limit 8192
+```
