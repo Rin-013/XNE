@@ -1343,3 +1343,22 @@ again, this time writing `[0x3f5acd40, 0x3f5ad140)`. The first
 unmapped write was at `0x3f5ad000`, just past the previous synthetic
 fill mapping. All 15 English setup frames matched. The run ended
 before a video-plane PNG was published.
+
+The local `xh1-video-statistics-fixture.patch` covers the first
+statistics transform and reaches its second instance, with output
+`[0x3f5adea0, 0x3f5ae2a0)`. The guest uses two adjacent workspaces
+starting at `0x3f5acd40` and `0x3f5adea0`. At each base the
+same helper processes three 1 KiB planes and then copies a fourth.
+Nearby code also references `0x3f5af4c0` and `0x3f5af7d4`.
+The local `xh1-video-statistics-group-fixture.patch` extends
+synthetic RAM through `0x3f5b0000` exclusive on both cores.
+
+The grouped statistics run got past those transforms and stopped in
+another imaging workspace at `0x3f569af0`. The local
+`xh1-video-wide-fixture.patch` combines the neighboring synthetic
+imaging RAM into `[0x3f480000, 0x3f600000)` and retains the most
+recent frame on a strict stop. The run reproduced all 15 English
+setup frames and captured frame 16, a uniform green video-plane
+image. Scanout then moved to `0x12d59000`, where it requested
+`0xa8c00` bytes and stopped because the second buffer is unmapped.
+Scene imagery and interactive shooting remain unverified.

@@ -736,6 +736,50 @@
       "matching_setup_frames": 15,
       "captured_frames": 15,
       "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x1a378cc, address 0x3f5ad000 r0=0x3f5ad004 r1=0x3f480620 r2=0x3f5ad140 r4=0x3f5acd40 r5=0x3f480000 r6=0x68 r7=0x1000 r8=0x0 r12=0xf158 r14=0x1a4eff0"
+    },
+    "video_statistics": {
+      "exit_code": 1,
+      "receipt_sha256": "b9c4aa1f5fbe39d532fb17c62b56308dde48307e7e8c80c522e4c8a25cf3229b",
+      "fixture_patch_sha256": "22e27f10ce2fbb8a93fc84a63b33b619055c9093adabbea513167e3b12afbf2d",
+      "trace_sha256": "983c3752e799fb3dcddab61e9bd53db85dc97412d460756ac188d72a7009165f",
+      "traced_instructions": 611315783,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x1a378cc, address 0x3f5ae000 r0=0x3f5ae004 r1=0x3f4804c0 r2=0x3f5ae2a0 r4=0x3f5adea0 r5=0x3f480000 r6=0xf584 r7=0x1000 r8=0x11fe0043 r12=0x20a221c r14=0x1a4eff0"
+    },
+    "video_statistics_group": {
+      "exit_code": 1,
+      "receipt_sha256": "c36c727bffe1aa7411351523d42b4fd0f0c988c86f69cc057a77fa6a3b70aca4",
+      "fixture_patch_sha256": "a29d8bcfed115650fe3f6a55812aa9a6827b1002d162c7722fb3a1482486ddbb",
+      "trace_sha256": "8ca8385b8377ef9b68e43354589b22bc71586d6fa5b2c8d412e4f05e18260818",
+      "traced_instructions": 611325685,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x198b640, address 0x3f5b0108 r0=0x0 r1=0x0 r2=0x3f5af898 r4=0x1293428 r5=0x1bdab74 r6=0x68 r7=0x65 r8=0x11fe0043 r12=0x1293418 r14=0x198b60c"
+    },
+    "video_workspace": {
+      "exit_code": 1,
+      "receipt_sha256": "b90f1e81392af6209f585239be830bed580fab8bd997f8823b405c6636d2a7b7",
+      "fixture_patch_sha256": "c0ac11e39257ee2b8cc8f571f26775852eb2eee087484bc88210912a5c3eb657",
+      "trace_sha256": "f598219e704fb1b656666b1a4b688e33bcb7cfda5da8389bc66a3e48f95de59a",
+      "traced_instructions": 611371000,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU1: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x19da5cc, address 0x3f569af0 r0=0x3f569af0 r1=0x0 r2=0x0 r4=0x1fd4aec r5=0x1fc1d68 r6=0x1fd4b7c r7=0x2055488 r8=0x0 r12=0xff60 r14=0x0"
+    },
+    "video_wide": {
+      "exit_code": 1,
+      "receipt_sha256": "6999f42c23cbd6e4720f3e36d2f23f327941c324e8c1209132423368a65d975d",
+      "fixture_patch_sha256": "44e55867b89c8fb50822f97b16a9877d51e65885a87141ed1cfc4712aa911605",
+      "trace_sha256": "0b6890b349d06043224b10bac33831900bb2836f165e4bac70450749e3aff118",
+      "traced_instructions": 612514191,
+      "matching_setup_frames": 15,
+      "captured_frames": 16,
+      "diagnostic": "fujimod-emulator: device event is unmodeled in xpp-display-output (token None): unmodeled register",
+      "first_video_plane_png_sha256": "d5791c3090ec86a84ca50101bc41a0072a7a8ea842dd6d9626a6eaef13c08a9e",
+      "content": "Visually uniform green",
+      "next_video_buffer": "0x12d59000",
+      "next_video_buffer_end_exclusive": "0x12e01c00"
     }
   }
 }
