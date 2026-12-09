@@ -706,6 +706,36 @@
       "matching_setup_frames": 15,
       "captured_frames": 15,
       "diagnostic": "fujimod-emulator: device event is unmodeled in xpp-display-output (token None): unmodeled register"
+    },
+    "scanout_diagnostic": {
+      "exit_code": 1,
+      "receipt_sha256": "5fb300eb68b05206579ed029d14f6e7be3f000b40a676f773235c8c7fbc15d18",
+      "fixture_patch_sha256": "b3daa0ab461db97245aefcea9a01f8d81a32a2e2ae066fd2aa2193da7d8f3d1a",
+      "trace_sha256": "417321dc5eb4168f6f15884916b2482113ecd018817a63b15082cdf61bf54a93",
+      "traced_instructions": 611128676,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: device event is unmodeled in xpp-display-output (token None): unmodeled register",
+      "rejected_video_plane": {
+        "tick": 2799200000,
+        "controller": "0xfff64000",
+        "control": "0x01010101",
+        "format": "0x333",
+        "width": 720,
+        "height": 480,
+        "buffer": "0x12b01000",
+        "length_bytes": 691200
+      }
+    },
+    "video_scanout": {
+      "exit_code": 1,
+      "receipt_sha256": "05ed2e495f2be8df71738f9e7d316d8e8d221d0803c4dfa030cc35555774e54d",
+      "fixture_patch_sha256": "540ecd5711575ab60e31b06eef33ad1ae885deed8ca2bd30585be95c1ca1cb93",
+      "trace_sha256": "de9aa0ddef8c0dd533639562e66cf6871db5c04d9bbe4487dc5d9c5828db7856",
+      "traced_instructions": 611308703,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x1a378cc, address 0x3f5ad000 r0=0x3f5ad004 r1=0x3f480620 r2=0x3f5ad140 r4=0x3f5acd40 r5=0x3f480000 r6=0x68 r7=0x1000 r8=0x0 r12=0xf158 r14=0x1a4eff0"
     }
   }
 }

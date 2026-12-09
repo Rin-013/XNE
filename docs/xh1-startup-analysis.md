@@ -1326,3 +1326,20 @@ unmodeled-register diagnostic. The final instruction trace was
 in a guest copy loop. That is where execution was interrupted by
 the device event. The receipt does not identify which scanout
 validation or memory access failed. No live-view frame was published.
+
+The local `xh1-scanout-diagnostic-fixture.patch` logs rejected decoder
+registers and failed RAM reads while preserving strict execution. At
+tick 2,799,200,000, bank `0xfff64000` had control `0x01010101`,
+format `0x333` and a 720 × 480 video plane at `0x12b01000`.
+The model accepted the format and tried to read its packed 4:2:2
+buffer. The read failed because the address sits at the end of the
+previously mapped region. The `xh1-video-scanout-fixture.patch`
+adds synthetic CPU and DMA RAM at `[0x12b01000, 0x12baa000)`
+to cover that plane.
+
+With the video buffer mapped, the run passed the display event and
+traced 611,308,703 instructions. It reached the statistics transform
+again, this time writing `[0x3f5acd40, 0x3f5ad140)`. The first
+unmapped write was at `0x3f5ad000`, just past the previous synthetic
+fill mapping. All 15 English setup frames matched. The run ended
+before a video-plane PNG was published.
