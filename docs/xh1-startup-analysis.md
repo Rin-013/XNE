@@ -1308,3 +1308,21 @@ first fill and reached the second fill in the same function, at
 `0x12774900` with the same word count and value. The second fill
 would end at `0x1277d000` exclusive. Both runs reproduced all 15
 English setup frames. Neither published a live-view frame.
+
+The local `xh1-imaging-second-fill-fixture.patch` covers the second
+fill and reaches another invocation of the fill routine at
+`0x1277d000`. The caller at `0x1aa292c`–`0x1aa2988` selects
+640 × 480 for the observed fill and iterates one pointer per
+32-byte descriptor. The matching descriptor initializer at
+`0x1a9cd64`–`0x1a9cd9c` advances seven times by 614,400 bytes
+per buffer. The local `xh1-imaging-buffer-group-fixture.patch`
+replaces the two smaller probes with the synthetic read/write
+span `[0x126e7000, 0x12b01000)` on both cores.
+
+The seven-buffer run reached 611,128,676 traced instructions and
+reproduced all 15 English setup frames. A scheduled event in
+`xpp-display-output` then failed in strict mode with the generic
+unmodeled-register diagnostic. The final instruction trace was
+in a guest copy loop. That is where execution was interrupted by
+the device event. The receipt does not identify which scanout
+validation or memory access failed. No live-view frame was published.
