@@ -1254,3 +1254,18 @@ words, shifts each left by two bits, and stores them starting at
 `0x3f53f000`. The caller obtains the source by adding offset
 `0x360` to a descriptor base. The source contents still need to be
 identified before modeling this table. Live view remains unverified.
+
+The pinned XPP statistics model documents `0x3f480360` as the
+first zone-sums buffer on X-T20 2.11. The X-H1 caller derives the same
+address from its descriptor base `0x3f480000` plus offset `0x360`.
+The local `xh1-statistics-fixture.patch` maps a candidate double
+buffer at `[0x3f480000, 0x3f487000)` and the transform destination
+page at `0x3f53f000`. It configures a synthetic uniform scene using
+the X-T20 comparison values. X-H1 statistics production and timing
+remain unverified.
+
+The same English run reproduced all 15 setup frames and passed the
+lookup. It stopped after 606,729,014 traced instructions on a write
+to `0x3f540004`. Guest disassembly shows the next routine copying
+four 8-byte records into `[0x3f540000, 0x3f540020)`. The run reached
+that copy without publishing a live-view frame.
