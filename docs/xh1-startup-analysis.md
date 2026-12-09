@@ -1288,3 +1288,11 @@ read/write page at `0x3f548000` on both cores. The same English run
 reproduced all 15 setup frames and passed the classification-byte
 write. It stopped nine traced instructions later at the first
 halfword output, `0x3f547e40`. Live view remains unverified.
+
+The local `xh1-classification-halfwords-fixture.patch` extends that
+synthetic mapping down through `0x3f547000` on both cores. The run
+passed the halfword writes and reproduced all 15 English setup frames.
+After 607,334,023 traced instructions it stopped at a write to
+`0x3f5498e0`. Guest instructions at `0x19d04e8`–`0x19d0504`
+load both `0x3f548ce0` and `0x3f5498e0` as distinct workspace
+pointers. No live-view frame was captured.
