@@ -1296,3 +1296,15 @@ After 607,334,023 traced instructions it stopped at a write to
 `0x3f5498e0`. Guest instructions at `0x19d04e8`–`0x19d0504`
 load both `0x3f548ce0` and `0x3f5498e0` as distinct workspace
 pointers. No live-view frame was captured.
+
+The local `xh1-classification-neighbor-fixture.patch` extends the synthetic
+workspace through `0x3f54a000` exclusive. The English setup run passed
+that workspace and reached a fill of `0x21c0` words with
+`0x80808080` starting at `0x126e7000`.
+
+The local `xh1-imaging-fill-fixture.patch` adds synthetic read/write RAM
+at `[0x126e7000, 0x126f0000)` on both cores. The next run passed the
+first fill and reached the second fill in the same function, at
+`0x12774900` with the same word count and value. The second fill
+would end at `0x1277d000` exclusive. Both runs reproduced all 15
+English setup frames. Neither published a live-view frame.
