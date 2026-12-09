@@ -1277,3 +1277,14 @@ It stopped after 606,785,226 traced instructions while writing a
 classification byte at `0x3f548ce0`. The loop increments that byte
 pointer and also writes to four separate halfword outputs. Their
 extents remain to be established. No live-view frame was captured.
+
+The classification routine takes its output descriptor in R2. It loads
+four halfword-output pointers from offsets 0, 4, 8 and 12, and the
+classification-byte pointer from offset 16. The entry count is the
+16-bit product of the two dimensions in its R1 parameter block.
+
+The local `xh1-classification-page-fixture.patch` maps one synthetic
+read/write page at `0x3f548000` on both cores. The same English run
+reproduced all 15 setup frames and passed the classification-byte
+write. It stopped nine traced instructions later at the first
+halfword output, `0x3f547e40`. Live view remains unverified.
