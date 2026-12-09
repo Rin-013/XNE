@@ -780,6 +780,70 @@
       "content": "Visually uniform green",
       "next_video_buffer": "0x12d59000",
       "next_video_buffer_end_exclusive": "0x12e01c00"
+    },
+    "video_second_buffer": {
+      "exit_code": 1,
+      "receipt_sha256": "ffb2c869407ce86ad3456ac00965d32580537ab3eee47c498b2d3f82313fd830",
+      "fixture_patch_sha256": "51b8581b1c0301e0637f57857d21951ca248b509ce7e7d99d0e8d0d6fc0f29f2",
+      "trace_sha256": "788a02b6f7a989466122d84ee8f013e17ce7a1a6be1c586e4b024b2751614ee3",
+      "traced_instructions": 614074207,
+      "matching_setup_frames": 15,
+      "captured_frames": 16,
+      "diagnostic": "fujimod-emulator: device event is unmodeled in xpp-display-output (token None): unmodeled register"
+    },
+    "video_scene": {
+      "exit_code": 1,
+      "receipt_sha256": "82d45210287c5309b777fbbae850490525d72c37a12958c7e0fb7e9b30dcc051",
+      "fixture_patch_sha256": "e6447e1875a5ed6e66526ffc5efc75de0e4e5d85b28a317f6fafe1a517fd08f5",
+      "trace_sha256": "788a02b6f7a989466122d84ee8f013e17ce7a1a6be1c586e4b024b2751614ee3",
+      "traced_instructions": 614074207,
+      "matching_setup_frames": 15,
+      "captured_frames": 16,
+      "diagnostic": "fujimod-emulator: Live-view buffer outside RAM"
+    },
+    "video_scene_write": {
+      "exit_code": 1,
+      "receipt_sha256": "9997106b971819bffc8fe775af229dd869e8fbbc937c9ca0e89212ca33b59da9",
+      "fixture_patch_sha256": "7a369b0b475b7035b9ea78ef49f46a50976f93b2234495b0f9835564382bc16d",
+      "trace_sha256": "788a02b6f7a989466122d84ee8f013e17ce7a1a6be1c586e4b024b2751614ee3",
+      "traced_instructions": 614074207,
+      "matching_setup_frames": 15,
+      "captured_frames": 16,
+      "diagnostic": "fujimod-emulator: Live-view output 0xfff56000 buffer 0x13209000 (720x480, 0xa8c00 bytes): no physical bus memory at 0x13282000, request ends at 0x132b1c00"
+    },
+    "video_scene_mapped": {
+      "exit_code": 0,
+      "receipt_sha256": "80fe95dd3cb747caf57d4701b79515de52d803b5efbd3b18c0004d74209293e1",
+      "fixture_patch_sha256": "c7cfb13805156b23f09725263b9572f5f32f8f32d5740cf6ebd9b5209672d7b8",
+      "trace_sha256": "7fa241cf554bb56b6c2f1c88984b6949a948f749430bb02d4e7fda3c1d560d8b",
+      "traced_instructions": 750000000,
+      "matching_setup_frames": 15,
+      "captured_frames": 55,
+      "outputs": {
+        "0": {
+          "active": true,
+          "capture": "osd-layers-over-video",
+          "format": "rgba8888-premultiplied",
+          "height": 480,
+          "layers": 1,
+          "sequence": 104,
+          "source": "0x3b4d000",
+          "tick": 2926400000,
+          "width": 720
+        },
+        "1": {
+          "active": false,
+          "tick": 2926400000
+        }
+      },
+      "final_guest_tick": 2926764004,
+      "final_frame_sha256": "ee9bae8d0ddf54cf83b5aee6289dcd998f65fe4238d66a7aff20dc28499441c1",
+      "scene": "Synthetic FujiMod test bars and moving square",
+      "english_overlays": [
+        "AF-S",
+        "TURN OFF THE CAMERA AND TURN ON AGAIN",
+        "PLEASE USE NP-W126S BATTERY"
+      ]
     }
   }
 }

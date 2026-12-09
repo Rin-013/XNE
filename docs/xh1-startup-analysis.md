@@ -1362,3 +1362,30 @@ setup frames and captured frame 16, a uniform green video-plane
 image. Scanout then moved to `0x12d59000`, where it requested
 `0xa8c00` bytes and stopped because the second buffer is unmapped.
 Scene imagery and interactive shooting remain unverified.
+
+The local `xh1-video-second-buffer-fixture.patch` maps the second
+framebuffer and passes that scanout. The guest then switches to
+`0x12fb1000`. The three observed addresses use stride `0x248000`.
+The local `xh1-video-scene-fixture.patch` maps their span and one
+candidate fourth slot through `0x13282000` exclusive. It also
+assigns FujiMod's synthetic moving test scene to output unit 1
+at `0xfff56000`, using the pinned X-T20 model as a comparison.
+
+The scene producer attempted a 720 × 480 write from unit
+`0xfff56000` to `0x13209000`. The correct end is `0x132b1c00`,
+so the preceding candidate span was too short. The local
+`xh1-video-scene-mapped-fixture.patch` extends the mapping to the
+page boundary at `0x132b2000`.
+
+The mapped scene run completed all 750 million instructions in strict
+mode. Output 0 reported `osd-layers-over-video` and the capture
+directory contained 55 PNGs, including the 15 matching setup frames.
+The final 720 × 480 frame shows the synthetic test scene and the
+guest's English AF-S shooting overlay. The firmware also overlays
+restart and NP-W126S battery warnings. No focus operation has been
+verified.
+
+Run the same single-budget English capture with the
+`xh1-video-scene-mapped-fixture.patch` applied to the pinned
+FujiMod checkout. The local result is
+`artifacts/xh1-frames-uij_owwa/bank0-000055.png`.
