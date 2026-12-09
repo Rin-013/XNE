@@ -844,6 +844,62 @@
         "TURN OFF THE CAMERA AND TURN ON AGAIN",
         "PLEASE USE NP-W126S BATTERY"
       ]
+    },
+    "half_press": {
+      "exit_code": 0,
+      "receipt_sha256": "4f89df7a6d2f59895b78f0b5f9ba620517f30953a6ac07694898c7419fb96d43",
+      "fixture_patch_sha256": "45cfc3c0479dca4048e2775858da84ded1e13e951a78e47ad6e99877773a832b",
+      "trace_sha256": "f00232983df9f93e0f56ea316eacc0fe7a4921c1f7db4679ad223b7dc26842ec",
+      "traced_instructions": 750000000,
+      "matching_setup_frames": 15,
+      "captured_frames": 56,
+      "outputs": {
+        "0": {
+          "active": true,
+          "capture": "osd-layers-over-video",
+          "format": "rgba8888-premultiplied",
+          "height": 480,
+          "layers": 1,
+          "sequence": 105,
+          "source": "0x3b4d000",
+          "tick": 2928000000,
+          "width": 720
+        },
+        "1": {
+          "active": false,
+          "tick": 2928000000
+        }
+      },
+      "final_guest_tick": 2928546740,
+      "gpio": {
+        "bank": 0,
+        "pin": 0,
+        "active_low": true,
+        "gic": 151,
+        "synthetic_poll_ticks": 48000
+      },
+      "scanner_row": "0x10dd944",
+      "event": 7,
+      "observations": [
+        {
+          "tick": 2835000000,
+          "level": "Some(false)",
+          "stable": 0,
+          "raw": 0
+        },
+        {
+          "tick": 2872800000,
+          "level": "Some(true)",
+          "stable": 1,
+          "raw": 1
+        },
+        {
+          "tick": 2894400000,
+          "level": "None",
+          "stable": 0,
+          "raw": 0
+        }
+      ]
     }
   }
 }

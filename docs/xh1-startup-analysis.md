@@ -1389,3 +1389,22 @@ Run the same single-budget English capture with the
 `xh1-video-scene-mapped-fixture.patch` applied to the pinned
 FujiMod checkout. The local result is
 `artifacts/xh1-frames-uij_owwa/bank0-000055.png`.
+
+#### Virtual shutter half-press
+
+X-H1 2.15 scanner row 3 maps physical key 2 to S1 event 7.
+Its interrupt descriptor row 20 names GIC line 151. Row 4
+similarly maps S2 to line 152. The local
+`xh1-half-press-fixture.patch` wires GPIO bank 0 bits 0 and 1
+to the two lines, with synthetic released-high inputs and a
+48,000-tick poll interval. Add `XNE_XH1_HALF_PRESS=1` to the
+English live-view run to send a 700 ms half-press at 52.5 guest
+seconds. The guest scanner recorded stable and raw states
+`0 → 1 → 0`. Strict execution completed the full budget and
+published 56 frames. This confirms input delivery. A focus
+operation and its result remain to be verified.
+
+At the end of the previous live-view baseline, I²C bus 1 retained
+unanswered transfer attempts to addresses `0x1c`, `0x1d`, and
+`0x39`. Their relationship to the restart and battery warnings
+is unresolved.
