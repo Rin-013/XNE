@@ -636,6 +636,16 @@
       "matching_setup_frames": 15,
       "captured_frames": 15,
       "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x1a386b0, address 0x3f540004 r0=0x3f481640 r1=0x3f481648 r2=0x0 r4=0x3f540000 r5=0x3f481630 r6=0x1f852f4 r7=0x3f540000 r8=0x3f53f000 r12=0x3f481638 r14=0x1900b7c"
+    },
+    "statistics_records": {
+      "exit_code": 1,
+      "receipt_sha256": "718164bf3b92bdf2493b040c41d23d45b8eca08e07c8494654dcd137a79bd36d",
+      "fixture_patch_sha256": "dfa61ec012859ff007a359ca12cca4da3f0051bf6d79980cc1f298f485711db1",
+      "trace_sha256": "b89956ecba6076654dc16bfde99c7d3aadf2531a782b332f26d1ca039a81299d",
+      "traced_instructions": 606785226,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x19c59fc, address 0x3f548ce0 r0=0xffffff20 r1=0x1296c7c r2=0x0 r4=0x20b825c r5=0x9571 r6=0x55017 r7=0x281ef r8=0x3f53f000 r12=0xf r14=0x191db94"
     }
   }
 }

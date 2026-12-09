@@ -1269,3 +1269,11 @@ lookup. It stopped after 606,729,014 traced instructions on a write
 to `0x3f540004`. Guest disassembly shows the next routine copying
 four 8-byte records into `[0x3f540000, 0x3f540020)`. The run reached
 that copy without publishing a live-view frame.
+
+The local `xh1-statistics-records-fixture.patch` extends the synthetic
+transform workspace through `0x3f541000` exclusive. The same English
+capture reproduced all 15 setup frames and passed the four-record copy.
+It stopped after 606,785,226 traced instructions while writing a
+classification byte at `0x3f548ce0`. The loop increments that byte
+pointer and also writes to four separate halfword outputs. Their
+extents remain to be established. No live-view frame was captured.
