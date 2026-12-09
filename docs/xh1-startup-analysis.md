@@ -1237,3 +1237,20 @@ existing English capture switches, using `--budget 750000000
 `xh1-post-setup-page-fixture.patch` adds only the observed page to that
 fixture. Both apply to the pristine FujiMod pin.
 [Run evidence](../evidence/xh1-menu-ok-input.json).
+
+The local `xh1-setup-records-fixture.patch` maps
+`[0x3e9d3000, 0x3ec09000)` as synthetic read/write RAM on both
+cores. The bounds cover the first and last writes of the observed
+154-record initializer. The same English run passed the initializer
+and stopped at a zero-fill of `0x586` words at `0x3f5ab004`. It traced
+591,366,701 instructions and reproduced the 15 setup frames.
+
+The local `xh1-post-setup-fill-fixture.patch` adds only the synthetic
+read/write span `[0x3f5ab000, 0x3f5ad000)` to cover that fill. With
+the same English capture command, the guest advanced to 606,723,684
+traced instructions and reproduced all 15 setup frames. It stopped on
+a read at `0x3f480360`. The guest routine at `0x1a378b0` reads 256
+words, shifts each left by two bits, and stores them starting at
+`0x3f53f000`. The caller obtains the source by adding offset
+`0x360` to a descriptor base. The source contents still need to be
+identified before modeling this table. Live view remains unverified.

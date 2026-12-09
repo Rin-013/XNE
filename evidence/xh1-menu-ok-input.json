@@ -606,6 +606,26 @@
       "record_count": 154,
       "record_stride": "0x3b10",
       "last_write_end_exclusive": "0x3ec08799"
+    },
+    "setup_records": {
+      "exit_code": 1,
+      "receipt_sha256": "5a795cdae2b22dcc6db047d29b5566c21ff804047de21a14b7f43e058124e34f",
+      "fixture_patch_sha256": "5514e97f6e3bbb3366e82d4b6fea9891db4920809042ec41857873f016e2ac10",
+      "trace_sha256": "8b85bf1f9115c901787194d9c6cef3a96b6821af02fbeeb4abf3562fb18e75af",
+      "traced_instructions": 591366701,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b59c, address 0x3f5ab004 r0=0x3f5ab008 r1=0x0 r2=0x586 r4=0x1618 r5=0x3f5ab004 r6=0x0 r7=0x3f5ab004 r8=0x0 r12=0x64 r14=0xd98f54"
+    },
+    "post_setup_fill": {
+      "exit_code": 1,
+      "receipt_sha256": "4c02023e139f97a16b5ab3ea730edef96e2b0f18155da558530585a7bb0dda3c",
+      "fixture_patch_sha256": "dbe0d20776ea80bafcf97a48091d370ffa4b73c2e0906b00a387b12d2f26b473",
+      "trace_sha256": "b2aee4798ab0a172375fd79a623c042e8c72df0926c98831d3de6eea1a9f1fa9",
+      "traced_instructions": 606723684,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory read (UC_ERR_READ_UNMAPPED) at PC 0x1a378c0, address 0x3f480360 r0=0x3f53f000 r1=0x3f48035c r2=0x3f53f400 r4=0x1dd54a4 r5=0x0 r6=0x1f852f4 r7=0x3f540000 r8=0x3f53f000 r12=0x0 r14=0x1a3bc50"
     }
   }
 }
