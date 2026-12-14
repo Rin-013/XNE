@@ -37,8 +37,12 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] Trace the [offset calculation and position transfers](docs/xh1-startup-analysis.md#where-the-final-offset-comes-from).
   The requested position was already zero before the final subtraction.
   Two shifted targets changed peak timing and both produced `!AF`.
-- [ ] Resolve the false lock. Trace why the guest result copied to
-  0x1e61878 has a zero destination even when the indicator is green.
+- [x] Isolate the [guest range check](docs/xh1-startup-analysis.md#candidate-position-and-range-check).
+  Near and far candidates of 129 and 897 both exceeded a zero upper
+  bound. The flat control skipped this comparison.
+- [ ] Trace the raw lens profile inputs supplying both zero endpoints.
+  Test a bounded synthetic lens profile while retaining the firmware's
+  checks. Resolve the remaining candidate error against the known target.
 - [ ] Demonstrate stock AF-S lock from near and far starting positions.
   Require the guest's own lock indication and an independent sharpness
   peak at the known target. Retain no-press, flat-scene, frozen-lens and

@@ -132,6 +132,35 @@ def check_transfers(log):
     return delays
 
 
+def check_selection(log):
+    """Verify the signed upper/lower comparisons taken by the 2.15 guest."""
+    pattern = (r"XH1 range tick=\d+ pc=(0x[0-9a-f]+) "
+               r"a=(-?\d+) b=(-?\d+) c=(-?\d+) d=(-?\d+)")
+    events = [(int(pc, 16), *map(int, registers))
+              for pc, *registers in re.findall(pattern, log)]
+    if not events or events[0][0] != 0x19fb7d8 or events[-1][0] != 0x19fb848:
+        raise ValueError("Missing selection input or output")
+    _, _, _, status, candidate = events[0]
+    selected = events[-1][3]
+    expected = candidate
+    upper = lower = None
+    if len(events) > 2:
+        pc, operand, upper, _, _ = events[1]
+        if status not in (0, 1) or pc != 0x19fb814 or operand != candidate:
+            raise ValueError("Unexpected upper comparison")
+        expected = min(candidate, upper)
+        if candidate <= upper:
+            if len(events) != 4 or events[2][0] != 0x19fb82c or events[2][1] != candidate:
+                raise ValueError("Missing lower comparison")
+            lower = events[2][3]
+            expected = max(candidate, lower)
+        elif len(events) != 3:
+            raise ValueError("Unexpected lower comparison")
+    if selected != expected:
+        raise ValueError("Guest selection disagrees with traced comparisons")
+    return status, candidate, upper, lower, selected
+
+
 def stats_reads(log, state):
     """Group X-H1 CPU loads by programmed output, reader and offset within a half."""
     devices = state["bus"]["devices"]
@@ -304,6 +333,8 @@ def main():
             print("Verified drives, replies and targets:", counts)
             if args.sample and not args.no_press and "XH1 transfer " in receipt["stderr"]:
                 print("Position transfer delays in ticks:", check_transfers(receipt["stderr"]))
+            if args.scan and "XH1 range " in receipt["stderr"]:
+                print("Guest status, candidate, upper, lower, selected:", check_selection(receipt["stderr"]))
         except ValueError as error:
             raise SystemExit(str(error)) from error
     if args.stats_reads:

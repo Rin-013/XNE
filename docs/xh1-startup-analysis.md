@@ -1875,3 +1875,61 @@ again at 0x195515c. The subtraction therefore produced −1792 or −256.
 In both runs PC 0x1962e34 had already copied a zero word from the local
 result record at 0x1293250 to 0x1e61878. The final lens message
 faithfully carries that zero. The cause of the zero remains open.
+
+### AF result status and destination
+
+The local source and result probes use the same near frame scan with
+and without `--scene flat`. The two control runs matched the earlier
+flat reference and the textured runs matched the earlier center reference
+in instruction counts by core, stop tick, lens commands, green indication
+and final PNG hash. The following addresses and field meanings are local
+observations from the 2.15 guest in this specific fixture.
+
+The result routine at 0x196614c uses a structure at 0x1dc9908. It
+builds a status byte from offsets 0x164 and 0x165 and separately reads
+a signed position from offset 0x92. It passes that value through
+0xda006c, which returns the input unchanged, then stores it to 0x1293250
+at PC 0x19661c4. The call at 0x1966f44 passes the local record to
+0x1962e0c. Status was 0 on the green run and 2 on the flat run. Both
+positions were zero.
+
+A 32-bit copy from 0x2072954 to 0x1dc9998 supplied the two adjacent
+halfwords at offsets 0x90 and 0x92. On the green run the word was zero
+and no subsequent CPU store changed the position before the result
+was read. On the flat run the word was 2. At PC 0x1a0cc1c the firmware
+then wrote 0x7fff to the position and at 0x1a0cc3c replaced it with
+a zero from 0x1dc93f2. The two paths diverge before the subtraction.
+The flat-scene fallback alone cannot explain the false lock.
+
+### Candidate position and range check
+
+The local selection fixture traced writes to the structure at 0x20723f8.
+At PC 0x19fb7d0 the firmware stored status at offset 0x55c. At 0x19fb848
+it stored position at offset 0x55e. These fields form the word copied
+to 0x1dc9998. The range fixture then traced the signed comparisons
+between the candidate load at 0x19fb7d4 and that position store.
+Use the near and far frame scans and the near flat control above.
+
+| Start and scene | Status | Candidate | Upper bound compared | Selected |
+| --- | ---: | ---: | ---: | ---: |
+| Near, textured | 0 | 129 | 0 | 0 |
+| Far, textured | 0 | 897 | 0 | 0 |
+| Near, flat | 2 | 0 | skipped | 0 |
+
+The [verified selections](../evidence/xh1-af-selection.json) distinguish
+a zero candidate in the flat control from a positive candidate limited
+to zero in both textured runs. The upper comparison at 0x19fb814
+short-circuits the lower comparison. A null comparison in the evidence
+means the guest skipped it. During setup of the scan the guest enabled
+this range and supplied zeros for both endpoints at 0x1dc9366 and
+0x1dc9368. The range describes this emulator configuration only.
+Neither candidate is the target of 1024. A corrected range alone may
+still leave a position or timing error. Preserve the range check.
+
+In the bounds fixture, the raw inputs at 0x1dc8650 and 0x1dc8652
+were already zero when read for setup at PCs 0x1a042e8 and 0x1a04304.
+The near trial without selector-0x10 feedback still proposed 129,
+compared it to zero and returned zero. Use the bounds fixture to
+check the candidate and executed comparisons with `check_selection`.
+The next question is which virtual lens profile values supply those
+endpoints. No range enforcement or guest code was modified.

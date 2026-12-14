@@ -189,3 +189,18 @@ XH1 target tick=9500000 position=837"""
                     staged + sent.replace("433", "999"), staged + sent.replace("25", "19")):
             with self.assertRaises(ValueError):
                 check_transfers(log)
+
+    def test_signed_guest_selection(self):
+        from tools.xh1_live_view import check_selection
+        def event(pc, a=0, b=0, c=0, d=0):
+            return f"XH1 range tick=10 pc={pc:#x} a={a} b={b} c={c} d={d}\n"
+        upper = event(0x19fb7d8, d=129) + event(0x19fb814, a=129)
+        end = event(0x19fb848)
+        self.assertEqual(check_selection(upper + end), (0, 129, 0, None, 0))
+        lower = event(0x19fb7d8, d=-10) + event(0x19fb814, a=-10, b=20)
+        self.assertEqual(check_selection(lower + event(0x19fb82c, a=-10, c=-5)
+                                         + event(0x19fb848, c=-5)), (0, -10, 20, -5, -5))
+        self.assertEqual(check_selection(event(0x19fb7d8, c=2) + end), (2, 0, None, None, 0))
+        for bad in (upper, lower + end, upper + event(0x19fb848, c=129), upper + end + end):
+            with self.assertRaises(ValueError):
+                check_selection(bad)
