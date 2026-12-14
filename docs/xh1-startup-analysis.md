@@ -1408,3 +1408,24 @@ At the end of the previous live-view baseline, I²C bus 1 retained
 unanswered transfer attempts to addresses `0x1c`, `0x1d`, and
 `0x39`. Their relationship to the restart and battery warnings
 is unresolved.
+
+#### Lens control
+
+The private build uses the local
+`artifacts/native-bringup-2026-12-03/xh1-lens-discovery-fixture.patch`
+on the pristine FujiMod pin, built with the release CLI and debug
+decompressor commands above. The X-T20-derived lens peer has no
+registration data. Its X-H1 wiring, timing and protocol are assumptions.
+Keep the patch, firmware and generated frames local.
+
+Run `.venv/bin/python tools/xh1_live_view.py --no-press` and repeat without
+the flag. The tool selects the same diagnostic switches for both runs,
+including English setup. It needs native Unicorn execution. On this Mac
+the command sandbox stopped Unicorn with SIGILL.
+
+Both strict 750-million-instruction captures produced 56 pairwise
+byte-identical numbered PNGs. The no-press control reached 57.733 guest
+seconds and the S1 run reached 57.732. Each recorded 358 accesses at
+the simulated lens port, 17 unconfigured replies across 11 IDs and
+zero recognized drives. The restart warning remained. The access count
+alone gives no evidence of focusing in response to S1.

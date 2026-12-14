@@ -20,6 +20,38 @@ python -m xne.benchmark --model artifacts/focusnet.pt --episodes 40
 ```
 Synthetic simulation is not a reproduction of stock AF. Compare neural methods with classical predictors and validate with camera traces before hardware integration.
 
+## Offline focus tools
+
+From the repository root on the configured Mac, replay X-H1 2.15 through
+English setup to a simulated half-press. This takes about two minutes.
+The command prints the log and last PNG paths. Add `--no-press` for a control.
+
+```sh
+.venv/bin/python tools/xh1_live_view.py
+```
+
+Requires the private update, local lens fixture and native FujiMod binaries
+described in [startup analysis](docs/xh1-startup-analysis.md#lens-control).
+The camera UI comes from the firmware. The test scene and lens are synthetic.
+A restart warning remains and no simulated focus drive has been observed.
+
+To pick a sharp frame from a stationary burst, use equal-size JPEG or PNG
+files with matching framing and exposure. This works without FujiMod.
+
+```sh
+.venv/bin/python -m pip install Pillow
+.venv/bin/python -m xne.sharpness path/to/burst/*.JPG --preview best-edges.png
+```
+
+Highest fine-detail contrast appears first. The optional new PNG marks
+strong edges in green on the winner. The default region covers the middle
+half of each dimension. Use `--box LEFT TOP RIGHT BOTTOM` in oriented pixels
+to isolate your subject and exclude overlays. Noise, textures, changes in
+lighting and subject motion can affect the ranking. Originals stay untouched.
+
+See the [synthetic tracking comparison](docs/focus-comparison.md) for
+FocusNet and the classical predictors.
+
 ## First camera session
 
 Follow [docs/first-session.md](docs/first-session.md) for Windows USB snapshots, offline metadata analysis, and firmware fingerprinting. The tools do not open or command a camera. Hardware measurements remain unverified until an owner-operated session.
