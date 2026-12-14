@@ -7,6 +7,19 @@ from pathlib import Path
 from tempfile import TemporaryDirectory, mkdtemp
 
 
+def registered_lens(flash, asset):
+    """Synthetic X-T2 layout with X-H1 internal version 1.90."""
+    if hashlib.sha256(asset).hexdigest() != "ccdc3b259cbd98da3775cce77c7f8ee4a15a116f6ed8b4ec3740f79c21052318":
+        raise ValueError("wrong lens fixture")
+    data = bytearray(asset)
+    data[0x50:0x52] = bytes.fromhex("0190")
+    backed = bytearray(flash.ljust(0x3820088, b"\xff"))
+    offset = 0
+    for start, size in ((0x3820000, 136), (0x3320000, 10049), (0x3330000, 17940)):
+        backed[start:start + size] = data[offset:offset + size]
+        offset += size
+    return backed
+
 
 def main():
     root = Path(__file__).resolve().parents[1]
@@ -26,14 +39,18 @@ def main():
         "--raw-sections", action="store_true",
         help="load verified raw sections 1 through 4 and their descriptor block",
     )
+    parser.add_argument("--registered-lens", action="store_true",
+                        help="overlay synthetic lens data on the temporary emulator backing")
     args = parser.parse_args()
+    if args.registered_lens and not args.update_flash:
+        parser.error("--registered-lens requires --update-flash")
     if not 1 <= args.trace_limit <= 10_000_000:
         parser.error("trace limit must be between 1 and 10,000,000 entries")
     budgets = args.budget or [1, 1, 128]
-    if any(not 1 <= count <= 750_000_000 for count in budgets):
-        parser.error("budget must be between 1 and 750,000,000 instructions")
-    if not 1 <= args.wall_seconds <= 180:
-        parser.error("wall limit must be between 1 and 180 seconds")
+    if any(not 1 <= count <= 950_000_000 for count in budgets):
+        parser.error("budget must be between 1 and 950,000,000 instructions")
+    if not 1 <= args.wall_seconds <= 240:
+        parser.error("wall limit must be between 1 and 240 seconds")
     action_args = []
     if args.actions is not None:
         if not args.actions.is_file():
@@ -64,6 +81,9 @@ def main():
             with update.open("rb") as source:
                 source.seek(bias)
                 flash = source.read().translate(bytes(range(255, -1, -1)))
+            if args.registered_lens:
+                asset = root / "artifacts/fujimod-identity-test/configurations/emulator/assets/xt2-441-lens-registration.bin"
+                flash = registered_lens(flash, asset.read_bytes())
             flash_name = "update-flash.bin"
         (local / flash_name).write_bytes(flash)
         entry = [["Pc", raw["declared_entry"]], ["Pstate", 0xd3]]

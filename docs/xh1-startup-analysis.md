@@ -1429,3 +1429,59 @@ seconds and the S1 run reached 57.732. Each recorded 358 accesses at
 the simulated lens port, 17 unconfigured replies across 11 IDs and
 zero recognized drives. The restart warning remained. The access count
 alone gives no evidence of focusing in response to S1.
+
+#### Registered lens and startup drive
+
+Use the local `xh1-lens-trace-fixture.patch` from the same directory
+on the pinned FujiMod revision for per-command traces. Rebuild as above.
+The registration option reads the hash-checked synthetic X-T2 fixture in
+the separate checkout. Only the temporary backing used by the emulator
+gets the three regions. Two replace bytes from the DAT-derived slice,
+and the list lies beyond it. This layout is an emulator assumption.
+
+```sh
+.venv/bin/python tools/xh1_live_view.py --registered-lens --no-press
+.venv/bin/python tools/xh1_live_view.py --registered-lens
+```
+
+X-H1 2.15 code at `0xcbbb70` checks lens identity, then compares
+entry offsets 0x48 and 0x49 with configuration fields 0x204 and 0x205.
+The initializer at `0xd23cd8` sets them to 01 90. Those bytes are an
+internal version, distinct from the public 2.15 release. The experiment
+uses that pair in the synthetic entry. Both runs reached the matching
+path at `0xcbbbf8`, read the registration list at virtual flash
+0x3820000 and read the correction span [0x3320000, 0x3360000).
+
+Both strict 750M runs sent 183 commands with identical IDs and payloads.
+Command 0xc0 disappeared. Each sent one 0x56 with data zero at tick
+2771090115, before the scheduled half-press at 2835000000. The lens
+model held its ready line low and completed the drive. This is startup
+activity. S1 went 0 → 1 → 0 with no further drive. The guest visited
+0xcccab8 once and 0x1581da8 five times, consistent with its stabilizer
+communication error path. The overlay still showed the restart warning.
+
+#### Stabilizer experiment
+
+Use the local `xh1-lens-late-fixture.patch` instead of the trace patch
+for all flags below. The pinned source tree and private assets remain
+separate. The default replay remains unchanged.
+
+```sh
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --no-press
+```
+
+The firmware selects resource 15 at 0xcc99f4. The table row at
+0xfb0c90 selects serial channel 4. The ready handlers at 0xcc4d54 and
+0xcc4d24 sample GPIO 0:9. The optional peer reuses the XPP framing model
+at 0xfff2c000 and treats GPIO 13:9 as power. It pulls ready low after
+960000 ticks, raises it on the first word and uses zero response data.
+The timing, power interpretation and responses are synthetic. This does
+not model physical stabilization.
+
+Both 750M captures reached the low and high handlers and the callback
+at 0xccd7d8. Neither visited the error sites at 0xcccab8 and 0x1581da8.
+The stabilizer received command 0xc0 with data 4. The only 0x56
+on the separate lens port was at tick 2744536394, before S1. Video
+continued but the final frame lacked the shooting overlay. Treat this
+as a diagnostic configuration.
