@@ -1,0 +1,65 @@
+{
+  "body": "X-H1",
+  "firmware": "2.15",
+  "update_sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0",
+  "fujimod_pin": "f10731754c03ee7ddfe2aa751c7b8d1907c86b92",
+  "local_fixture": "xh1-lens-scanout-fixture.patch",
+  "fixture_sha256": "8c8eb7d7c81d506d2587e4eac3c3414e6470332785879e685f37c90113fd4de5",
+  "host": "macOS arm64",
+  "backend": "Unicorn",
+  "bus": "strict",
+  "command": ".venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late",
+  "control_flag": "--no-press",
+  "synthetic_ticks_per_second": 54000000,
+  "drive_command": "0x56",
+  "half_press": {
+    "instructions_by_core": [
+      530238784,
+      419761216
+    ],
+    "stop_tick": 3045126685,
+    "frames": 158,
+    "s1_tick_stable_raw": [
+      [
+        2970000000,
+        0,
+        0
+      ],
+      [
+        3007800000,
+        1,
+        1
+      ],
+      [
+        3029400000,
+        0,
+        0
+      ]
+    ],
+    "focus_command_ticks": [
+      2753612466,
+      2973928914,
+      2978591493,
+      2983781712,
+      2988191215,
+      2993313432
+    ],
+    "simulated_drives": 6,
+    "drive_pending": false
+  },
+  "control": {
+    "instructions_by_core": [
+      514727362,
+      435272638
+    ],
+    "stop_tick": 3040612089,
+    "frames": 157,
+    "s1_tick_stable_raw": [],
+    "focus_command_ticks": [
+      2753612466
+    ],
+    "simulated_drives": 1,
+    "drive_pending": false
+  },
+  "limitations": "Synthetic lens, stabilizer, timing, RAM and scene. The drive model toggles ready. Optical position, focus lock and camera performance are unverified."
+}

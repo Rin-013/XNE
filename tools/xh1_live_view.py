@@ -59,7 +59,16 @@ def main():
     state = report["state"]
     if state["failure"] or sum(report["instructions"]) != receipt["budget"]:
         raise SystemExit("Incomplete emulation. Check the run log.")
-    for device in state["bus"]["devices"]:
+    devices = state["bus"]["devices"]
+    if args.bis and not any(d["kind"] == "xh1-bis" for d in devices):
+        raise SystemExit("This FujiMod build lacks the X-H1 stabilizer fixture.")
+    if args.registered_lens and not any(d["kind"] == "xpp-lens-port" for d in devices):
+        raise SystemExit("This FujiMod build lacks the X-H1 lens fixture.")
+    if not args.no_press:
+        tick = 2970000000 if args.late else 2835000000
+        if f"XH1 S1 tick={tick} level=Some(false)" not in receipt["stderr"]:
+            raise SystemExit("Scheduled S1 input was not delivered at the expected tick.")
+    for device in devices:
         if device["kind"] == "xpp-lens-port":
             print("Simulated lens drives:", device["state"]["line"]["drives"])
     print(focus_summary(receipt["stderr"]))

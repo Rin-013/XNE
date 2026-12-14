@@ -1485,3 +1485,117 @@ The stabilizer received command 0xc0 with data 4. The only 0x56
 on the separate lens port was at tick 2744536394, before S1. Video
 continued but the final frame lacked the shooting overlay. Treat this
 as a diagnostic configuration.
+
+Adding `--late` raises the budget to 950M instructions and moves the
+700 ms S1 press to 55 guest seconds. Both registered runs completed
+the full press and release. Without the stabilizer peer the run reached
+56.558 seconds, with it 56.946 seconds. The lens saw 5213 and 5643
+port accesses respectively. Neither sent 0x56 after S1. Increasing
+time alone did not produce a focus response in this window.
+
+#### Stabilizer data transfer
+
+The local `xh1-lens-pages-fixture.patch` offers one synthetic page
+in response to stabilizer command 0xc0. With ready raised at the first
+frame, both late runs reached 0xccd278 and 0xccd74c but never
+entered 0xccd48c. Neither transferred a page. The local
+`xh1-lens-timed-fixture.patch` instead releases ready 9600000 ticks
+after it goes low. Both runs then exchanged two 2051-byte frames
+and stopped at 0xd3b404 writing to 0xb285800. The return PC 0xccd4c4
+follows a 2048-byte copy at 0xccd4c0, with destination indexed in
+2048-byte steps at 0xccd4b4. The local `xh1-lens-mapped-fixture.patch`
+adds synthetic read/write space [0xb285000, 0xb287000) on both cores
+for the page workspace. The size is an emulator assumption. The page
+contains zero payload bytes and no measured calibration data.
+
+Rebuild the release CLI with the mapped fixture and use the following pair.
+
+```sh
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late --no-press
+```
+
+Both mapped runs reached the full 950M budget. The guest restored
+the English overlay and posted the stabilizer communication warning at
+0xccce88. Both runs completed one lens drive at tick 2753362705.
+The S1 run scanned 0 → 1 → 0 and produced no additional drive.
+
+The mapped peer counted transfers of 2051, 2051 and 4 bytes as pages.
+The last size indicates a return to word framing. A subsequent word
+0xa55a3cc3 was decoded as command 0xf3. The X-H1 handler compares
+0xc33ca55a and 0xa55a3cc3 at 0xcc89b0 and 0xcc89f8. The local
+`xh1-lens-sync-fixture.patch` ends the data session after the second
+frame's 0xffff header and tests a resync reply at the word boundary.
+
+That test exposed 0x2a immediately after the pages. The unsolicited
+resync reply caused the guest to request resynchronization and retry
+0x2a. Both runs still visited 0xccce88. The local
+`xh1-lens-status-fixture.patch` returns to an empty pending reply after
+the final page. It only queues a resync reply after a guest resync word,
+then clears it once exchanged. Use the same late pair above.
+
+The status fixture passed the previous communication-error sites.
+The English AF-S display showed a central box without the restart
+warning. With no S1 the guest completed 950M instructions. With S1
+at tick 2970000000, it stopped on the first write to 0x3ec38000.
+The reported PC was 0x18c26fc. The preceding halfword store is at
+0x18c26f8. The address calculation at 0x18c26d0–0x18c26e8 uses
+6208 bytes per record and a one-based index. The record at
+0x1bc9738 lists 154 entries with bases 0x3e9d0000 and 0x3ec38000.
+The local `xh1-lens-focus-fixture.patch` extends the existing synthetic
+workspace from 0x3e9d3000 through 0x3ed25000 exclusive to include
+154 × 6208 bytes from the second base. Rebuild and run the late pair.
+
+The first table extension passed that write. The next strict stop after
+S1 was 0x3f3bfc90 (reported PC 0x1995988). Code at 0x199596c–0x19959a8
+adds 0x63db7c to a workspace pointer, then stores words at offsets
+0x2114, 0x2118 and 0x211c. The observed destination implies base
+0x3ed80000. The local `xh1-lens-work-fixture.patch` joins the synthetic
+record space to the existing imaging workspace at 0x3f480000. The
+intervening span is an approximation, not evidence of installed RAM.
+
+The work fixture sent lens commands 0x24 (data 1), 0xa9 (data 0)
+and 0xff (data 0) at ticks 2971122990, 2971270724 and 2971327579,
+after S1 at 2970000000. The control did not send these commands in
+that interval. CPU0 then stopped at 0x3fd7e384. The store at 0x1a0f354
+uses a base of 0x3f5b6774 plus 0x7c7c10. Nearby code initializes
+more words starting at offset 0x7c90d8 in steps of 0x14c8.
+The local `xh1-lens-image-fixture.patch` extends the synthetic
+imaging span from 0x3f480000 to 0x40000000 exclusive on both cores
+and the DMA view. This is a test boundary, not measured capacity.
+
+The image fixture reached five post-S1 focus commands (0x56), then stopped on a 720 × 480 live-view output at 0x13461000.
+Its requested end was 0x13509c00. The new start is 0x258000 beyond
+the earlier 0x13209000 output.
+The local `xh1-lens-scanout-fixture.patch` reserves four more
+0x248000 strides through 0x13bd2000 exclusive as synthetic buffer
+space. The exact number and spacing of active buffers remain unverified.
+
+#### Autofocus replay
+
+Use the local
+`artifacts/native-bringup-2026-12-03/xh1-lens-scanout-fixture.patch`
+on the pristine pin, without stacking earlier patches. Build the CLI and
+decompressor as above. The fixture and firmware are excluded from Git.
+The [paired evidence](../evidence/xh1-lens-drives.json) records hashes,
+per-core counts, scanner state and focus command times.
+
+```sh
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late --no-press
+```
+
+Both strict runs finished 950 million instructions. Each sent 0x56 at
+tick 2753612466 during startup. With S1 at tick 2970000000 the firmware
+sent five additional 0x56 commands between 2973928914 and 2993313432,
+all before release. The control sent none after startup. The model
+recorded six versus one drive, with no drive pending at either stop.
+The S1 capture ended on frame 158 with an F1.7 readout and `!AF`.
+The control captured 157 frames. The restart warning was absent from
+the S1 final frame.
+
+This supports testing the firmware's focus request sequence and failure
+display. FujiMod simulates a busy interval on the ready line. It has no
+calibrated focus position or scene sharpness linked to those commands.
+The next experiment should test how the guest consumes position and
+image statistics before attempting to predict focus lock.

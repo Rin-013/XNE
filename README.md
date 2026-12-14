@@ -22,18 +22,21 @@ Synthetic simulation is not a reproduction of stock AF. Compare neural methods w
 
 ## Offline focus tools
 
-From the repository root on the configured Mac, replay X-H1 2.15 through
-English setup to a simulated half-press. This takes about two minutes.
-The command prints the log and last PNG paths. Add `--no-press` for a control.
+On the configured Mac, run the X-H1 2.15 autofocus test from the
+repository root. Each replay takes about three minutes and prints
+the log and final PNG paths. The second run omits the virtual half-press.
 
 ```sh
-.venv/bin/python tools/xh1_live_view.py
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late --no-press
 ```
 
-Requires the private update, local lens fixture and native FujiMod binaries
-described in [startup analysis](docs/xh1-startup-analysis.md#lens-control).
-The camera UI comes from the firmware. The test scene and lens are synthetic.
-A restart warning remains and no simulated focus drive has been observed.
+Both runs require the private update and the separate native FujiMod
+[scanout fixture](docs/xh1-startup-analysis.md#autofocus-replay).
+The firmware issued five focus commands after the half-press and
+displayed `!AF`. The control issued only the shared startup command.
+The lens simulates drive timing. Optical focus and real-camera gains
+remain unverified. Running without flags retains the original baseline.
 
 To pick a sharp frame from a stationary burst, use equal-size JPEG or PNG
 files with matching framing and exposure. This works without FujiMod.
