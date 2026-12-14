@@ -2,7 +2,7 @@
 import argparse,json
 from dataclasses import replace
 from statistics import mean,median
-from .sim import Config,reactive,velocity,AlphaBeta,evaluate
+from .sim import Config,reactive,velocity,AlphaBeta,WindowVelocity,evaluate
 
 SCENARIOS={
     "nominal":Config(),
@@ -24,7 +24,7 @@ def percentile(values,p):
 def report(seed,episodes,extra=None):
     if episodes<1 or seed<0 or (seed<10160 and seed+episodes>10000):
         raise ValueError("positive episode count and disjoint training seeds required")
-    policies={"reactive":lambda:reactive,"velocity":lambda:velocity,"alpha_beta":AlphaBeta}
+    policies={"reactive":lambda:reactive,"velocity":lambda:velocity,"alpha_beta":AlphaBeta,"window_velocity":WindowVelocity}
     if extra: policies.update(extra)
     results={}
     for scenario,cfg in SCENARIOS.items():

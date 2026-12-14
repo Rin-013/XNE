@@ -64,6 +64,25 @@ class AlphaBeta:
             self.v=clamp(self.v+self.beta*residual,-.1,.1)
         return clamp(self.x+self.v*f[3]*10)
 
+class WindowVelocity:
+    """Fit a line to recent observations and reflect at the simulator's bounds."""
+    def __init__(self):
+        self.history = []
+
+    def __call__(self, f):
+        self.history.append(f[0])
+        self.history = self.history[-5:]
+        n = len(self.history)
+        if n == 1:
+            return f[0]
+        center = (n - 1) / 2
+        slope = sum((i - center) * z for i, z in enumerate(self.history)) / (
+            n * (n * n - 1) / 12
+        )
+        prediction = sum(self.history) / n + slope * (center + f[3] * 10)
+        return 1 - abs(prediction % 2 - 1)
+
+
 def samples(seed, n, cfg=Config()):
     for i in range(n):
         truth, obs = episode(seed+i,cfg)
