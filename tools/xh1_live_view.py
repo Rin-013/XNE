@@ -8,6 +8,33 @@ import subprocess
 import sys
 
 
+# Command, optional request data, original reply, test reply.
+FEEDBACK = {
+    "status20": (0x20, None, 0x300, 0x400),
+    "status26": (0x26, None, 0x1c, 0x20),
+    "query21": (0x21, None, 0, 0x400),
+    "query01": (0x21, 1, 0, 0x400),
+    "query10": (0x21, 0x10, 0, 0x400),
+    "query01low": (0x21, 1, 0, 0x100),
+}
+
+
+def check_feedback(log, variant):
+    """Verify the exact intervention from the lens trace."""
+    command, selector, old, new = FEEDBACK[variant]
+    drives = 0
+    expected = []
+    for tick, cmd, data in re.findall(r"XH1 lens tick=(\d+) id=(0x[0-9a-f]+) data=(0x[0-9a-f]+)", log):
+        if int(cmd, 16) in (0x40, 0x56):
+            drives += 1
+        if drives >= 2 and int(cmd, 16) == command and (selector is None or int(data, 16) == selector):
+            expected.append(f"XH1 feedback tick={tick} id={command:#x} old={old:#x} new={new:#x}")
+    actual = [line for line in log.splitlines() if line.startswith("XH1 feedback ")]
+    if not expected or actual != expected:
+        raise ValueError("Lens feedback changes do not match the requested experiment")
+    return len(actual)
+
+
 def focus_summary(log):
     """Separate lens initialization from requests after the scheduled input."""
     commands = re.findall(r"XH1 lens tick=(\d+) id=(0x[0-9a-f]+) data=(0x[0-9a-f]+)", log)
@@ -28,13 +55,19 @@ def main():
     parser.add_argument("--registered-lens", action="store_true", help="try synthetic registration")
     parser.add_argument("--bis", action="store_true", help="test synthetic stabilizer handshake")
     parser.add_argument("--late", action="store_true", help="run 950M instructions with S1 scheduled at 55s")
+    parser.add_argument("--feedback", choices=FEEDBACK,
+                        help="change one synthetic lens reply after the second drive")
     args = parser.parse_args()
+    if args.feedback and (args.no_press or not (args.late and args.bis and args.registered_lens)):
+        parser.error("--feedback requires --registered-lens --bis --late and a half-press")
     root = Path(__file__).resolve().parents[1]
     target = root / "artifacts/fujimod-native-target"
     env = {k: v for k, v in os.environ.items() if not k.startswith("XNE_XH1_")}
     for switch in ("IDLE_PROBE", "DMA_WORD_PROBE", "DMA_COMPLETION_PROBE", "FLASH_TRACE",
                    "DISPLAY_LANDMARKS", "LANGUAGE_PROBE", "KEY_CALIBRATION_PROBE"):
         env["XNE_XH1_" + switch] = "1"
+    if args.feedback:
+        env["XNE_XH1_FEEDBACK"] = args.feedback
     if args.late:
         env["XNE_XH1_LATE"] = "1"
     if args.bis:
@@ -59,6 +92,11 @@ def main():
     state = report["state"]
     if state["failure"] or sum(report["instructions"]) != receipt["budget"]:
         raise SystemExit("Incomplete emulation. Check the run log.")
+    if args.feedback:
+        try:
+            print("Verified synthetic replies:", check_feedback(receipt["stderr"], args.feedback))
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
     devices = state["bus"]["devices"]
     if args.bis and not any(d["kind"] == "xh1-bis" for d in devices):
         raise SystemExit("This FujiMod build lacks the X-H1 stabilizer fixture.")

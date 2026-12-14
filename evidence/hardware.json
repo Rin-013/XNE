@@ -27,7 +27,8 @@
     "status": "public specification"
   },
   "firmware": {
-    "installed_version": null,
+    "installed_version": "2.15",
+    "installed_version_source": "Owner report, 2026-12-14. No device query or verification of installed bytes.",
     "hash": null,
     "exact_model_emulator_support": "Local FujiMod fixture runs X-H1 2.15 application entry through live view and an AF-S attempt. See xh1-lens-drives.json. Full ROM boot and physical performance unverified.",
     "latest_official": {

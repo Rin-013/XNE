@@ -1,0 +1,222 @@
+{
+  "reference": "xh1-lens-drives.json",
+  "fixture_sha256": {
+    "xh1-lens-feedback-fixture.patch": "70bbdd6f3b087dba6dc5d064adad25b730969504042e72f197956737fefd26cd",
+    "xh1-lens-selector-fixture.patch": "52e16a6e876b39ce6235f48744cfa01a2bcd5e974288fb50b68e51d9b9d6a422"
+  },
+  "original_trials": [
+    "baseline",
+    "status20",
+    "status26",
+    "query21"
+  ],
+  "selector_trials": [
+    "query01",
+    "query10",
+    "query01low"
+  ],
+  "instructions": 950000000,
+  "scope": "Synthetic replies after two drives. Times are guest ticks. Drive data and times exclude startup. Warning frame numbers are positive matches only.",
+  "runs": {
+    "baseline": {
+      "changed_replies": 0,
+      "first_change": null,
+      "drive_data": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "drive_ticks": [
+        2973928914,
+        2978591493,
+        2983781712,
+        2988191215,
+        2993313432
+      ],
+      "matching_warning_frames": [
+        144,
+        145,
+        146,
+        157,
+        158
+      ],
+      "final_png_sha256": "f2bf2e38f88e35c399c973478e2d86fa0f83c6fb5246c62a841a86e86d453c6f"
+    },
+    "status20": {
+      "changed_replies": 30,
+      "first_change": [
+        "2974541440",
+        "0x20",
+        "0x300",
+        "0x400"
+      ],
+      "drive_data": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "drive_ticks": [
+        2973928914,
+        2978591493,
+        2983781712,
+        2988191215,
+        2993313432
+      ],
+      "matching_warning_frames": [
+        144,
+        145,
+        146,
+        157,
+        158
+      ],
+      "final_png_sha256": "f2bf2e38f88e35c399c973478e2d86fa0f83c6fb5246c62a841a86e86d453c6f"
+    },
+    "status26": {
+      "changed_replies": 30,
+      "first_change": [
+        "2974595455",
+        "0x26",
+        "0x1c",
+        "0x20"
+      ],
+      "drive_data": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "drive_ticks": [
+        2973928914,
+        2978591493,
+        2983781712,
+        2988191215,
+        2993313432
+      ],
+      "matching_warning_frames": [
+        144,
+        145,
+        146,
+        157,
+        158
+      ],
+      "final_png_sha256": "f2bf2e38f88e35c399c973478e2d86fa0f83c6fb5246c62a841a86e86d453c6f"
+    },
+    "query21": {
+      "changed_replies": 7,
+      "first_change": [
+        "2976831387",
+        "0x21",
+        "0x0",
+        "0x400"
+      ],
+      "drive_data": [
+        "0x0",
+        "0x400",
+        "0x0"
+      ],
+      "drive_ticks": [
+        2973928914,
+        2978591506,
+        2983704825
+      ],
+      "matching_warning_frames": [
+        143,
+        144,
+        145,
+        146,
+        147
+      ],
+      "final_png_sha256": "eedbe1aa823f51016143524c638610907a2fa83ea131c62ee8c6dd6cf2a00ac3"
+    },
+    "query01": {
+      "changed_replies": 3,
+      "first_change": [
+        "2976831387",
+        "0x21",
+        "0x0",
+        "0x400"
+      ],
+      "drive_data": [
+        "0x0",
+        "0x400",
+        "0x0"
+      ],
+      "drive_ticks": [
+        2973928914,
+        2978591506,
+        2983706579
+      ],
+      "matching_warning_frames": [
+        143,
+        144,
+        145,
+        146,
+        147
+      ],
+      "final_png_sha256": "eedbe1aa823f51016143524c638610907a2fa83ea131c62ee8c6dd6cf2a00ac3"
+    },
+    "query10": {
+      "changed_replies": 8,
+      "first_change": [
+        "2979233648",
+        "0x21",
+        "0x0",
+        "0x400"
+      ],
+      "drive_data": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "drive_ticks": [
+        2973928914,
+        2978591493,
+        2983781270,
+        2988191218,
+        2993308428
+      ],
+      "matching_warning_frames": [
+        144,
+        145,
+        146,
+        157,
+        158
+      ],
+      "final_png_sha256": "f2bf2e38f88e35c399c973478e2d86fa0f83c6fb5246c62a841a86e86d453c6f"
+    },
+    "query01low": {
+      "changed_replies": 3,
+      "first_change": [
+        "2976831387",
+        "0x21",
+        "0x0",
+        "0x100"
+      ],
+      "drive_data": [
+        "0x0",
+        "0x100",
+        "0x0"
+      ],
+      "drive_ticks": [
+        2973928914,
+        2978591506,
+        2983706579
+      ],
+      "matching_warning_frames": [
+        143,
+        144,
+        145,
+        146,
+        147
+      ],
+      "final_png_sha256": "eedbe1aa823f51016143524c638610907a2fa83ea131c62ee8c6dd6cf2a00ac3"
+    }
+  }
+}

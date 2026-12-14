@@ -65,3 +65,21 @@ class ReplayTests(unittest.TestCase):
             (folder / "run.json").write_text(json.dumps([receipt]))
             with self.assertRaisesRegex(ValueError, "feedback variant"):
                 check_run(folder, expected)
+
+
+class FeedbackTests(unittest.TestCase):
+    def test_verify_selector_and_timing(self):
+        from tools.xh1_live_view import check_feedback
+        log = ("XH1 lens tick=1 id=0x56 data=0x0 released=true\n"
+               "XH1 lens tick=2 id=0x21 data=0x1 released=true\n"
+               "XH1 lens tick=3 id=0x56 data=0x0 released=true\n"
+               "XH1 lens tick=4 id=0x21 data=0x10 released=true\n"
+               "XH1 lens tick=5 id=0x21 data=0x1 released=true\n")
+        change = "XH1 feedback tick=5 id=0x21 old=0x0 new=0x400\n"
+        self.assertEqual(check_feedback(log + change, "query01"), 1)
+        for variant in ("query10", "query01low", "query21", "status20"):
+            with self.assertRaises(ValueError):
+                check_feedback(log + change, variant)
+        for wrong in ("", change * 2, change.replace("tick=5", "tick=2")):
+            with self.assertRaises(ValueError):
+                check_feedback(log + wrong, "query01")

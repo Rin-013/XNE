@@ -1616,3 +1616,51 @@ and idle. The comparison detects any image change, including a changed
 scene or PNG encoder. Inspect mismatches before updating a reference.
 The local file hashes do not establish which executable created a saved
 run. No image or firmware data is stored in the evidence file.
+
+#### Which lens replies change the next focus drive?
+
+The stock X-H1 2.15 guest builds 0x21 at 0xcb3f44 and selects individual
+bits of its request data at 0xcb3f50–0xcb3f74. In the observed trace the
+request data after S1 is either 1 or 0x10. These are separate cases.
+The routine at 0xcb47e4–0xcb48b4 assembles 0x54 from a 15-bit field,
+0x55 from packed fields and 0x56 from a 16-bit value at offset 10.
+This describes the message layout only. The units and direction of
+travel remain unknown.
+
+Use the local `xh1-lens-selector-fixture.patch` on the clean pin and
+rebuild the emulator. Keep the normal command as the baseline and add
+one flag per trial, for example
+
+```sh
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late --feedback query01
+```
+
+The change starts after the second simulated drive (the first after S1).
+The launcher checks request ticks and reply values against the lens log.
+The changes are confined to the simulated lens. They never write guest
+memory or alter the firmware image. All values below are synthetic.
+
+| Trial | Changed reply | Changes | Post-S1 drives | Second drive data |
+|---|---|---:|---:|---|
+| baseline | none | 0 | 5 | 0 |
+| status20 | 0x20 → 0x400 | 30 | 5 | 0 |
+| status26 | 0x26 → 0x20 | 30 | 5 | 0 |
+| query21 | all 0x21 → 0x400 | 7 | 3 | 0x400 |
+| query01 | 0x21 request 1 → 0x400 | 3 | 3 | 0x400 |
+| query01low | 0x21 request 1 → 0x100 | 3 | 3 | 0x100 |
+| query10 | 0x21 request 0x10 → 0x400 | 8 | 5 | 0 |
+
+The [results](../evidence/xh1-lens-feedback.json) combine the initial
+feedback fixture with its selector extension. All seven strict runs
+completed 950M instructions. The fresh baseline and no-press control
+matched the saved regression pair. In the two request-1 trials the
+second 0x56 copied the injected value. Request 0x10 alone shifted timings
+slightly without changing the drive data. The next model should vary
+the reply to request 1 with virtual travel and keep request 0x10 separate.
+
+Every press trial displayed `!AF` during the sequence. To check for the
+known warning, compare each numbered PNG's blue pixels (B > R + 50 and
+B > G + 50) in the rectangle [480,520) × [204,240) with the same mask
+on the reference half-press final frame. A match identifies the same
+392-pixel pattern. A mismatch cannot establish lock. Fewer drives did
+not establish faster focusing. No physical lens positions were measured.
