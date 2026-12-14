@@ -19,7 +19,7 @@ and recovery are open feasibility questions. There is no installable build.
 
 ## 1. Make autofocus testable end to end (M2)
 
-- [ ] Preserve the [replay](docs/xh1-startup-analysis.md#autofocus-replay)
+- [x] Preserve the [replay](docs/xh1-startup-analysis.md#autofocus-replay)
   as a regression test. Verify fixture and update hashes, S1 timing, drive
   counts, pending state and the guest result in paired runs.
 - [ ] Trace where the guest reads lens replies and image statistics. In

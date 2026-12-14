@@ -35,3 +35,33 @@ class FocusTraceTests(unittest.TestCase):
         log += "XH1 lens tick=22 id=0x56 data=0x1 released=true\n"
         self.assertIn("1 before S1, 1 after S1", focus_summary(log))
         self.assertIn("unavailable", focus_summary(""))
+
+
+class ReplayTests(unittest.TestCase):
+    def test_replay_detects_changed_inputs(self):
+        import json
+        import tempfile
+        from tools.check_xh1_af import check_run
+        lens = {"kind": "xpp-lens-port", "state": {"line": {"drives": 1, "drive_until": None}}}
+        report = {"cpu_backend": "unicorn", "instructions": [20, 30], "now": 70,
+                  "state": {"failure": None, "bus": {"mode": "strict", "devices": [lens]}}}
+        log = ("XH1 S1 tick=10 level=Some(false) stable=0 raw=0\n"
+               "XH1 lens tick=20 id=0x56 data=0x0 released=true\n")
+        receipt = {"budget": 50, "exit_code": 0, "stdout": json.dumps(report), "stderr": log}
+        expected = {"instructions_by_core": [20, 30], "stop_tick": 70, "frames": 1,
+                    "simulated_drives": 1, "drive_pending": False,
+                    "s1_tick_stable_raw": [[10, 0, 0]], "focus_command_ticks": [20],
+                    "final_png_sha256": hashlib.sha256(b"frame").hexdigest()}
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "run.json").write_text(json.dumps([receipt]))
+            (folder / "bank0-publication.json").write_text(json.dumps({"frames": 1}))
+            (folder / "latest-bank0.png").write_bytes(b"frame")
+            check_run(folder, expected)
+            for key in expected:
+                with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                    check_run(folder, {**expected, key: None})
+            receipt["stderr"] += "XH1 feedback tick=40"
+            (folder / "run.json").write_text(json.dumps([receipt]))
+            with self.assertRaisesRegex(ValueError, "feedback variant"):
+                check_run(folder, expected)

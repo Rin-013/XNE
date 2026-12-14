@@ -45,7 +45,8 @@
       2993313432
     ],
     "simulated_drives": 6,
-    "drive_pending": false
+    "drive_pending": false,
+    "final_png_sha256": "f2bf2e38f88e35c399c973478e2d86fa0f83c6fb5246c62a841a86e86d453c6f"
   },
   "control": {
     "instructions_by_core": [
@@ -59,7 +60,8 @@
       2753612466
     ],
     "simulated_drives": 1,
-    "drive_pending": false
+    "drive_pending": false,
+    "final_png_sha256": "b16a0acc2a1030a166e2d4b9c15e0a6bff7108c993ee86d12d15656733452366"
   },
   "limitations": "Synthetic lens, stabilizer, timing, RAM and scene. The drive model toggles ready. Optical position, focus lock and camera performance are unverified."
 }

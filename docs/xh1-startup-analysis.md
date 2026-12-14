@@ -1599,3 +1599,20 @@ display. FujiMod simulates a busy interval on the ready line. It has no
 calibrated focus position or scene sharpness linked to those commands.
 The next experiment should test how the guest consumes position and
 image statistics before attempting to predict focus lock.
+
+#### Check saved autofocus runs
+
+Pass the two frame directories printed by the launcher in half-press,
+control order. The reference is the strict 950M scanout pair above.
+
+```sh
+.venv/bin/python tools/check_xh1_af.py "$PRESS_DIR" "$CONTROL_DIR"
+```
+
+This checks the local DAT and reference patch hashes, the per-core
+instruction counts, S1 samples, drive times, final busy state and final
+PNG hashes. The reference images were visually identified as `!AF`
+and idle. The comparison detects any image change, including a changed
+scene or PNG encoder. Inspect mismatches before updating a reference.
+The local file hashes do not establish which executable created a saved
+run. No image or firmware data is stored in the evidence file.
