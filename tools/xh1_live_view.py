@@ -38,34 +38,39 @@ def check_feedback(log, variant):
     return len(actual)
 
 
-def check_travel(log, mode, no_press=False):
+def check_travel(log, mode, no_press=False, scan=False, sample=None):
     """Check virtual motion and both consumers against the guest command trace."""
     start = end = 0
     origin = goal = 1792 if mode == "far" else 256
-    direction = extent = 0
+    direction = extent = command = 0
     expected = []
     pressed = False
-    targets = replies = drives = 0
+    targets = replies = drives = samples = 0
     rendered_after_drive = False
     for line in log.splitlines():
-        match = re.match(r"XH1 (lens|S1|target|position|travel) tick=(\d+) (.*)", line)
+        match = re.match(r"XH1 (lens|S1|target|position|travel|sample|contrast) tick=(\d+) (.*)", line)
         if not match:
             continue
         kind, tick, data = match.groups()
         tick = int(tick)
         value = goal
-        if tick < end:
-            t = (tick - start) / (end - start)
+        at = tick
+        if kind == "lens" and pressed:
+            cmd, arg = (int(field.split("=")[1], 16) for field in data.split()[:2])
+            if cmd == 0x21 and arg == 0x10 and sample == "frame":
+                at -= at % 800000
+        if at < end:
+            t = max(0, at - start) / (end - start)
             delta = (goal - origin) * t * t * (3 - 2*t)
             # Match Rust f64::round at half units.
             value = origin + int(math.copysign(math.floor(abs(delta) + 0.5), delta))
         if kind == "S1":
             pressed |= "level=Some(false)" in data
         elif kind == "lens" and pressed:
-            cmd, arg = (int(field.split("=")[1], 16) for field in data.split()[:2])
             if cmd == 0x54:
                 extent = min(arg, 768)
             elif cmd == 0x55:
+                command = arg
                 direction = {0x12: 1, 0x11: -1}.get(arg >> 8, 0)
             elif cmd == 0x56:
                 drives += 1
@@ -73,19 +78,32 @@ def check_travel(log, mode, no_press=False):
                 origin = value
                 step = 0 if mode == "frozen" else direction * extent
                 goal = min(2048, max(0, origin + step))
-                direction = extent = 0
+                if scan and mode != "frozen":
+                    if command == 0x1203 and drives == 1:
+                        goal = origin
+                    elif command == 0x1200:
+                        goal = 2048 - origin
+                    else:
+                        goal = min(2048, arg)
+                direction = extent = command = 0
                 expected.append(f"XH1 travel tick={tick} from={origin} to={goal} end={end}")
+            elif cmd == 0x21 and arg == 0x10 and drives and sample:
+                samples += 1
+                expected.append(f"XH1 sample tick={tick} value={value}")
             elif cmd == 0x21 and arg == 1 and drives:
                 replies += 1
                 expected.append(f"XH1 position tick={tick} value={value}")
+        elif kind == "contrast":
+            if f" pos={value} " not in data:
+                raise ValueError("Statistics position disagrees with virtual motion")
         elif kind == "target":
             targets += 1
             rendered_after_drive |= drives > 0
             expected.append(f"XH1 target tick={tick} position={value}")
     actual = [line for line in log.splitlines() if line.startswith(
-        ("XH1 travel ", "XH1 position ", "XH1 target "))]
+        ("XH1 travel ", "XH1 position ", "XH1 target ", "XH1 sample "))]
     if (actual != expected or not targets or pressed == no_press
-            or (pressed and (not replies or not rendered_after_drive))):
+            or (pressed and (not replies or not rendered_after_drive or (sample and not samples)))):
         raise ValueError("Virtual travel, feedback or target mismatch")
     return drives, replies, targets
 
@@ -121,7 +139,7 @@ def stats_reads(log, state):
         yield tick, core, pc, outputs[start], half, offset - start, size
 
 
-def check_contrast(log, state, output, sweep=False):
+def check_contrast(log, state, output, sweep=False, scene=None):
     """Match each candidate load to a preceding synthetic frame in the same half."""
     offset, length = {"1bc": (0x310, 80), "1c0": (0x2c70, 32), "1c8": (0x1568, 4)}[output]
     writes = {}
@@ -132,8 +150,12 @@ def check_contrast(log, state, output, sweep=False):
         half, start = divmod(addr - 0x3f480000, 0x3690)
         phase = max(0, min(tick - 2977600000, 6400000))
         target = 256 + phase * 1536 // 6400000 if sweep else 1024
+        if scene == "unreachable":
+            target = 2816
         sigma = abs(pos - target) / 256
         expected = round(96 * 1024 * math.exp(-0.5 * (sigma * math.pi / 4)**2))
+        if scene == "flat":
+            expected = 0
         if (reg != int(output, 16) or half not in (0, 1) or start != offset
                 or not 2970000000 <= tick <= 3020000000 or not 0 <= pos <= 2048
                 or value != expected):
@@ -181,7 +203,17 @@ def main():
                         help="test one synthetic contrast output during the S1 window")
     parser.add_argument("--sweep", action="store_true",
                         help="move the virtual target through focus during the sampling window")
+    parser.add_argument("--scan", action="store_true",
+                        help="scan the virtual range and use the guest's final 0x56 destination")
+    parser.add_argument("--sample", choices=("frame", "live"),
+                        help="reply to 0x21 selector 0x10 with frame or instantaneous position")
+    parser.add_argument("--scene", choices=("flat", "unreachable"),
+                        help="run a stationary negative control with --scan")
     args = parser.parse_args()
+    if args.scene and (not args.scan or args.sweep):
+        parser.error("--scene requires --scan without --sweep")
+    if (args.scan or args.sample) and args.contrast != "1c0":
+        parser.error("--scan and --sample require --contrast 1c0")
     if args.sweep:
         args.stats_reads = True
     if args.contrast:
@@ -198,6 +230,12 @@ def main():
     for switch in ("IDLE_PROBE", "DMA_WORD_PROBE", "DMA_COMPLETION_PROBE", "FLASH_TRACE",
                    "DISPLAY_LANDMARKS", "LANGUAGE_PROBE", "KEY_CALIBRATION_PROBE"):
         env["XNE_XH1_" + switch] = "1"
+    if args.scene:
+        env["XNE_XH1_SCENE"] = args.scene
+    if args.scan:
+        env["XNE_XH1_SCAN"] = "1"
+    if args.sample:
+        env["XNE_XH1_SAMPLE"] = args.sample
     if args.sweep:
         env["XNE_XH1_SWEEP"] = "1"
     if args.contrast:
@@ -239,7 +277,7 @@ def main():
             raise SystemExit(str(error)) from error
     if args.travel:
         try:
-            counts = check_travel(receipt["stderr"], args.travel, args.no_press)
+            counts = check_travel(receipt["stderr"], args.travel, args.no_press, args.scan, args.sample)
             print("Verified drives, replies and targets:", counts)
         except ValueError as error:
             raise SystemExit(str(error)) from error
@@ -250,7 +288,7 @@ def main():
             raise SystemExit("No statistics reads captured during the S1 window")
         print("Statistics reads by output:", dict(sorted(counts.items())))
     if args.contrast:
-        samples = check_contrast(receipt["stderr"], state, args.contrast, args.sweep)
+        samples = check_contrast(receipt["stderr"], state, args.contrast, args.sweep, args.scene)
         if not args.no_press and not samples:
             raise SystemExit("No reads of the contrast candidate")
         print("Synthetic contrast at sampled frames:", samples)

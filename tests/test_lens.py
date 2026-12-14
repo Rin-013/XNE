@@ -135,9 +135,41 @@ class FeedbackTests(unittest.TestCase):
         self.assertEqual(check_contrast(log, state, "1bc"), [98304])
         with self.assertRaisesRegex(ValueError, "contrast output"):
             check_contrast(log, state, "1bc", sweep=True)
+        flat = log.replace("98304", "0")
+        self.assertEqual(check_contrast(flat, state, "1bc", scene="flat"), [0])
+        off = log.replace("pos=1024 value=98304", "pos=2048 value=6124")
+        self.assertEqual(check_contrast(off, state, "1bc", scene="unreachable"), [6124])
+        with self.assertRaises(ValueError):
+            check_contrast(log, state, "1bc", scene="flat")
         peak = log.replace("297040", "298080").replace("297050", "298090")
         self.assertEqual(check_contrast(peak, state, "1bc", sweep=True), [98304])
         for bad in (log.replace("98304", "1"), log.replace("0314", "39a4"),
                     log.replace("297050", "297030"), log.replace("0314", "0360")):
             with self.assertRaises(ValueError):
                 check_contrast(bad, state, "1bc")
+
+    def test_scan_samples_and_guest_destination(self):
+        from tools.xh1_live_view import check_travel
+        log = """XH1 S1 tick=1 level=Some(false)
+XH1 lens tick=2 id=0x55 data=0x1203
+XH1 lens tick=3 id=0x56 data=0x0
+XH1 travel tick=3 from=256 to=256 end=2880003
+XH1 lens tick=3100000 id=0x21 data=0x1
+XH1 position tick=3100000 value=256
+XH1 lens tick=3300000 id=0x55 data=0x1200
+XH1 lens tick=3360000 id=0x56 data=0x100
+XH1 travel tick=3360000 from=256 to=1792 end=6240000
+XH1 contrast tick=4800000 reg=0x1c0 addr=0x3f482c70 pos=1024 value=98304
+XH1 lens tick=4900000 id=0x21 data=0x10
+XH1 sample tick=4900000 value=1024
+XH1 lens tick=6500000 id=0x55 data=0x1103
+XH1 lens tick=6600000 id=0x56 data=0x345
+XH1 travel tick=6600000 from=1792 to=837 end=9480000
+XH1 target tick=9500000 position=837"""
+        self.assertEqual(check_travel(log, "near", scan=True, sample="frame"), (3, 1, 1))
+        for bad in (log.replace("pos=1024", "pos=1023"), log.replace("837", "1024"),
+                    log.replace("value=1024", "value=0")):
+            with self.assertRaises(ValueError):
+                check_travel(bad, "near", scan=True, sample="frame")
+        with self.assertRaises(ValueError):
+            check_travel(log, "near", scan=True, sample="live")

@@ -1781,3 +1781,58 @@ other eight showed both indicators from frame 111 onward. The next
 experiment should test how the firmware associates each statistic with
 a lens position during scanning. Keep this moving-target case as a
 negative control even if stationary-target focus succeeds.
+
+### Position sampling during a stationary scan
+
+Use the separate local destination fixture with the pinned build.
+The base command is
+`.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late --contrast 1c0 --travel near --scan --sample frame`.
+Change `near` to `far` or `frozen` for the other starts. Omit
+`--sample frame` for the default zero reply or use `--sample live` for
+instantaneous position. To reproduce the moving-target comparison replace
+`--scan` with `--sweep`. Run `.venv/bin/python tools/check_xh1_lock.py FOLDER`
+on each receipt directory to inspect the green indicator against the
+simultaneous contrast crop.
+
+The scan is a diagnostic motion hypothesis. Hold position for the first
+post-S1 0x1203 group. On 0x1200 move to 2048 minus the starting position
+using the same 2,880,000-tick smoothstep. For the final 0x1103 group,
+interpret the 0x56 argument as an absolute destination bounded to
+[0, 2048]. Frozen holds throughout. These rules do not inspect the
+target. Selector 1 still reports current position. Selector 0x10 is
+queried four times during the seven statistics groups. In frame mode
+sample at the most recent 800,000-tick boundary. In live mode use the
+request tick. The checker reconstructs the commanded trajectory and
+verifies position replies, statistics positions and rendered positions.
+
+The near scan had identical contrast samples with zero, frame and live
+replies. Even the live reply sequence 451, 1024, 1598, 1792, which
+included the target position, left the last 0x56 at zero. Far reversed
+the motion and changed the second 0x56 from 256 to 1792. Both ended
+at zero under this model. The grating peaked at 79.10 but measured
+0.50 for all twelve green frames. Frozen stayed at 4.97 and showed
+`!AF`. On the previous moving-target fixture, supplying four replies
+of 1024 also left the false lock intact. Neither timing choice alone
+solves the association between the peak and the final drive.
+
+The [nine additional runs](../evidence/xh1-af-position.json) completed
+950M instructions each with the strict bus. The scan fixture introduced
+motion and sampling options. The origin fixture added read-only caller
+tracing. The destination fixture added conversion tracing and two failure
+controls. The repeated near frame trial reproduced the drive ticks,
+commands, contrast samples, indicator frames and final PNG hash. Appending
+`--scene flat` sets the grating amplitude to zero. Appending
+`--scene unreachable` places its peak at 2816, beyond the modeled limit
+of 2048. Both controls showed `!AF` on frames 143–154.
+
+The first two post-S1 groups entered the command builder at 0xcb478c
+with return address 0xd9ae20. The third returned to 0xd9ad94. In the
+near scan and both scene controls the write at PC 0xd3b4b0 copied a
+word with low half 0xf900 to 0x12e8eb4. The signed halfword load at
+0xdc7e70 feeds the second argument at 0xdd0998. The diagnostic recorded
+−1792 at entry and again at 0xdd0abc. After calling 0xdce03c, the
+value at 0xdd0ac0 was zero. The observed addition is consistent with
+the last selector-1 position of 1792. The role of the added field on
+real hardware remains unverified. Trace the source of the copy next.
+The guest's indication and its requested destination must be evaluated
+separately. No real lens limits or position calibration were measured.
