@@ -108,6 +108,30 @@ def check_travel(log, mode, no_press=False, scan=False, sample=None):
     return drives, replies, targets
 
 
+def check_transfers(log):
+    """Pair staged 0x21 replies with completed lens-port transfers in sampled runs."""
+    pending = None
+    delays = []
+    for line in log.splitlines():
+        staged = re.fullmatch(r"XH1 (?:sample|position) tick=(\d+) value=(\d+)", line)
+        if staged:
+            if pending is not None:
+                raise ValueError("Previous position reply was never transferred")
+            pending = tuple(map(int, staged.groups()))
+        elif line.startswith("XH1 transfer "):
+            sent = re.fullmatch(r"XH1 transfer tick=(\d+) bytes=4 reply=(\d+)", line)
+            if not sent or pending is None:
+                raise ValueError("Unexpected or incomplete position transfer")
+            tick, value = map(int, sent.groups())
+            if tick <= pending[0] or value != pending[1]:
+                raise ValueError("Position transfer disagrees with staged reply")
+            delays.append(tick - pending[0])
+            pending = None
+    if pending is not None or not delays:
+        raise ValueError("Missing position transfer")
+    return delays
+
+
 def stats_reads(log, state):
     """Group X-H1 CPU loads by programmed output, reader and offset within a half."""
     devices = state["bus"]["devices"]
@@ -150,8 +174,7 @@ def check_contrast(log, state, output, sweep=False, scene=None):
         half, start = divmod(addr - 0x3f480000, 0x3690)
         phase = max(0, min(tick - 2977600000, 6400000))
         target = 256 + phase * 1536 // 6400000 if sweep else 1024
-        if scene == "unreachable":
-            target = 2816
+        target = {"early": 640, "late": 1408, "unreachable": 2816}.get(scene, target)
         sigma = abs(pos - target) / 256
         expected = round(96 * 1024 * math.exp(-0.5 * (sigma * math.pi / 4)**2))
         if scene == "flat":
@@ -207,8 +230,8 @@ def main():
                         help="scan the virtual range and use the guest's final 0x56 destination")
     parser.add_argument("--sample", choices=("frame", "live"),
                         help="reply to 0x21 selector 0x10 with frame or instantaneous position")
-    parser.add_argument("--scene", choices=("flat", "unreachable"),
-                        help="run a stationary negative control with --scan")
+    parser.add_argument("--scene", choices=("flat", "unreachable", "early", "late"),
+                        help="choose a fixed grating distance or a flat scene with --scan")
     args = parser.parse_args()
     if args.scene and (not args.scan or args.sweep):
         parser.error("--scene requires --scan without --sweep")
@@ -279,6 +302,8 @@ def main():
         try:
             counts = check_travel(receipt["stderr"], args.travel, args.no_press, args.scan, args.sample)
             print("Verified drives, replies and targets:", counts)
+            if args.sample and not args.no_press and "XH1 transfer " in receipt["stderr"]:
+                print("Position transfer delays in ticks:", check_transfers(receipt["stderr"]))
         except ValueError as error:
             raise SystemExit(str(error)) from error
     if args.stats_reads:

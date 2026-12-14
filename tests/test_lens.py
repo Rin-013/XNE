@@ -135,6 +135,11 @@ class FeedbackTests(unittest.TestCase):
         self.assertEqual(check_contrast(log, state, "1bc"), [98304])
         with self.assertRaisesRegex(ValueError, "contrast output"):
             check_contrast(log, state, "1bc", sweep=True)
+        for scene, position in (("early", 640), ("late", 1408)):
+            shifted = log.replace("pos=1024", f"pos={position}")
+            self.assertEqual(check_contrast(shifted, state, "1bc", scene=scene), [98304])
+            with self.assertRaises(ValueError):
+                check_contrast(log, state, "1bc", scene=scene)
         flat = log.replace("98304", "0")
         self.assertEqual(check_contrast(flat, state, "1bc", scene="flat"), [0])
         off = log.replace("pos=1024 value=98304", "pos=2048 value=6124")
@@ -173,3 +178,14 @@ XH1 target tick=9500000 position=837"""
                 check_travel(bad, "near", scan=True, sample="frame")
         with self.assertRaises(ValueError):
             check_travel(log, "near", scan=True, sample="live")
+
+    def test_position_delivery(self):
+        from tools.xh1_live_view import check_transfers
+        staged = "XH1 sample tick=20 value=433\n"
+        sent = "XH1 transfer tick=25 bytes=4 reply=433\n"
+        self.assertEqual(check_transfers(staged + sent), [5])
+        for log in ("", staged, sent, staged + staged + sent, staged + sent + sent,
+                    staged + sent.replace("bytes=4", "bytes=3"),
+                    staged + sent.replace("433", "999"), staged + sent.replace("25", "19")):
+            with self.assertRaises(ValueError):
+                check_transfers(log)

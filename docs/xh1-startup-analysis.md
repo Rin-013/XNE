@@ -1836,3 +1836,42 @@ the last selector-1 position of 1792. The role of the added field on
 real hardware remains unverified. Trace the source of the copy next.
 The guest's indication and its requested destination must be evaluated
 separately. No real lens limits or position calibration were measured.
+
+### Where the final offset comes from
+
+Use the near scan command above with the local shift or record fixture.
+Repeat with `--scene early` (640) and `--scene late` (1408). These names
+refer to the order in the near scan. They change only the synthetic
+target distance. The [results](../evidence/xh1-af-offset.json) use the
+same firmware, backend and bus as the position experiment. All traces
+and native changes stay in the private workspace.
+
+| Target | Highest 1c0 sample (one-based) | Peak rendered contrast | Guest result |
+| --- | ---: | ---: | --- |
+| 640 | 2 | 42.89 | !AF |
+| 1024 | 3 | 79.10 | green at contrast 0.50 |
+| 1408 | 4 | 66.23 | !AF |
+
+Contrast here is the standard deviation of the central L crop
+(328,216,392,264) inside the AF box from numbered frame 111 onward.
+It agrees with the original crop during the green indication. The
+statistics engine samples more often than the PNG capture. These scenes
+change both the timing and height of the sampled peak, so the table
+cannot isolate either factor as the cause of the different indications.
+
+The shift fixture records completed position transfers. The seven
+four-byte replies in each near trial carried 256, 433, 999, 1580, 1792,
+1792 and 0. For the three distinct interior samples the guest stored
+433, 999 and 1580 at 0x12d96e6 from PC 0xdcea80 after transfer. This
+checks delivery without assuming which contrast frame each value belongs
+to. Verify sampled traces with `check_transfers` in the live view tool.
+
+The offset fixture traced the same signed low halfword from 0x1293370
+through 0x130e29c and 0x13c3be0 into 0x12e8eb4, via PC 0xd3b4b0.
+At 0x195439c the guest subtracts current position from the halfword at
+0x2052c7e. In the record fixture, both near and far scans first stored
+the end position there (1792 or 256), then wrote zero at 0x19608ec and
+again at 0x195515c. The subtraction therefore produced −1792 or −256.
+In both runs PC 0x1962e34 had already copied a zero word from the local
+result record at 0x1293250 to 0x1e61878. The final lens message
+faithfully carries that zero. The cause of the zero remains open.

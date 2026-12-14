@@ -34,9 +34,11 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] Test [frame and live position feedback](evidence/xh1-af-position.json)
   during stationary scans. Near and far returned to zero. Frozen, flat
   and unreachable controls showed `!AF`.
-- [ ] Resolve the [false lock](docs/xh1-startup-analysis.md#position-sampling-during-a-stationary-scan).
-  Trace the producer of the signed offset copied to 0x12e8eb4. Identify
-  why a contrast peak and the failure controls requested the same return.
+- [x] Trace the [offset calculation and position transfers](docs/xh1-startup-analysis.md#where-the-final-offset-comes-from).
+  The requested position was already zero before the final subtraction.
+  Two shifted targets changed peak timing and both produced `!AF`.
+- [ ] Resolve the false lock. Trace why the guest result copied to
+  0x1e61878 has a zero destination even when the indicator is green.
 - [ ] Demonstrate stock AF-S lock from near and far starting positions.
   Require the guest's own lock indication and an independent sharpness
   peak at the known target. Retain no-press, flat-scene, frozen-lens and
