@@ -1,0 +1,45 @@
+"""Compare guest AF indicators with the virtual grating on the same 720x480 frames."""
+import argparse
+import hashlib
+from pathlib import Path
+
+
+# Green border mask from the visually checked sweep frame 145. The moving
+# background affects the antialiased dot edge, so check only its solid centre.
+BOX = "f03a2443f936326780e017126aed61bf7cb0fb98c803397dfae0faacf57d69b0"
+
+
+def green_mask(image, rect):
+    pixels = iter(image.crop(rect).convert("RGB").tobytes())
+    return bytes(g > r + 50 and g > b + 50 for r, g, b in zip(pixels, pixels, pixels))
+
+
+def indicated_contrast(folder):
+    from PIL import Image, ImageStat
+
+    frames = sorted(folder.glob("bank0-??????.png"))
+    if len(frames) < 154:
+        raise ValueError("Expected a full late X-H1 replay")
+    hits = {}
+    for path in frames[110:]:
+        with Image.open(path) as image:
+            if image.size != (720, 480):
+                raise ValueError("Unexpected X-H1 frame size")
+            if (hashlib.sha256(green_mask(image, (320, 200, 400, 280))).hexdigest() == BOX
+                    and all(green_mask(image, (96, 417, 104, 425)))):
+                patch = image.crop((216, 164, 296, 196)).convert("L")
+                hits[int(path.stem[-6:])] = round(ImageStat.Stat(patch).stddev[0], 2)
+    return hits
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path, nargs="+")
+    parser.add_argument("--check-false-lock", action="store_true",
+                        help="require the known 1c0 sweep failure in each supplied folder")
+    args = parser.parse_args()
+    for folder in args.folder:
+        hits = indicated_contrast(folder)
+        print(folder.name, "green indicator frames and crop contrast", hits)
+        if args.check_false_lock and hits != dict.fromkeys(range(142, 154), 0.0):
+            parser.error("Expected the known green indication on a blurred target")

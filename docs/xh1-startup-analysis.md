@@ -1711,3 +1711,73 @@ The idle control had no matching mask. There is no verified AF lock.
 Trace which statistics the guest reads during the sweep before changing
 the simulated statistics. A constant-mean grating can change contrast
 while leaving the average brightness unchanged.
+
+### Statistics during AF-S
+
+Use the local stats-read fixture and append `--stats-reads` to the
+near travel run. Repeat with `--no-press`. Both strict runs reproduced
+the untraced instruction counts by core, stop ticks, lens command logs
+and final PNG hashes. The CPU read hook covered the two output halves
+from tick 2960000000 through 3020000000. It records the board clock,
+which can group multiple loads at one tick. Counts below start at
+2970000000 in both runs. They exclude DMA and any access via other
+addresses. Output labels use the final programmed pointers normalized
+by the guest's 0x3690 stride. They assume the same layout across frames.
+
+Three outputs had CPU reads only in the press run within this window.
+Each was read in seven groups, alternating halves, from tick 2978456945
+through 2983260648. The first group follows the first position reply
+and precedes the second drive. The last group precedes the third drive.
+
+| Output | Offset in half | Loads | Reader PCs on core 0 |
+| --- | --- | ---: | --- |
+| 0x1bc | 0x310 | 84 | 0x1a403c0, 0x1a403c4, 0x1a403ec, 0x1a403f0, 0x1a40420, 0x1a4042c |
+| 0x1c0 | 0x2c70 | 56 | 0x1a37f34, 0x1a37f3c |
+| 0x1c8 | 0x1568 | 7 | 0x1a37e58 |
+
+For the local contrast fixture replace `--stats-reads` with
+`--contrast 1bc`, `--contrast 1c0` or `--contrast 1c8` in separate
+near trials. Each enables tracing and supplies one candidate output
+at frame completion in the same S1 window. The other outputs retain
+their defaults. The chosen signal is the grating amplitude times 1024,
+rounded to an integer. The fixture repeats it as ten little-endian
+64-bit values for 1bc, eight 32-bit values for 1c0 or one 32-bit value
+for 1c8, following the accessed spans and strides. These are hypotheses
+about the format and scale. The checker associates guest loads with the
+latest preceding modeled write in the same half. It does not measure
+the value returned by the CPU or establish how the firmware uses it.
+
+The [fixed-target results](../evidence/xh1-af-statistics.json) show the
+same seven sampled amplitudes (98304 after scaling) for each candidate.
+The synthetic lens had already settled at 1024. Relative to the traced
+near run, the second drive moved by +958, −379 and −712 virtual ticks
+respectively. All three still sent 0, 0x400, 0 as their 0x56 payloads
+and displayed the same warning in frames 143–154. Timing shifts alone
+do not identify an autofocus metric.
+
+The sweep fixture adds `--sweep` to each near run, including the control
+with no contrast output selected. Move the target from 256 to 1792
+linearly between ticks 2977600000 and 2984000000, rounding down to whole
+virtual units. Hold the endpoints outside that interval. The grating
+and the selected statistics output use the same target at their respective
+render and frame completion times. The control renders the same scene.
+
+**False lock in the 1c0 sweep.** Each candidate supplied the same
+seven-point sequence (20628, 49112, 82647, 98304, 82647, 49112, 20628).
+Only 1c0 produced a green focus box and green dot. The moving control,
+1bc and 1c8 displayed `!AF`. All four had identical crop contrast from
+frames 120 to 128 and the same three 0x56 payloads. Under this motion
+model the last drive returned to 256 while the target reached 1792.
+The grating crop had zero contrast throughout the green indication.
+This demonstrates a guest response to a synthetic signal. It cannot
+establish correct focus, the actual sensor format or physical lens motion.
+
+With Pillow installed, run
+`.venv/bin/python tools/check_xh1_lock.py --check-false-lock FOLDER`
+on the saved 1c0 sweep. It checks the green focus box mask and centre
+of the green dot in frames 142–153 against the simultaneous crop contrast.
+Omit the switch to inspect any of the nine late replays. None of the
+other eight showed both indicators from frame 111 onward. The next
+experiment should test how the firmware associates each statistic with
+a lens position during scanning. Keep this moving-target case as a
+negative control even if stationary-target focus succeeds.

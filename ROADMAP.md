@@ -28,9 +28,13 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] Exercise [bounded synthetic travel](docs/xh1-startup-analysis.md#virtual-lens-travel)
   with timed settling, position replies and a rendered contrast target.
   Near, far and frozen all produced `!AF`. Keep the idle control.
-- [ ] Trace which image statistics the guest reads during S1. Couple
-  the relevant statistics to the same blurred target and test whether
-  the next drive changes when contrast alone varies.
+- [x] Trace S1 statistics and [test contrast feedback](docs/xh1-startup-analysis.md#statistics-during-af-s).
+  A moving contrast peak on 0x1c0 changed the guest indicator to green.
+  Drive payloads stayed the same and the image was blurred at indication.
+- [ ] Resolve the [false lock](evidence/xh1-af-statistics.json). Trace
+  the position samples used during the seven statistics groups, especially
+  0x21 request 0x10. Check whether the final drive follows the measured
+  peak when the lens moves through a stationary target.
 - [ ] Demonstrate stock AF-S lock from near and far starting positions.
   Require the guest's own lock indication and an independent sharpness
   peak at the known target. Retain no-press, flat-scene, frozen-lens and

@@ -1,5 +1,7 @@
 """Replay English X-H1 setup and a virtual half-press using the local FujiMod fixture."""
 import argparse
+from bisect import bisect_right
+from collections import Counter
 import json
 import math
 import os
@@ -88,6 +90,68 @@ def check_travel(log, mode, no_press=False):
     return drives, replies, targets
 
 
+def stats_reads(log, state):
+    """Group X-H1 CPU loads by programmed output, reader and offset within a half."""
+    devices = state["bus"]["devices"]
+    engine, = [d["state"] for d in devices if d["kind"] == "xpp-imaging-statistics"]
+    words = engine["words"]
+    stride = words["16"]
+    base = 0x3f480000
+    if stride != 0x3690:
+        raise ValueError("Unexpected X-H1 statistics stride")
+    outputs = {}
+    for reg in range(0x1b8, 0x1e8, 4):
+        addr = words[str(reg)]
+        if not base <= addr < base + 2 * stride:
+            raise ValueError("Unprogrammed statistics output")
+        outputs[(addr - base) % stride] = reg
+    if len(outputs) != 12 or 0 not in outputs:
+        raise ValueError("Ambiguous statistics layout")
+    offsets = sorted(outputs)
+    pattern = (r"XH1 stats tick=(\d+) core=(\d+) pc=(0x[0-9a-f]+) "
+               r"addr=(0x[0-9a-f]+) size=(\d+)")
+    for match in re.finditer(pattern, log):
+        tick, core, pc, addr, size = (int(field, 0) for field in match.groups())
+        half, offset = divmod(addr - base, stride)
+        index = bisect_right(offsets, offset) - 1
+        end = offsets[index + 1] if index + 1 < len(offsets) else stride
+        if half not in (0, 1) or size <= 0 or offset + size > end:
+            raise ValueError("Statistics read outside one output")
+        start = offsets[index]
+        yield tick, core, pc, outputs[start], half, offset - start, size
+
+
+def check_contrast(log, state, output, sweep=False):
+    """Match each candidate load to a preceding synthetic frame in the same half."""
+    offset, length = {"1bc": (0x310, 80), "1c0": (0x2c70, 32), "1c8": (0x1568, 4)}[output]
+    writes = {}
+    pattern = (r"XH1 contrast tick=(\d+) reg=(0x[0-9a-f]+) addr=(0x[0-9a-f]+) "
+               r"pos=(\d+) value=(\d+)")
+    for match in re.finditer(pattern, log):
+        tick, reg, addr, pos, value = (int(field, 0) for field in match.groups())
+        half, start = divmod(addr - 0x3f480000, 0x3690)
+        phase = max(0, min(tick - 2977600000, 6400000))
+        target = 256 + phase * 1536 // 6400000 if sweep else 1024
+        sigma = abs(pos - target) / 256
+        expected = round(96 * 1024 * math.exp(-0.5 * (sigma * math.pi / 4)**2))
+        if (reg != int(output, 16) or half not in (0, 1) or start != offset
+                or not 2970000000 <= tick <= 3020000000 or not 0 <= pos <= 2048
+                or value != expected):
+            raise ValueError("Unexpected synthetic contrast output")
+        writes[tick] = (half, value)
+    if not writes:
+        raise ValueError("No synthetic contrast frames")
+    samples = {}
+    for tick, _, _, reg, half, start, size in stats_reads(log, state):
+        if reg != int(output, 16) or tick < 2970000000:
+            continue
+        frame = max((t for t in writes if t <= tick and writes[t][0] == half), default=None)
+        if frame is None or start + size > length:
+            raise ValueError("Unmatched contrast read")
+        samples[frame] = writes[frame][1]
+    return list(samples.values())
+
+
 def focus_summary(log):
     """Separate lens initialization from requests after the scheduled input."""
     commands = re.findall(r"XH1 lens tick=(\d+) id=(0x[0-9a-f]+) data=(0x[0-9a-f]+)", log)
@@ -112,7 +176,18 @@ def main():
                         help="change one synthetic lens reply after the second drive")
     parser.add_argument("--travel", choices=("near", "far", "frozen"),
                         help="model bounded synthetic travel and render a contrast target")
+    parser.add_argument("--stats-reads", action="store_true", help="trace guest reads of statistics buffers around S1")
+    parser.add_argument("--contrast", choices=("1bc", "1c0", "1c8"),
+                        help="test one synthetic contrast output during the S1 window")
+    parser.add_argument("--sweep", action="store_true",
+                        help="move the virtual target through focus during the sampling window")
     args = parser.parse_args()
+    if args.sweep:
+        args.stats_reads = True
+    if args.contrast:
+        args.stats_reads = True
+    if args.stats_reads and not args.travel:
+        parser.error("--stats-reads requires --travel")
     if args.travel and (args.feedback or not (args.late and args.bis and args.registered_lens)):
         parser.error("--travel requires --registered-lens --bis --late without --feedback")
     if args.feedback and (args.no_press or not (args.late and args.bis and args.registered_lens)):
@@ -123,6 +198,12 @@ def main():
     for switch in ("IDLE_PROBE", "DMA_WORD_PROBE", "DMA_COMPLETION_PROBE", "FLASH_TRACE",
                    "DISPLAY_LANDMARKS", "LANGUAGE_PROBE", "KEY_CALIBRATION_PROBE"):
         env["XNE_XH1_" + switch] = "1"
+    if args.sweep:
+        env["XNE_XH1_SWEEP"] = "1"
+    if args.contrast:
+        env["XNE_XH1_CONTRAST"] = args.contrast
+    if args.stats_reads:
+        env["XNE_XH1_STATS_READS"] = "1"
     if args.travel:
         env["XNE_XH1_TRAVEL"] = args.travel
     if args.feedback:
@@ -162,6 +243,17 @@ def main():
             print("Verified drives, replies and targets:", counts)
         except ValueError as error:
             raise SystemExit(str(error)) from error
+    if args.stats_reads:
+        counts = Counter(hex(row[3]) for row in stats_reads(receipt["stderr"], state)
+                         if row[0] >= 2970000000)
+        if not counts:
+            raise SystemExit("No statistics reads captured during the S1 window")
+        print("Statistics reads by output:", dict(sorted(counts.items())))
+    if args.contrast:
+        samples = check_contrast(receipt["stderr"], state, args.contrast, args.sweep)
+        if not args.no_press and not samples:
+            raise SystemExit("No reads of the contrast candidate")
+        print("Synthetic contrast at sampled frames:", samples)
     devices = state["bus"]["devices"]
     if args.bis and not any(d["kind"] == "xh1-bis" for d in devices):
         raise SystemExit("This FujiMod build lacks the X-H1 stabilizer fixture.")

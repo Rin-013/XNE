@@ -104,3 +104,40 @@ class FeedbackTests(unittest.TestCase):
                     log.replace("value=1024", "value=0")):
             with self.assertRaises(ValueError):
                 check_travel(bad, "near")
+
+    def test_statistics_read_halves(self):
+        from tools.xh1_live_view import stats_reads
+        base = 0x3f480000
+        words = {str(reg): base + 0x3690 + (reg - 0x1b8) * 4
+                 for reg in range(0x1b8, 0x1e8, 4)}
+        words["16"] = 0x3690
+        state = {"bus": {"devices": [{"kind": "xpp-imaging-statistics",
+                                      "state": {"words": words}}]}}
+        log = ("XH1 stats tick=10 core=0 pc=0xcafe addr=0x3f480014 size=4\n"
+               "XH1 stats tick=20 core=1 pc=0xface addr=0x3f4836a4 size=4\n")
+        self.assertEqual(list(stats_reads(log, state)), [
+            (10, 0, 0xcafe, 0x1bc, 0, 4, 4), (20, 1, 0xface, 0x1bc, 1, 4, 4)])
+        with self.assertRaisesRegex(ValueError, "outside"):
+            list(stats_reads(log.replace("0014", "001f"), state))
+        words[str(0x1bc)] = words[str(0x1b8)]
+        with self.assertRaisesRegex(ValueError, "Ambiguous"):
+            list(stats_reads(log, state))
+
+    def test_contrast_requires_matching_half_and_signal(self):
+        from tools.xh1_live_view import check_contrast
+        words = {str(reg): 0x3f480000 + (reg - 0x1b8) * 4
+                 for reg in range(0x1b8, 0x1e8, 4)}
+        words.update({"16": 0x3690, str(0x1bc): 0x3f480310})
+        state = {"bus": {"devices": [{"kind": "xpp-imaging-statistics",
+                                      "state": {"words": words}}]}}
+        log = ("XH1 contrast tick=2970400000 reg=0x1bc addr=0x3f480310 pos=1024 value=98304\n"
+               "XH1 stats tick=2970500000 core=0 pc=0xcafe addr=0x3f480314 size=4\n")
+        self.assertEqual(check_contrast(log, state, "1bc"), [98304])
+        with self.assertRaisesRegex(ValueError, "contrast output"):
+            check_contrast(log, state, "1bc", sweep=True)
+        peak = log.replace("297040", "298080").replace("297050", "298090")
+        self.assertEqual(check_contrast(peak, state, "1bc", sweep=True), [98304])
+        for bad in (log.replace("98304", "1"), log.replace("0314", "39a4"),
+                    log.replace("297050", "297030"), log.replace("0314", "0360")):
+            with self.assertRaises(ValueError):
+                check_contrast(bad, state, "1bc")
