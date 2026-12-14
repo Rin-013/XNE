@@ -83,3 +83,24 @@ class FeedbackTests(unittest.TestCase):
         for wrong in ("", change * 2, change.replace("tick=5", "tick=2")):
             with self.assertRaises(ValueError):
                 check_feedback(log + wrong, "query01")
+
+    def test_travel_and_controls(self):
+        from tools.xh1_live_view import check_travel
+        idle = ("XH1 lens tick=1 id=0x56 data=0x0 released=true\n"
+                "XH1 target tick=2 position=256\n")
+        self.assertEqual(check_travel(idle, "near", True), (0, 0, 1))
+        log = idle + ("XH1 S1 tick=3 level=Some(false)\n"
+                      "XH1 lens tick=4 id=0x54 data=0x7fff released=true\n"
+                      "XH1 lens tick=5 id=0x55 data=0x1203 released=true\n"
+                      "XH1 lens tick=6 id=0x56 data=0x0 released=true\n"
+                      "XH1 travel tick=6 from=256 to=1024 end=2880006\n"
+                      "XH1 target tick=1440006 position=640\n"
+                      "XH1 lens tick=2880007 id=0x21 data=0x1 released=true\n"
+                      "XH1 position tick=2880007 value=1024\n")
+        self.assertEqual(check_travel(log, "near"), (1, 1, 2))
+        frozen = log.replace("1024", "256").replace("640", "256")
+        self.assertEqual(check_travel(frozen, "frozen"), (1, 1, 2))
+        for bad in (idle, frozen, log.replace("640", "639"), log.replace("2880006", "6"),
+                    log.replace("value=1024", "value=0")):
+            with self.assertRaises(ValueError):
+                check_travel(bad, "near")

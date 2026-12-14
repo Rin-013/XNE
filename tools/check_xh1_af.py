@@ -22,7 +22,7 @@ def check_run(folder, expected):
         raise ValueError("expected a successful strict Unicorn replay")
     lens, = [d["state"]["line"] for d in state["bus"]["devices"] if d["kind"] == "xpp-lens-port"]
     log = receipt["stderr"]
-    if "XH1 feedback tick=" in log:
+    if "XH1 feedback tick=" in log or "XH1 target tick=" in log:
         raise ValueError("feedback variant supplied as baseline")
     scanner = re.findall(r"XH1 S1 tick=(\d+) level=\S+ stable=(\d+) raw=(\d+)", log)
     drives = re.findall(r"XH1 lens tick=(\d+) id=0x56 data=\S+ released=true", log)

@@ -22,15 +22,15 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] Preserve the [replay](docs/xh1-startup-analysis.md#autofocus-replay)
   as a regression test. Verify fixture and update hashes, S1 timing, drive
   counts, pending state and the guest result in paired runs.
-- [ ] Trace where the guest reads lens replies and image statistics. In
-  the saved runs after tick 2970000000, the control sent only 0x20 and
-  0x26. The fixture answers them with constants. The S1 run also sent
-  five 0x54/0x55/0x56 groups. Vary one simulated input at a time to
-  identify which feedback affects the next drive. Position semantics
-  are still unknown.
-- [ ] Model bounded virtual lens travel, response delay, settling and
-  position feedback. Couple defocus to a textured scene and the statistics
-  the firmware consumes. Keep startup calibration separate from S1.
+- [x] Isolate [lens feedback](evidence/xh1-lens-feedback.json) that
+  changes the next drive. The guest echoes the reply to 0x21 request 1
+  in the next 0x56. Physical meaning remains unverified.
+- [x] Exercise [bounded synthetic travel](docs/xh1-startup-analysis.md#virtual-lens-travel)
+  with timed settling, position replies and a rendered contrast target.
+  Near, far and frozen all produced `!AF`. Keep the idle control.
+- [ ] Trace which image statistics the guest reads during S1. Couple
+  the relevant statistics to the same blurred target and test whether
+  the next drive changes when contrast alone varies.
 - [ ] Demonstrate stock AF-S lock from near and far starting positions.
   Require the guest's own lock indication and an independent sharpness
   peak at the known target. Retain no-press, flat-scene, frozen-lens and

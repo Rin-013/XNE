@@ -1,6 +1,7 @@
 """Replay English X-H1 setup and a virtual half-press using the local FujiMod fixture."""
 import argparse
 import json
+import math
 import os
 import re
 from pathlib import Path
@@ -35,6 +36,58 @@ def check_feedback(log, variant):
     return len(actual)
 
 
+def check_travel(log, mode, no_press=False):
+    """Check virtual motion and both consumers against the guest command trace."""
+    start = end = 0
+    origin = goal = 1792 if mode == "far" else 256
+    direction = extent = 0
+    expected = []
+    pressed = False
+    targets = replies = drives = 0
+    rendered_after_drive = False
+    for line in log.splitlines():
+        match = re.match(r"XH1 (lens|S1|target|position|travel) tick=(\d+) (.*)", line)
+        if not match:
+            continue
+        kind, tick, data = match.groups()
+        tick = int(tick)
+        value = goal
+        if tick < end:
+            t = (tick - start) / (end - start)
+            delta = (goal - origin) * t * t * (3 - 2*t)
+            # Match Rust f64::round at half units.
+            value = origin + int(math.copysign(math.floor(abs(delta) + 0.5), delta))
+        if kind == "S1":
+            pressed |= "level=Some(false)" in data
+        elif kind == "lens" and pressed:
+            cmd, arg = (int(field.split("=")[1], 16) for field in data.split()[:2])
+            if cmd == 0x54:
+                extent = min(arg, 768)
+            elif cmd == 0x55:
+                direction = {0x12: 1, 0x11: -1}.get(arg >> 8, 0)
+            elif cmd == 0x56:
+                drives += 1
+                start, end = tick, tick + 2880000
+                origin = value
+                step = 0 if mode == "frozen" else direction * extent
+                goal = min(2048, max(0, origin + step))
+                direction = extent = 0
+                expected.append(f"XH1 travel tick={tick} from={origin} to={goal} end={end}")
+            elif cmd == 0x21 and arg == 1 and drives:
+                replies += 1
+                expected.append(f"XH1 position tick={tick} value={value}")
+        elif kind == "target":
+            targets += 1
+            rendered_after_drive |= drives > 0
+            expected.append(f"XH1 target tick={tick} position={value}")
+    actual = [line for line in log.splitlines() if line.startswith(
+        ("XH1 travel ", "XH1 position ", "XH1 target "))]
+    if (actual != expected or not targets or pressed == no_press
+            or (pressed and (not replies or not rendered_after_drive))):
+        raise ValueError("Virtual travel, feedback or target mismatch")
+    return drives, replies, targets
+
+
 def focus_summary(log):
     """Separate lens initialization from requests after the scheduled input."""
     commands = re.findall(r"XH1 lens tick=(\d+) id=(0x[0-9a-f]+) data=(0x[0-9a-f]+)", log)
@@ -57,7 +110,11 @@ def main():
     parser.add_argument("--late", action="store_true", help="run 950M instructions with S1 scheduled at 55s")
     parser.add_argument("--feedback", choices=FEEDBACK,
                         help="change one synthetic lens reply after the second drive")
+    parser.add_argument("--travel", choices=("near", "far", "frozen"),
+                        help="model bounded synthetic travel and render a contrast target")
     args = parser.parse_args()
+    if args.travel and (args.feedback or not (args.late and args.bis and args.registered_lens)):
+        parser.error("--travel requires --registered-lens --bis --late without --feedback")
     if args.feedback and (args.no_press or not (args.late and args.bis and args.registered_lens)):
         parser.error("--feedback requires --registered-lens --bis --late and a half-press")
     root = Path(__file__).resolve().parents[1]
@@ -66,6 +123,8 @@ def main():
     for switch in ("IDLE_PROBE", "DMA_WORD_PROBE", "DMA_COMPLETION_PROBE", "FLASH_TRACE",
                    "DISPLAY_LANDMARKS", "LANGUAGE_PROBE", "KEY_CALIBRATION_PROBE"):
         env["XNE_XH1_" + switch] = "1"
+    if args.travel:
+        env["XNE_XH1_TRAVEL"] = args.travel
     if args.feedback:
         env["XNE_XH1_FEEDBACK"] = args.feedback
     if args.late:
@@ -95,6 +154,12 @@ def main():
     if args.feedback:
         try:
             print("Verified synthetic replies:", check_feedback(receipt["stderr"], args.feedback))
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
+    if args.travel:
+        try:
+            counts = check_travel(receipt["stderr"], args.travel, args.no_press)
+            print("Verified drives, replies and targets:", counts)
         except ValueError as error:
             raise SystemExit(str(error)) from error
     devices = state["bus"]["devices"]

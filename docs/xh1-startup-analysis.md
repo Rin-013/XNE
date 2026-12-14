@@ -1664,3 +1664,50 @@ B > G + 50) in the rectangle [480,520) × [204,240) with the same mask
 on the reference half-press final frame. A match identifies the same
 392-pixel pattern. A mismatch cannot establish lock. Fewer drives did
 not establish faster focusing. No physical lens positions were measured.
+
+### Virtual lens travel
+
+Use the separate local FujiMod build with the travel fixture. Run
+`.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late --travel near`.
+Repeat with `far`, `frozen` and `near --no-press`. Keep the original
+regression pair separate. No camera connection is involved.
+
+The following choices are **emulator assumptions**. The initial position
+is 256 for near and frozen, 1792 for far. Startup leaves it unchanged.
+After startup, treat 0x54 as a span capped at 768 and the high byte of
+0x55 as direction (0x12 increases, 0x11 decreases, otherwise hold).
+On 0x56 interpolate with cubic smoothstep over the fixture's 2,880,000
+ticks, bounded to [0, 2048]. Frozen holds position. Return the current
+position for 0x21 request 1 only after the second drive. The checker
+replays those commands and compares the logged responses and render
+positions. These units and timings have no physical calibration.
+
+A synthetic eight-pixel-period grating in live view has maximum contrast
+at position 1024. Gaussian blur sigma is the absolute position error
+divided by 256 in pixels. The first positive full step from near lands
+on the target by construction. Measure the population standard deviation
+of Pillow L values in the crop (216, 164, 296, 196) of numbered bank 0
+PNGs after setup. This checks the rendered signal independently of the
+position log. The statistics model still uses its separate scene input.
+
+All four [strict replays](../evidence/xh1-lens-travel.json) used the
+same firmware, base command, host and backend as the drive reference,
+with the indicated extra flags and travel patch. Each completed 950M
+instructions. No random seed was used.
+
+| Start | Position replies | Peak crop standard deviation | Guest warning |
+| --- | --- | ---: | --- |
+| Near | 1024, 1024, 256 | 79.10 | !AF |
+| Far | 2048, 2048, 1280 | 58.35 | !AF |
+| Frozen | 256, 256, 256 | 4.97 | !AF |
+| Near without S1 | none | 4.97 | none |
+
+Each S1 run echoed the first position in the second 0x56. Near peaked
+in frames 122–125 then returned to 4.97. The same warning appeared in
+frames 143–154 in all three press runs. The grating changes the blue
+mask to 487 pixels. Use visually verified near frame 145 as the reference
+for this fixture, hashing one byte per mask pixel in row-major order.
+The idle control had no matching mask. There is no verified AF lock.
+Trace which statistics the guest reads during the sweep before changing
+the simulated statistics. A constant-mean grating can change contrast
+while leaving the average brightness unchanged.
