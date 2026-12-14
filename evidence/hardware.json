@@ -29,7 +29,7 @@
   "firmware": {
     "installed_version": null,
     "hash": null,
-    "exact_model_emulator_support": "FujiMod status lists X-H1 as not started (2026-12-02); no verified X-H1 boot",
+    "exact_model_emulator_support": "Local FujiMod fixture runs X-H1 2.15 application entry through live view and an AF-S attempt. See xh1-lens-drives.json. Full ROM boot and physical performance unverified.",
     "latest_official": {
       "version": "2.15",
       "released": "2026-06-23",

@@ -145,5 +145,5 @@
     },
     "scoped_board_instruction_limit_verified": 10000000
   },
-  "note": "The original pinned catalog refused X-H1 before execution. A separate strict, exact FujiMod XPP fixture executed the image-declared entry twice and reached a ten-million-instruction ceiling with synthetic reset state and partial mappings. Display and REC remain unverified. No proprietary bytes are tracked."
+  "note": "The original pinned catalog refused X-H1 before execution. A separate strict, exact FujiMod XPP fixture executed the image-declared entry twice and reached a ten-million-instruction ceiling with synthetic reset state and partial mappings. Later local fixture runs reached live view and an AF-S attempt. See xh1-lens-drives.json for the paired 950M runs. No proprietary bytes are tracked."
 }

@@ -1,16 +1,111 @@
-# Research roadmap
+# XNE roadmap for the Fujifilm X-H1
 
-| Gate | Evidence required |
-|---|---|
-| M0 | Reproducible host simulation and unit tests |
-| M1 | USB capability inventory and hardware evidence, with unknowns explicit |
-| M2 | Offline firmware characterization and exact-model emulator port |
-| M3 | Real trace replay and classical vs neural evaluation |
-| M4 | Documented tethered overlay, measured latency |
-| M5 | Target inference benchmark: worst-case latency, peak RAM, power, deadline impact |
-| M6 | Approved reversible integration and demonstrated fallback |
-| M7 | Independently benchmarked photography modules |
+The first release should help the X-H1 acquire focus faster and keep a
+moving subject sharp. Start with one body, firmware version and lens.
+Expand only after measuring a repeatable improvement. On-camera execution
+and recovery are open feasibility questions. There is no installable build.
 
-Proposed targets, not promises: >=15% relative reduction in median acquisition latency and >=10% reduction in tracking error vs strongest applicable baseline; no increase in failed acquisitions, hunting or p95 latency. Evaluate per lens, light, motion and subject type. Pre-register thresholds and held-out sets.
+## Starting point
 
-Future modules: MotionNet, EyeNet, BirdNet, ExposureNet, SceneNet, StabilizationNet, NoiseNet, RAW stacking and focus bracketing. Pixel shift is speculative. Do not implement physical stabilization control before safety and calibration gates.
+- [x] M0 — Run host simulations, train FocusNet and compare classical
+  predictors. Keep the [five-sample fit](docs/focus-comparison.md) as a
+  baseline. It led on time in focus across seven synthetic scenarios.
+- [x] M2 — Run real X-H1 2.15 application code in a separate, locally
+  modified FujiMod checkout. The [paired runs](evidence/xh1-lens-drives.json)
+  each reached 950 million instructions. S1 triggered five additional
+  simulated focus drives. The guest displayed `!AF`. This verifies an
+  attempt and a failure. Optical focus and full ROM boot remain unverified.
+- [x] Provide local [burst ranking and edge previews](README.md#offline-focus-tools).
+
+## 1. Make autofocus testable end to end (M2)
+
+- [ ] Preserve the [replay](docs/xh1-startup-analysis.md#autofocus-replay)
+  as a regression test. Verify fixture and update hashes, S1 timing, drive
+  counts, pending state and the guest result in paired runs.
+- [ ] Trace where the guest reads lens replies and image statistics. In
+  the saved runs after tick 2970000000, the control sent only 0x20 and
+  0x26. The fixture answers them with constants. The S1 run also sent
+  five 0x54/0x55/0x56 groups. Vary one simulated input at a time to
+  identify which feedback affects the next drive. Position semantics
+  are still unknown.
+- [ ] Model bounded virtual lens travel, response delay, settling and
+  position feedback. Couple defocus to a textured scene and the statistics
+  the firmware consumes. Keep startup calibration separate from S1.
+- [ ] Demonstrate stock AF-S lock from near and far starting positions.
+  Require the guest's own lock indication and an independent sharpness
+  peak at the known target. Retain no-press, flat-scene, frozen-lens and
+  unreachable-target controls to catch false locks.
+- [ ] Exercise AF-C with motion, reversals, occlusion and low light.
+  Record reacquisition time, tracking error, misses and lens reversals.
+
+## 2. Check deployment feasibility early (M1, M4, M6)
+
+Run this investigation alongside the emulator work. Follow [SAFETY.md](SAFETY.md).
+Only offline work is currently authorized.
+
+- [ ] Review documented interfaces, allowed uses and available recovery
+  evidence for the exact body and firmware. Record what a tethered app
+  can observe, what needs on-body execution and what remains unknown.
+- [ ] After separate approval, have one owner-operated session confirm
+  the installed firmware, lens and lens version. Start with passive
+  inventory and documented read-only discovery. Record sanitized sources,
+  versions, measurements and confidence in [hardware evidence](evidence/hardware.json).
+- [ ] Establish whether there is a supported, reversible way to run
+  custom code. Require independently demonstrated recovery for the exact
+  model and version before any execution trial. A backup alone is insufficient.
+- [ ] If that route cannot be verified, keep on-camera deployment closed.
+  Deliver supported features via a Mac companion where feasible. Measure
+  preview latency and confirm supported capabilities before promising them.
+
+## 3. Beat stock autofocus (M3)
+
+- [ ] Define sustained focus and preregister the [evaluation](docs/evaluation.md)
+  before tuning. Obtain independent, owner-approved stock traces with
+  ground truth. Separate training, tuning and final tests by session.
+- [ ] Compare stock, velocity, alpha-beta, five-sample and neural predictors
+  on matched trials by lens, light, subject and motion. Retain the best
+  classical method if neural performance falls short.
+- [ ] Target at least 15% lower median acquisition time and 10% lower
+  tracking error against the strongest applicable baseline. Report p95,
+  confidence intervals, failure rate, hunting and time in focus. Require
+  no regression in p95 acquisition time, failures or hunting.
+- [ ] Run the chosen predictor in observation-only mode first. Compare its
+  decisions with stock before allowing it to affect the virtual lens.
+  Repeat the held-out trials with the integrated emulator build.
+
+## 4. Fit the camera and protect normal shooting (M5, M6)
+
+- [ ] Verify available compute, memory, image inputs and deadlines.
+  Measure worst-case runtime, stack, RAM, power and heat on the intended
+  target under separate authorization. Mac and emulator timings cannot
+  establish these budgets.
+- [ ] Optimize only measured bottlenecks. Check fixed-point accuracy,
+  memory bounds and missed deadlines. Preserve shutter responsiveness,
+  burst rate, video, stabilization, file integrity and battery behavior.
+- [ ] Test automatic return to stock on low confidence, lost input,
+  overload, timeout and failure. Exercise watchdog, manual abort, lens
+  limits, rate limits and recovery in the emulator.
+- [ ] After recovery proof and explicit approval, test temporary,
+  observation-only execution first. Verify removal and return to stock.
+  Physical lens control requires separate approval and calibrated bounds.
+  Stop on unexpected behavior. No flashing or persistent changes.
+- [ ] Independently reproduce the gain on hardware. Ship only if the
+  deployment route is verified, with compatibility checks, a repeatable
+  build, opt-in controls, known limitations, rollback instructions and
+  a tested stock fallback. Keep firmware, dumps and private captures local.
+
+## 5. Give the X-H1 new capabilities (M7)
+
+- [ ] Improve subject selection and reacquisition for people, eyes,
+  animals and birds. Measure missed subjects and unwanted switches.
+- [ ] Test low-light tracking, focus peaking and best-frame selection.
+  Compare keeper rate and processing delay on held-out bursts.
+- [ ] Test exposure assistance, denoising, HDR and focus stacking on
+  existing captures. Check fine detail, motion artifacts and processing cost.
+- [ ] Evaluate automated bracketing and stabilization only if the required
+  interfaces and safety limits are verified. Pixel shift remains speculative.
+
+Release features individually. For each one state where it runs, which
+body and lens combinations were tested, the measured benefit, failure
+cases and how to revert. Keep a feature on the Mac if it exceeds the
+camera's budget.
