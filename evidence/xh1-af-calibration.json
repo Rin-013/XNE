@@ -1,0 +1,201 @@
+{
+  "reference": "xh1-af-selection.json",
+  "instructions_per_run": 950000000,
+  "seed": null,
+  "fixtures": {
+    "xh1-lens-lookup-fixture.patch": "473b95dc37d9d547941b0bf433c575127e5fc7017b8cf5943dc18fb35db8f9e1",
+    "xh1-lens-profile-fixture.patch": "c116855dd405a0f26495c9ad0eab6996c947f7af3baf5a77db85ac5eacb1e386",
+    "xh1-lens-virtual-limit-fixture.patch": "6df50e96d77a25fe0eafbd45c51d39afe5a90573e4c8cf712182ea3c6129d9b7",
+    "xh1-lens-calibrated-fixture.patch": "dd74aa99109e19e66a32b7d5cd0ffe3b7bb5db8233fd2cd70e1df1a18d962028"
+  },
+  "runs": {
+    "near": {
+      "fixture": "calibrated",
+      "travel": "near",
+      "scene": "default",
+      "statistics": [
+        707,
+        5329,
+        97831,
+        7316,
+        707,
+        707,
+        707
+      ],
+      "green_frames": 12,
+      "warning_frames": 0,
+      "central_peak": 79.1,
+      "central_green": [
+        0.5
+      ],
+      "drive_data": [
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "transfer_delays": [
+        52301,
+        52315,
+        52301,
+        55366,
+        52277,
+        56133,
+        54118
+      ],
+      "virtual_travel": [
+        [
+          256,
+          0
+        ],
+        [
+          0,
+          2048
+        ],
+        [
+          2048,
+          0
+        ]
+      ],
+      "requested_current": [
+        0,
+        2048
+      ],
+      "status": 0,
+      "candidate": -1,
+      "upper_compared": 2048,
+      "lower_compared": 0,
+      "selected": 0,
+      "readbacks": 184,
+      "raw_bounds": [
+        0,
+        2048
+      ]
+    },
+    "far": {
+      "fixture": "calibrated",
+      "travel": "far",
+      "scene": "default",
+      "statistics": [
+        707,
+        5329,
+        97831,
+        7316,
+        707,
+        707,
+        707
+      ],
+      "green_frames": 12,
+      "warning_frames": 0,
+      "central_peak": 79.1,
+      "central_green": [
+        0.5
+      ],
+      "drive_data": [
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "transfer_delays": [
+        52301,
+        52315,
+        52301,
+        55366,
+        52277,
+        56133,
+        54118
+      ],
+      "virtual_travel": [
+        [
+          1792,
+          0
+        ],
+        [
+          0,
+          2048
+        ],
+        [
+          2048,
+          0
+        ]
+      ],
+      "requested_current": [
+        0,
+        2048
+      ],
+      "status": 0,
+      "candidate": -1,
+      "upper_compared": 2048,
+      "lower_compared": 0,
+      "selected": 0,
+      "readbacks": 184,
+      "raw_bounds": [
+        0,
+        2048
+      ]
+    },
+    "flat": {
+      "fixture": "calibrated",
+      "travel": "near",
+      "scene": "flat",
+      "statistics": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "green_frames": 0,
+      "warning_frames": 12,
+      "central_peak": 0.0,
+      "central_green": [],
+      "drive_data": [
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "transfer_delays": [
+        52301,
+        52315,
+        52301,
+        54855,
+        52277,
+        56133,
+        52277
+      ],
+      "virtual_travel": [
+        [
+          256,
+          0
+        ],
+        [
+          0,
+          2048
+        ],
+        [
+          2048,
+          0
+        ]
+      ],
+      "requested_current": [
+        0,
+        2048
+      ],
+      "status": 2,
+      "candidate": 0,
+      "upper_compared": null,
+      "lower_compared": null,
+      "selected": 0,
+      "readbacks": 184,
+      "raw_bounds": [
+        0,
+        2048
+      ]
+    }
+  },
+  "host": "Darwin 27.2.0 arm64, Python 3.13.7",
+  "base_commit": "f5d66383db9041b109f9e6407e7e4dcda88dc7a6",
+  "firmware": "X-H1 2.15",
+  "synthetic_limit": 2048
+}

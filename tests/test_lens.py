@@ -201,6 +201,23 @@ XH1 target tick=9500000 position=837"""
         self.assertEqual(check_selection(lower + event(0x19fb82c, a=-10, c=-5)
                                          + event(0x19fb848, c=-5)), (0, -10, 20, -5, -5))
         self.assertEqual(check_selection(event(0x19fb7d8, c=2) + end), (2, 0, None, None, 0))
+        calibrated = (event(0x19fb7d8, d=-1) + event(0x19fb814, a=-1, b=2048)
+                      + event(0x19fb82c, a=-1) + end)
+        self.assertEqual(check_selection(calibrated, virtual_limit=True), (0, -1, 2048, 0, 0))
+        for bad in (event(0x19fb7d8) + end, upper + end, calibrated.replace("2048", "1000")):
+            with self.assertRaises(ValueError):
+                check_selection(bad, virtual_limit=True)
         for bad in (upper, lower + end, upper + event(0x19fb848, c=129), upper + end + end):
             with self.assertRaises(ValueError):
                 check_selection(bad)
+
+    def test_virtual_limit_requires_guest_readback(self):
+        from tools.xh1_live_view import check_virtual_limit
+        setup = "XH1 virtual limit tick=42 key=0x1a0572 value=2048\n"
+        read = "XH1 lookup tick=50 pc=0xd9d918 a=0x800 base=0x1a0572 extra=0 index=0\n"
+        self.assertEqual(check_virtual_limit(setup + read * 2), 2)
+        self.assertEqual(check_virtual_limit(setup + read.replace("50", "42")), 1)
+        for bad in (setup, read, read + setup, setup * 2 + read, setup + read.replace("50", "41"),
+                    setup + read + read.replace("0x800", "0x0"), setup + read.replace("index=0", "index=1")):
+            with self.assertRaises(ValueError):
+                check_virtual_limit(bad)

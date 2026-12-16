@@ -1933,3 +1933,42 @@ compared it to zero and returned zero. Use the bounds fixture to
 check the candidate and executed comparisons with `check_selection`.
 The next question is which virtual lens profile values supply those
 endpoints. No range enforcement or guest code was modified.
+
+### Virtual lens range calibration
+
+The 2.15 guest looked up key `0x1a0572` at index zero during AF setup.
+The lookup fixture recorded 152 zero returns at PC `0xd9d918` during
+the first three million ticks after S1. The profile fixture traced the
+configuration base to `0x3268000` in emulated RAM. The word containing
+the field at `0x3408572` had been cleared during startup. This explains
+the zero readback in this fixture. It does not establish where a real
+body gets its calibration or what units a real lens uses.
+
+The first attempt to supply a synthetic value during initialization
+never reached its setup hook. Discard those trials as calibration tests.
+The local calibrated fixture instead checks the configuration pointer
+and zero field on lookup before supplying 2048 in volatile emulator RAM.
+This is the existing virtual travel limit. Guest instructions, range
+checks and the private update file remain unchanged. The launcher
+requires one setup event and matching guest readback.
+
+```sh
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late \
+  --contrast 1c0 --scan --sample frame --virtual-limit --travel near
+```
+
+Repeat with `--travel far`, then with `--travel near --scene flat`.
+Omit `--virtual-limit` to leave the original profile in place.
+
+All [three trials](../evidence/xh1-af-calibration.json) completed 950
+million instructions each in strict mode with 184 matching readbacks
+per trial. Near (256) and far (1792) both moved to zero before scanning
+to 2048. They therefore exercised the same scan direction. The guest
+proposed −1, compared it against 2048 and zero, and selected zero.
+The flat scene skipped both comparisons and showed 12 warning frames.
+
+Both textured runs produced 12 green frames. The central grating's
+luminance standard deviation peaked at 79.10 during travel and fell to
+0.50 in every green frame. These are false locks. The next trace should
+pair positions and contrast inside the guest's candidate calculation.
+Delivery of position replies alone does not establish their use there.

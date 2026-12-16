@@ -132,7 +132,29 @@ def check_transfers(log):
     return delays
 
 
-def check_selection(log):
+def check_virtual_limit(log):
+    """Require the guest to read the same synthetic calibration that was supplied."""
+    setup = None
+    reads = 0
+    for line in log.splitlines():
+        if line.startswith("XH1 virtual limit "):
+            supplied = re.fullmatch(r"XH1 virtual limit tick=(\d+) key=0x1a0572 value=2048", line)
+            if setup is not None or not supplied:
+                raise ValueError("Expected one virtual lens calibration")
+            setup = int(supplied[1])
+        elif line.startswith("XH1 lookup "):
+            read = re.fullmatch(r"XH1 lookup tick=(\d+) pc=0xd9d918 a=(0x[0-9a-f]+) "
+                                r"base=0x1a0572 extra=-?\d+ index=0", line)
+            if read:
+                if setup is None or int(read[1]) < setup or int(read[2], 16) != 2048:
+                    raise ValueError("Virtual lens calibration readback failed")
+                reads += 1
+    if not reads:
+        raise ValueError("No guest readback of virtual lens calibration")
+    return reads
+
+
+def check_selection(log, virtual_limit=False):
     """Verify the signed upper/lower comparisons taken by the 2.15 guest."""
     pattern = (r"XH1 range tick=\d+ pc=(0x[0-9a-f]+) "
                r"a=(-?\d+) b=(-?\d+) c=(-?\d+) d=(-?\d+)")
@@ -156,6 +178,9 @@ def check_selection(log):
             expected = max(candidate, lower)
         elif len(events) != 3:
             raise ValueError("Unexpected lower comparison")
+    if virtual_limit and status in (0, 1):
+        if upper != 2048 or (candidate <= upper and lower != 0):
+            raise ValueError("Guest did not apply the virtual lens range")
     if selected != expected:
         raise ValueError("Guest selection disagrees with traced comparisons")
     return status, candidate, upper, lower, selected
@@ -261,7 +286,11 @@ def main():
                         help="reply to 0x21 selector 0x10 with frame or instantaneous position")
     parser.add_argument("--scene", choices=("flat", "unreachable", "early", "late"),
                         help="choose a fixed grating distance or a flat scene with --scan")
+    parser.add_argument("--virtual-limit", action="store_true",
+                        help="test a 2048-unit calibration entry on the local scan fixture")
     args = parser.parse_args()
+    if args.virtual_limit and not args.scan:
+        parser.error("--virtual-limit requires --scan")
     if args.scene and (not args.scan or args.sweep):
         parser.error("--scene requires --scan without --sweep")
     if (args.scan or args.sample) and args.contrast != "1c0":
@@ -282,6 +311,8 @@ def main():
     for switch in ("IDLE_PROBE", "DMA_WORD_PROBE", "DMA_COMPLETION_PROBE", "FLASH_TRACE",
                    "DISPLAY_LANDMARKS", "LANGUAGE_PROBE", "KEY_CALIBRATION_PROBE"):
         env["XNE_XH1_" + switch] = "1"
+    if args.virtual_limit:
+        env["XNE_XH1_VIRTUAL_LIMIT"] = "1"
     if args.scene:
         env["XNE_XH1_SCENE"] = args.scene
     if args.scan:
@@ -333,8 +364,11 @@ def main():
             print("Verified drives, replies and targets:", counts)
             if args.sample and not args.no_press and "XH1 transfer " in receipt["stderr"]:
                 print("Position transfer delays in ticks:", check_transfers(receipt["stderr"]))
-            if args.scan and "XH1 range " in receipt["stderr"]:
-                print("Guest status, candidate, upper, lower, selected:", check_selection(receipt["stderr"]))
+            if args.virtual_limit:
+                print("Verified guest calibration reads:", check_virtual_limit(receipt["stderr"]))
+            if args.scan and ("XH1 range " in receipt["stderr"] or (args.virtual_limit and not args.no_press)):
+                print("Guest status, candidate, upper, lower, selected:",
+                      check_selection(receipt["stderr"], virtual_limit=args.virtual_limit))
         except ValueError as error:
             raise SystemExit(str(error)) from error
     if args.stats_reads:

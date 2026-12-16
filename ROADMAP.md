@@ -40,9 +40,11 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] Isolate the [guest range check](docs/xh1-startup-analysis.md#candidate-position-and-range-check).
   Near and far candidates of 129 and 897 both exceeded a zero upper
   bound. The flat control skipped this comparison.
-- [ ] Trace the raw lens profile inputs supplying both zero endpoints.
-  Test a bounded synthetic lens profile while retaining the firmware's
-  checks. Resolve the remaining candidate error against the known target.
+- [x] Test a [synthetic range](docs/xh1-startup-analysis.md#virtual-lens-range-calibration)
+  with guest checks intact. Both starts scanned 0 to 2048, proposed −1
+  and returned to zero. The flat control retained its warning.
+- [ ] Trace the position and contrast samples used to calculate the
+  candidate. Check why the peak near 1024 produced a negative result.
 - [ ] Demonstrate stock AF-S lock from near and far starting positions.
   Require the guest's own lock indication and an independent sharpness
   peak at the known target. Retain no-press, flat-scene, frozen-lens and
