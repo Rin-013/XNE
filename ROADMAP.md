@@ -43,8 +43,12 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] Test a [synthetic range](docs/xh1-startup-analysis.md#virtual-lens-range-calibration)
   with guest checks intact. Both starts scanned 0 to 2048, proposed −1
   and returned to zero. The flat control retained its warning.
-- [ ] Trace the position and contrast samples used to calculate the
-  candidate. Check why the peak near 1024 produced a negative result.
+- [x] Match [five guest samples](evidence/xh1-af-series.json) to the
+  rendered scan. Contrast peaked at 992 but all five guest coordinates
+  were −1 with the virtual range.
+- [ ] Trace the source of the constant per-frame coordinates at
+  `0x19f6c0c`. Verify that simulated motion reaches the calculation
+  before tuning scan timing or the focus predictor.
 - [ ] Demonstrate stock AF-S lock from near and far starting positions.
   Require the guest's own lock indication and an independent sharpness
   peak at the known target. Retain no-press, flat-scene, frozen-lens and

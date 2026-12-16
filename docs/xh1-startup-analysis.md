@@ -1972,3 +1972,47 @@ luminance standard deviation peaked at 79.10 during travel and fell to
 0.50 in every green frame. These are false locks. The next trace should
 pair positions and contrast inside the guest's candidate calculation.
 Delivery of position replies alone does not establish their use there.
+
+### Positions used in the five-sample calculation
+
+Run the near scan above with the private series fixture, then repeat
+without `--virtual-limit`. The [paired traces](../evidence/xh1-af-series.json)
+identify a mismatch inside the guest. The command prints both coordinate
+sequences. The comparison matches the five contrast values to a unique
+contiguous window of statistics reads and takes the virtual position
+from each matching output frame. It does not infer frame identity from
+when a lens reply arrived.
+
+| Near scan | Positions at the five frames | Guest inputs | Guest return |
+| --- | --- | --- | ---: |
+| Original range | 256, 433, 999, 1580, 1792 | 257, 129, 129, 129, 129 | 129 |
+| Virtual range | 0, 237, 992, 1767, 2048 | −1, −1, −1, −1, −1 | −1 |
+
+In each scan, all four calls to `0x19f56e0` from `0x19f58b4` had
+identical inputs. The first five contrast values matched exactly and
+peaked at the third sample. The signed return at `0x19f585c` equalled
+the central position field. The same candidate was present by
+`0x19fb450` and remained at `0x19fb5cc` before range enforcement.
+The flat control had status 2 and candidate zero at the latter point.
+The separate three-point routine at `0x19efb28` did not run during
+the traced textured AF window.
+
+The comparison assumes the position fields should track virtual lens
+travel. A real lens may require a different coordinate conversion.
+In both trials the three central position fields were identical despite
+motion, so a constant offset alone cannot explain the discrepancy.
+
+The coordinates fixture watched the seven words beginning at
+`0x3fd8f1ac` in this replay. In the original range trial the guest
+wrote 1 in every slot from PC `0x19f6c0c` during acquisition. It later
+rewrote them from `0x19f4600` to 257 followed by six 129s. With the
+virtual range both passes wrote seven −1s. For example the virtual
+lens transferred 992 at tick 2980084197, then the guest wrote −1 into
+slot three at tick 2980100697. This ordering does not prove a data
+dependency. Trace the producer of the local array at frame pointer
+minus 180 before the first store. Leave the guest table untouched.
+
+All seven replays matched their respective earlier controls in total
+instructions, stop tick, lens messages, position transfer delays, green
+frame measurements and final image hash. The three private fixtures
+only add observations to the existing calibration experiment.

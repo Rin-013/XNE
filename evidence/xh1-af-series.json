@@ -1,0 +1,357 @@
+{
+  "reference": "xh1-af-calibration.json",
+  "base_commit": "b818cfb",
+  "host": "Darwin 27.2.0 arm64, Python 3.13.7",
+  "instructions_per_run": 950000000,
+  "seed": null,
+  "fixture_sha256": {
+    "xh1-lens-region-fixture.patch": "14f9eed49cd31738523b80e1275b04d1a2db98f0f8c1fb18be0907e3e030a7a0",
+    "xh1-lens-curve-fixture.patch": "b80c711c346d79f07a6f8b5f99eadd5f295ac9a10b1ec4778bd666ce140a6860",
+    "xh1-lens-series-fixture.patch": "8a04964502fac434d2c9026088823f88319d783058061ad5f2c990ca4b60fc13",
+    "xh1-lens-coordinates-fixture.patch": "92ee44ab0b24bfb273536c6ea3025742ee3a51bf162b92350ba1849566af71bd"
+  },
+  "runs": {
+    "region_near": {
+      "virtual_limit": true,
+      "prior_status": 0,
+      "prior_candidate": -1,
+      "field_4": 49,
+      "selected": 0,
+      "green_frames": 12
+    },
+    "region_flat": {
+      "virtual_limit": true,
+      "prior_status": 2,
+      "prior_candidate": 0,
+      "field_4": 97,
+      "selected": 0,
+      "green_frames": 0
+    },
+    "curve_near": {
+      "virtual_limit": true,
+      "prior_status": 0,
+      "prior_candidate": -1,
+      "field_4": 49,
+      "selected": 0,
+      "green_frames": 12,
+      "initialization_stores": 98,
+      "three_point_calls": 0
+    },
+    "series_near": {
+      "virtual_limit": true,
+      "prior_status": 0,
+      "prior_candidate": -1,
+      "field_4": 49,
+      "selected": 0,
+      "green_frames": 12,
+      "initialization_stores": 98,
+      "three_point_calls": 0,
+      "samples": [
+        [
+          707,
+          0
+        ],
+        [
+          5329,
+          237
+        ],
+        [
+          97831,
+          992
+        ],
+        [
+          7316,
+          1767
+        ],
+        [
+          707,
+          2048
+        ],
+        [
+          707,
+          2048
+        ],
+        [
+          707,
+          2048
+        ]
+      ],
+      "windows": 4,
+      "guest_positions": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "virtual_positions": [
+        0,
+        237,
+        992,
+        1767,
+        2048
+      ],
+      "returns": [
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    "series_near_unmodified_range": {
+      "virtual_limit": false,
+      "prior_status": 0,
+      "prior_candidate": 129,
+      "field_4": 49,
+      "selected": 0,
+      "green_frames": 12,
+      "initialization_stores": 98,
+      "three_point_calls": 0,
+      "samples": [
+        [
+          6124,
+          256
+        ],
+        [
+          18997,
+          433
+        ],
+        [
+          98015,
+          999
+        ],
+        [
+          22948,
+          1580
+        ],
+        [
+          6124,
+          1792
+        ],
+        [
+          6124,
+          1792
+        ],
+        [
+          6124,
+          1792
+        ]
+      ],
+      "windows": 4,
+      "guest_positions": [
+        257,
+        129,
+        129,
+        129,
+        129
+      ],
+      "virtual_positions": [
+        256,
+        433,
+        999,
+        1580,
+        1792
+      ],
+      "returns": [
+        129,
+        129,
+        129,
+        129
+      ]
+    },
+    "coordinates_near": {
+      "virtual_limit": true,
+      "prior_status": 0,
+      "prior_candidate": -1,
+      "field_4": 49,
+      "selected": 0,
+      "green_frames": 12,
+      "initialization_stores": 98,
+      "three_point_calls": 0,
+      "samples": [
+        [
+          707,
+          0
+        ],
+        [
+          5329,
+          237
+        ],
+        [
+          97831,
+          992
+        ],
+        [
+          7316,
+          1767
+        ],
+        [
+          707,
+          2048
+        ],
+        [
+          707,
+          2048
+        ],
+        [
+          707,
+          2048
+        ]
+      ],
+      "windows": 4,
+      "guest_positions": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "virtual_positions": [
+        0,
+        237,
+        992,
+        1767,
+        2048
+      ],
+      "returns": [
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "per_frame": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "per_frame_ticks": [
+        2978471870,
+        2979297036,
+        2980100697,
+        2980901388,
+        2981715058,
+        2982467358,
+        2983275508
+      ],
+      "revised": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "revised_ticks": [
+        2983338796,
+        2983339948,
+        2983344000,
+        2983350942,
+        2983350942,
+        2983350942,
+        2983350942
+      ]
+    },
+    "coordinates_near_unmodified_range": {
+      "virtual_limit": false,
+      "prior_status": 0,
+      "prior_candidate": 129,
+      "field_4": 49,
+      "selected": 0,
+      "green_frames": 12,
+      "initialization_stores": 98,
+      "three_point_calls": 0,
+      "samples": [
+        [
+          6124,
+          256
+        ],
+        [
+          18997,
+          433
+        ],
+        [
+          98015,
+          999
+        ],
+        [
+          22948,
+          1580
+        ],
+        [
+          6124,
+          1792
+        ],
+        [
+          6124,
+          1792
+        ],
+        [
+          6124,
+          1792
+        ]
+      ],
+      "windows": 4,
+      "guest_positions": [
+        257,
+        129,
+        129,
+        129,
+        129
+      ],
+      "virtual_positions": [
+        256,
+        433,
+        999,
+        1580,
+        1792
+      ],
+      "returns": [
+        129,
+        129,
+        129,
+        129
+      ],
+      "per_frame": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "per_frame_ticks": [
+        2978471902,
+        2979294177,
+        2980101443,
+        2980896000,
+        2981715196,
+        2982467374,
+        2983275868
+      ],
+      "revised": [
+        257,
+        129,
+        129,
+        129,
+        129,
+        129,
+        129
+      ],
+      "revised_ticks": [
+        2983327975,
+        2983327975,
+        2983344000,
+        2983344000,
+        2983355907,
+        2983355907,
+        2983355907
+      ]
+    }
+  }
+}

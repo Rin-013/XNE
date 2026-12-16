@@ -217,7 +217,7 @@ def stats_reads(log, state):
         yield tick, core, pc, outputs[start], half, offset - start, size
 
 
-def check_contrast(log, state, output, sweep=False, scene=None):
+def check_contrast(log, state, output, sweep=False, scene=None, *, with_positions=False):
     """Match each candidate load to a preceding synthetic frame in the same half."""
     offset, length = {"1bc": (0x310, 80), "1c0": (0x2c70, 32), "1c8": (0x1568, 4)}[output]
     writes = {}
@@ -237,7 +237,7 @@ def check_contrast(log, state, output, sweep=False, scene=None):
                 or not 2970000000 <= tick <= 3020000000 or not 0 <= pos <= 2048
                 or value != expected):
             raise ValueError("Unexpected synthetic contrast output")
-        writes[tick] = (half, value)
+        writes[tick] = (half, (value, pos) if with_positions else value)
     if not writes:
         raise ValueError("No synthetic contrast frames")
     samples = {}
@@ -249,6 +249,29 @@ def check_contrast(log, state, output, sweep=False, scene=None):
             raise ValueError("Unmatched contrast read")
         samples[frame] = writes[frame][1]
     return list(samples.values())
+
+
+def focus_windows(log, samples):
+    """Match the guest's five contrast values to a unique run of sampled frames."""
+    series = "XH1 series "
+    field = r"(-?\d+(?:,-?\d+){4})"
+    pattern = rf"{series}tick=\d+ pc=0x19f56e0 caller=0x19f58b8 y={field} x={field}"
+    windows = []
+    for line in log.splitlines():
+        if not line.startswith(series) or " pc=0x19f56e0 " not in line:
+            continue
+        match = re.fullmatch(pattern, line)
+        if not match:
+            raise ValueError("Malformed guest focus series")
+        contrast, guest = (tuple(map(int, group.split(","))) for group in match.groups())
+        matches = [samples[i:i+5] for i in range(len(samples) - 4)
+                   if tuple(y for y, _ in samples[i:i+5]) == contrast]
+        if len(matches) != 1:
+            raise ValueError("Expected one matching contrast window")
+        windows.append((guest, tuple(x for _, x in matches[0])))
+    if not windows:
+        raise ValueError("Missing guest focus series")
+    return windows
 
 
 def focus_summary(log):
@@ -378,10 +401,16 @@ def main():
             raise SystemExit("No statistics reads captured during the S1 window")
         print("Statistics reads by output:", dict(sorted(counts.items())))
     if args.contrast:
-        samples = check_contrast(receipt["stderr"], state, args.contrast, args.sweep, args.scene)
+        samples = check_contrast(receipt["stderr"], state, args.contrast, args.sweep, args.scene,
+                                 with_positions=True)
         if not args.no_press and not samples:
             raise SystemExit("No reads of the contrast candidate")
-        print("Synthetic contrast at sampled frames:", samples)
+        print("Synthetic contrast at sampled frames:", [value for value, _ in samples])
+        if "XH1 series " in receipt["stderr"]:
+            for (guest, virtual), count in Counter(focus_windows(receipt["stderr"], samples)).items():
+                print(f"{count} focus windows, guest {guest}, virtual {virtual}")
+                if guest != virtual:
+                    print("Position mismatch at the focus calculation")
     devices = state["bus"]["devices"]
     if args.bis and not any(d["kind"] == "xh1-bis" for d in devices):
         raise SystemExit("This FujiMod build lacks the X-H1 stabilizer fixture.")

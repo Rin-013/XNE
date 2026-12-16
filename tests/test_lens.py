@@ -221,3 +221,18 @@ XH1 target tick=9500000 position=837"""
                     setup + read + read.replace("0x800", "0x0"), setup + read.replace("index=0", "index=1")):
             with self.assertRaises(ValueError):
                 check_virtual_limit(bad)
+
+    def test_focus_window_matches_contrast_before_comparing_positions(self):
+        from tools.xh1_live_view import focus_windows
+        series = ("XH1 series tick=10 pc=0x19f56e0 caller=0x19f58b8 "
+                  "y=707,5329,97831,7316,707 x=-1,-1,-1,-1,-1\n")
+        positions = (0, 237, 992, 1767, 2048)
+        samples = list(zip((707, 5329, 97831, 7316, 707), positions))
+        self.assertEqual(focus_windows(series * 4, samples + [(707, 2048)]),
+                         [((-1,) * 5, positions)] * 4)
+        aligned = series.replace("-1,-1,-1,-1,-1", "0,237,992,1767,2048")
+        self.assertEqual(focus_windows(aligned, samples), [(positions, positions)])
+        for log, frames in (("", samples), (series, samples * 2), (series, samples[1:]),
+                            (series.replace("97831", "1"), samples), (series.rstrip()[:-2], samples)):
+            with self.assertRaises(ValueError):
+                focus_windows(log, frames)
