@@ -2842,3 +2842,34 @@ calculation checked all 38,400 paths and 240 rows. Local trace SHA-256
 is `ca7cdc3cc1f22765a9e02dd4b42183a6a82247d6262e55fabd5fe29774878db5`.
 All 210 tests and both seed 42 benchmarks (40 episodes each) passed.
 These are synthetic host results. No new guest or real camera run was made.
+
+### Shorter probes near focus
+
+The previous departure study delayed the next search. Here the tracker
+starts on the same two warnings but can shorten the first move. Compare
+the existing local clipping and intermediate guard (`local_guard`) with
+three probe lengths on clipped, two-direction readings above 64 through
+112 units. Use 128 as a fixed control, the estimated defocus itself,
+and that estimate plus 32. Otherwise retain the 160-unit probe. Keep
+the existing direct correction threshold and probe return rule.
+
+A stationary sharp chart mistakenly read as 80 away can produce an
+ambiguous second estimate after moving 80. Moving 112 instead gives
+the correct branch a 64-unit advantage with perfect endpoint feedback.
+If the subject really was 80 away in the probe direction, 112 ends at
+the edge of the scoring tolerance. These are simulator assumptions.
+
+Exploratory dim trials on seeds 160000–160019 included shorter fixed
+moves and fractions of the estimate. Freeze the comparison above for
+seeds 161000–161099. Repeat the departure protocol including normal
+light and flat controls. Resample whole seeds 2,000 times using 162000.
+Report travel through frame 35, late reversals, probes within tolerance,
+and recovery and holds as above. Count first corrections from pending
+probes separately from the optional finishing step. Check direction
+against the target at command start. A probe without a correction by
+the end of the trial may be in focus, ambiguous or still moving.
+
+Prefer less travel and fewer reversals at rest without losing stationary
+holds, increasing failures after motion in any dim noise profile, or
+increasing wrong corrections. Check the window during motion separately.
+Do not change the default based on these synthetic trials.
