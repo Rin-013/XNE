@@ -3571,3 +3571,23 @@ checked 38,400 paths, local CSV SHA-256
 `48aebd927bb15163459ea745057dd2d0794ee2e0fe836acae414314440252b49`.
 All 274 tests passed. Both 40-episode seed 42 benchmarks and the prior
 braking and interruption reports matched.
+
+### Limiting the change in stopping position
+
+Keep the arrival forecast and its eligibility test. Compare hold,
+wait, immediate arrival braking and a cap of 32 virtual units (one
+focus tolerance) on the change from the original endpoint. For the
+cap only, let the existing approach continue until the first tick
+at which full braking would stop within the cap. Require that tick
+before the feedback expires, before nominal arrival and during the
+approach. Skip an infeasible correction. This applies to an optional
+chart decision only. Never defer a fault or manual abort.
+
+Use development seeds 210000–210009 and fresh seeds 211000–211099.
+Check identical brake decisions across motion types before the turn.
+Primary comparisons are changes in sustained reversal holds and in
+sharp last frames against immediate braking. Check continuing motion,
+stops, first frames, false motion at rest and on flat charts, guest
+handoff and late arrivals as before. Resample whole seeds 2,000 times
+with seed 212000. Check the first eligible tick and stopping position
+by independent integration. Preserve the default on a tradeoff.

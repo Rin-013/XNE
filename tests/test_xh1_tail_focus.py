@@ -6,10 +6,21 @@ import unittest
 from tools.check_xh1_tail_focus import (APPROACH, LATER, PROFILES, Preview, Reachable, brake_time,
                                         decision, deferred, drift_rate, launch, rate_for,
                                         schedules, target, trial)
-from tools.xh1_travel import FRAME, plan
+from tools.xh1_travel import FRAME, interrupt, plan
 
 
 class DecisionTests(unittest.TestCase):
+    def test_capped_stop_uses_first_feasible_tick_and_skips_expired_input(self):
+        high = Preview(2.61573, 2.71, 0, 0, 100, Reachable(2, {1540}, 32), None)
+        for p in PROFILES.values():
+            m = plan(1434, 1434, p, 0)
+            t = brake_time(m, p, None, high, capped=True)
+            self.assertTrue(high.arrival < t < 3.6)
+            self.assertLessEqual(interrupt(m, t, p).position, 1466)
+            self.assertGreater(interrupt(m, t-1/FRAME, p).position, 1466)
+            expired = high._replace(capture=1.75)
+            self.assertIsNone(brake_time(m, p, None, expired, capped=True))
+
     def test_brake_needs_clear_agreement_and_preserves_room_to_stop(self):
         p = PROFILES["ramp"]
         m = plan(1434, 1434, p, 0)

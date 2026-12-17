@@ -22,7 +22,9 @@ DEFERRED = ("delay", "growth", "fine")
 LATER = ("hold", "wait", "lead", *DEFERRED)
 APPROACH = ("hold", "wait", "brake", "project")
 MIDDLE = ("hold", "wait", "project", "middle")
-FORECAST_TIME = {"brake": None, "project": TRAVEL/FRAME, "middle": TRAVEL/FRAME+1}
+CAPPED = ("hold", "wait", "project", "cap")
+FORECAST_TIME = {"brake": None, "project": TRAVEL/FRAME, "middle": TRAVEL/FRAME+1,
+                 "cap": TRAVEL/FRAME}
 MODES = ("still", "moving", "stop", "reverse", "flat")
 
 
@@ -144,13 +146,28 @@ def deferred(motion, first, later, method):
     return later.capture, later.arrival, 2*first.drift, start
 
 
-def brake_time(motion, profile, previous, current, *, project_to=None):
+def capped_tick(motion, profile, earliest, deadline):
+    """First optional chart stop within 32 units. Never schedule a fault abort."""
+    # On this descending approach, the full-brake stop moves monotonically
+    # toward the endpoint because the approach respects the acceleration bound.
+    lo = ceil(earliest * FRAME)
+    hi = ceil(deadline * FRAME)
+    while lo < hi:
+        mid = (lo + hi)//2
+        if interrupt(motion, mid/FRAME, profile).position > motion.endpoint + 32:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo/FRAME if lo/FRAME < deadline else None
+
+
+def brake_time(motion, profile, previous, current, *, project_to=None, capped=False):
     """Cancel only if a bounded stop is closer to every estimated position."""
     if current is None or current.history.uncertainty != 32 or not current.history.choices:
         return None
     now = current.arrival + 1/FRAME
-    if not 0 <= current.capture <= current.arrival < now < min(current.capture+1, TRAVEL/FRAME,
-                                                               motion.duration):
+    deadline = min(current.capture+1, TRAVEL/FRAME, motion.duration)
+    if not 0 <= current.capture <= current.arrival < now < deadline:
         return None
     stop = interrupt(motion, now, profile)
     if stop.position <= motion.endpoint:
@@ -164,7 +181,7 @@ def brake_time(motion, profile, previous, current, *, project_to=None):
         if abs(change) > 12:
             lower += max(-64, min(64, change))*(project_to-current.capture)
     if lower > max(motion.endpoint+32, (motion.endpoint+stop.position)/2):
-        return now
+        return capped_tick(motion, profile, now, deadline) if capped else now
     return None
 
 
@@ -197,7 +214,7 @@ def trial(record, row, profile, model, light, mode, seed, sign, *, methods=METHO
                                         mode == "flat", later=later))
             if method in FORECAST_TIME:
                 now = brake_time(drive.motion, profile, readings[first-2], readings[first-1],
-                                 project_to=FORECAST_TIME[method])
+                                 project_to=FORECAST_TIME[method], capped=method == "cap")
                 if now is not None:
                     drive.owner.abort()
                     drive.poll(now)
@@ -226,7 +243,7 @@ def trial(record, row, profile, model, light, mode, seed, sign, *, methods=METHO
             late = not busy and drive.returned.duration*FRAME > TRAVEL
             results[method] = (held and not busy, held, errors[-1] <= 32, errors[-1],
                                bool(m.velocity), wrong, busy, moved, late)
-            if methods in (APPROACH, MIDDLE):
+            if methods in (APPROACH, MIDDLE, CAPPED):
                 results[method] += (errors[0] <= 32, braked)
     return results
 
@@ -236,7 +253,7 @@ def report(seeds, output, *, methods=METHODS):
     writer = csv.writer(output, lineterminator="\n")
     header = ["profile", "model", "light", "mode", "method", "n", "held_and_ready",
               "held", "last_sharp", "last_mae", "launched", "wrong", "busy", "travel", "late"]
-    if methods in (APPROACH, MIDDLE):
+    if methods in (APPROACH, MIDDLE, CAPPED):
         header[10:14] = ["tracking", "wrong_tracking", "busy", "endpoint_offset"]
         header.extend(["first_sharp", "braked"])
     writer.writerow(header)
@@ -262,8 +279,12 @@ if __name__ == "__main__":
     group.add_argument("--later", action="store_true", help="check drift with a later preview")
     group.add_argument("--approach", action="store_true", help="test braking before arrival")
     group.add_argument("--middle", action="store_true", help="compare braking forecast horizons")
+    group.add_argument("--cap", action="store_true", help="limit the braking position change")
     args = parser.parse_args()
-    if args.middle:
+    if args.cap:
+        report(range(211000, 211100) if args.validation else range(210000, 210010),
+               sys.stdout, methods=CAPPED)
+    elif args.middle:
         report(range(208000, 208100) if args.validation else range(207000, 207010),
                sys.stdout, methods=MIDDLE)
     elif args.approach:
