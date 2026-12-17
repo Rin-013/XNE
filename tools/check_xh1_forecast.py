@@ -84,14 +84,17 @@ def chart_scene(scan, model, light, direction, seed, mode):
     change = frame + change_frame*FRAME if early_change else math.inf
     if mode.startswith("late_"):
         change = decision
-    elif mode in ("blind_reverse", "turn_stop", "double_turn"):
+    surprises = ("turn_stop", "double_turn", "variable_stop", "variable_turn")
+    if mode == "blind_reverse" or mode in surprises:
         change = frame + 11*FRAME
+    when = (np.random.default_rng([seed, 6]).uniform(13, 17)
+            if mode in ("variable_stop", "variable_turn") else 14.25)
+    surprise = frame + when*FRAME
 
     def target(tick):
-        if mode in ("turn_stop", "double_turn"):
-            surprise = frame + 14.25*FRAME
+        if mode in surprises:
             y = target_at(min(tick, surprise), start, speed, direction, change, "blind_reverse")
-            if tick <= surprise or mode == "turn_stop":
+            if tick <= surprise or mode.endswith("_stop"):
                 return y
             return min(1792, max(1024, y + direction*speed*(tick-surprise)/FRAME))
         return target_at(tick, start, speed, direction, change, mode)

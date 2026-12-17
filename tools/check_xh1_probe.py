@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from math import sqrt
 from statistics import mean
 
+from .calibrate_xh1_restart import calibration
 from .check_xh1_loop import END, FIRST, FRAME, STOP, Trace, fixture, observations, scores
 from .xh1_chart import BAND_SIZE, defocus
 from .xh1_loop import LAG, MAX_STEP, PROBE, PROFILE, Step, Tracker, candidates, match
@@ -15,6 +16,7 @@ METHODS = ("settled", "deferred", "queued")
 PURSUIT = ("settled", "direct", "follow")
 HANDOFF = ("follow", "margin", "handoff")
 ARRIVAL = ("handoff", "lead", "refresh")
+CONFIRM = ("handoff", "two", "three")
 DURATIONS = (.125, .5)
 
 
@@ -125,11 +127,23 @@ def intercept(step, velocity, midpoint):
     return replace(step, delta=sign*limit) if limit > abs(step.delta) else step
 
 
-def refresh(step, target, frame, position, crop, width, model):
-    """Use one last in-flight reading two periods after the initial decision."""
+def confirmed(first, middle, last, delta):
+    """Reject a gap, an unresolved sign or a change in direction or speed."""
+    feasible = [y for y in middle if abs(y-first) <= 128]
+    if len(feasible) != 1:
+        return False
+    sign = 1 if delta > 0 else -1
+    v1 = sign*(feasible[0]-first)
+    v2 = sign*(last-feasible[0])
+    return 16 < v1 <= 96 and 16 < v2 <= 96 and abs(v2-v1) <= 32
+
+
+def refresh(step, target, frame, position, crop, width, model, *,
+            allow_settled=False, middle=None):
+    """Use one reading two periods after the initial decision."""
     start = max(step.ready, frame+LAG)
     if (frame != int(step.start)+2 or start >= END
-            or frame-width < step.start or frame-width >= step.ready):
+            or frame-width < step.start or (not allow_settled and frame-width >= step.ready)):
         return None
     feasible = [y for y in readings(position, crop, model) if abs(y-target) <= 192]
     if len(feasible) != 1:
@@ -137,8 +151,13 @@ def refresh(step, target, frame, position, crop, width, model):
     velocity = (feasible[0]-target)/2
     endpoint = step.origin + step.delta
     delta = feasible[0]-endpoint
+    margin = launch_margin(crop, start, frame, width)
+    if middle is not None:
+        if not confirmed(target, middle, feasible[0], step.delta):
+            return None
+        margin = calibration(model)[crop.count(0) >= 16][-1] + 64*(start-(frame-width))
     if (velocity*step.delta <= 0 or abs(velocity) <= 16 or delta*step.delta <= 0
-            or abs(delta) <= launch_margin(crop, start, frame, width)):
+            or abs(delta) <= margin):
         return None
     drive = Step(start, endpoint, max(-MAX_STEP, min(MAX_STEP, delta)))
     return intercept(drive, velocity, frame-width/2)
@@ -178,57 +197,68 @@ def early_move(approach, frame, position, crop, width, model, *, choices=None):
 
 def replay(initial, ready, sign, model, method, delays, image, duration, approach=None):
     predict = method in ("lead", "refresh")
-    direct = method in HANDOFF or predict
+    delayed = method in ("two", "three")
+    handoff = method == "handoff" or predict or delayed
+    direct = method in HANDOFF or handoff
     tracker = Tracker("direct" if method == "direct" or direct else "guarded", model)
-    trace_type = ArrivalTrace if method in ARRIVAL else HandoffTrace if direct else Trace
+    trace_type = ArrivalTrace if handoff else HandoffTrace if direct else Trace
     trace = trace_type([], [], sign, ready)
     previous = set()
+    middle = set() if method == "three" else None
     refresh_frame = target = None
     queued = []
     for i in range(FIRST, END+1):
         current = trace.steps[-1] if trace.steps else None
         position = current.sample(i)[0] if current else initial[i-FIRST]
         trace.positions.append(position)
-        early = method in ARRIVAL and not current and (i < FIRST+2 or i-duration < ready)
-        if (i < FIRST+2 and not early) or i == END:
+        early = handoff and not current and (i < FIRST+2 or i-duration < ready)
+        midway = method == "three" and refresh_frame == i+1
+        if (i < FIRST+2 and not early and not midway) or i == END:
             continue
         during_probe = method in ("queued", "deferred") and current and current.probe
         during_direct = (direct and tracker.direct_target is not None
                          and current and abs(current.delta) == MAX_STEP)
-        recheck = i == refresh_frame and len(trace.steps) == 1 and i-duration < ready
-        moving = recheck or ((during_probe or during_direct)
-                             and current.start < i-duration and i < current.ready)
+        recheck = i == refresh_frame and len(trace.steps) == 1 and (delayed or i-duration < ready)
+        moving = midway or recheck or ((during_probe or during_direct)
+                                       and current.start < i-duration and i < current.ready)
         if not early and not moving and i-duration < ready:
             continue
         delay = delays[i]
         crop = None
         if delay is not None and 0 <= delay < LAG*FRAME:
             path = approach if early else current if moving else None
+            if midway:
+                # A long exposure may begin while braking before the new drive.
+                path = trace.handoff
             samples = exposure(i, duration, position, path)
             position = mean(x for _, x in samples)
             crop = image(i, samples)
+        if midway:
+            middle = readings(position, crop, model)
+            continue
         if early:
             choices = readings(position, crop, model)
             change = early_move(approach, i, position, crop, duration, model, choices=choices)
             if not change:
                 previous = choices
                 continue
+            target, = choices
             if predict:
-                target, = choices
                 before = [y for y in previous if abs(y-target) <= 128]
                 if len(before) == 1:
                     step = intercept(change.step, target-before[0], i-duration/2)
                     trace.extended = step != change.step
                     change = replace(change, step=step)
-                if method == "refresh":
-                    refresh_frame = i+2
+            if method == "refresh" or delayed:
+                refresh_frame = i+2
             trace.handoff = change
             trace.previous_sign = change.previous_sign
             step = change.step
             queued.append(step)
         elif moving:
             if recheck:
-                step = refresh(current, target, i, position, crop, duration, model)
+                step = refresh(current, target, i, position, crop, duration, model,
+                               allow_settled=delayed, middle=middle)
                 trace.refreshed = step is not None
             elif during_direct:
                 width = None if method == "follow" else duration
@@ -239,6 +269,8 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
             if step:
                 tracker.pending = None
                 queued.append(step)
+            elif recheck and i-duration >= ready:
+                step = tracker.observe(i, position, crop)
         else:
             step = tracker.observe(i, position, crop)
         if step:
@@ -280,12 +312,16 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS):
     return result
 
 
-def report(seeds, output, *, pursuit=False, handoff=False, arrival=False):
-    methods = ARRIVAL if arrival else HANDOFF if handoff else PURSUIT if pursuit else METHODS
+def report(seeds, output, *, pursuit=False, handoff=False, arrival=False, confirm=False):
+    arrival = arrival or confirm
+    methods = HANDOFF if handoff else PURSUIT if pursuit else METHODS
     modes = ("moving", "blind_reverse", "slow", "still", "flat")
     columns = ["handoffs", "prefix_holds"] if handoff or arrival else []
     if arrival:
+        methods = CONFIRM if confirm else ARRIVAL
         modes += ("turn_stop", "double_turn")
+        if confirm:
+            modes += ("variable_stop", "variable_turn")
         columns += ["extended", "refreshed", "capped", "arrived", "arrival_mae"]
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["light", "motion", "model", "exposure", "method", "n", "moving_pct",
@@ -332,7 +368,11 @@ if __name__ == "__main__":
     studies.add_argument("--pursuit", action="store_true", help="test early direct drives")
     studies.add_argument("--handoff", action="store_true", help="test early tracking corrections")
     studies.add_argument("--arrival", action="store_true", help="predict position at arrival")
+    studies.add_argument("--confirm", action="store_true", help="confirm motion before leading")
     args = parser.parse_args()
-    start = 120000 if args.arrival else 117000 if args.handoff else 114000 if args.pursuit else 111000
+    start = 117000 if args.handoff else 114000 if args.pursuit else 111000
+    if args.arrival or args.confirm:
+        start = 123000 if args.confirm else 120000
     seeds = range(start, start+100) if args.validation else range(start-1000, start-980)
-    report(seeds, sys.stdout, pursuit=args.pursuit, handoff=args.handoff, arrival=args.arrival)
+    report(seeds, sys.stdout, pursuit=args.pursuit, handoff=args.handoff,
+           arrival=args.arrival, confirm=args.confirm)
