@@ -12,6 +12,7 @@ from .xh1_travel import UPPER
 
 METHODS = ("single", "range", "immediate", "guarded")
 RESTART = ("single", "guarded", "calibrated", "fast")
+PERSIST = ("guarded", "calibrated", "persist", "rapid")
 FIRST, STOP, END = 12, 20, 35
 
 
@@ -122,7 +123,8 @@ def scores(cases, method):
             steps, probes, round(mean(travel), 2), turns, after_stop, late, early, renewed]
 
 
-def report(seeds, output, *, restart=False):
+def report(seeds, output, *, restart=False, persist=False):
+    restart = restart or persist
     writer = csv.writer(output, lineterminator="\n")
     extra = ["model"] if restart else []
     metrics = ["early_success", "renewed"] if restart else []
@@ -134,7 +136,7 @@ def report(seeds, output, *, restart=False):
         _, scan = [s for s in observations() if s[0]["run"] == name]
         scans.append((scan, model))
     modes = ("moving", "blind_reverse", "slow", "still")
-    methods = RESTART if restart else METHODS
+    methods = PERSIST if persist else RESTART if restart else METHODS
     if restart:
         modes += ("mismatch",)
     for light in ("normal", "dim"):
@@ -157,8 +159,10 @@ def report(seeds, output, *, restart=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
-    parser.add_argument("--restart", action="store_true", help="compare calibrated restart thresholds")
+    studies = parser.add_mutually_exclusive_group()
+    studies.add_argument("--persist", action="store_true", help="require persistent blur near focus")
+    studies.add_argument("--restart", action="store_true", help="compare calibrated restart thresholds")
     args = parser.parse_args()
-    start = 106000 if args.restart else 103000
+    start = 108000 if args.persist else 106000 if args.restart else 103000
     seeds = range(start, start+100) if args.validation else range(102000, 102020)
-    report(seeds, sys.stdout, restart=args.restart)
+    report(seeds, sys.stdout, restart=args.restart, persist=args.persist)

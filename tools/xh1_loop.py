@@ -64,12 +64,28 @@ class Tracker:
     """Consume one settled crop per poll. The lens state is known in this fixture."""
 
     def __init__(self, method, model):
-        if method not in ("range", "immediate", "guarded", "calibrated", "fast"):
+        if method not in ("range", "immediate", "guarded", "calibrated", "fast", "persist", "rapid"):
             raise ValueError("Unknown chart controller")
         self.method = method
         self.model = model
         self.pending = None
         self.warning = None
+        self.count = 0
+        self.close = None
+
+    def trigger(self, frame, distance, clipped):
+        self.count = self.count+1 if self.warning == frame-1 else 1
+        self.warning = frame
+        if self.method == "immediate":
+            return True
+        if self.method in ("fast", "rapid", "persist"):
+            floor = calibration(self.model)[clipped][-1]
+            if self.method != "persist" and distance > 2*floor:
+                return True
+            if (self.method != "fast" and clipped and 64 < distance <= floor
+                    and self.close is not None and frame-self.close <= 4):
+                return self.count >= 3
+        return self.count >= 2
 
     def observe(self, frame, position, crop):
         if self.pending and frame-self.pending[0] > 3:
@@ -83,6 +99,8 @@ class Tracker:
         if not self.pending and self.method in ("calibrated", "fast"):
             floor = calibration(self.model)[clipped][-1]
         if distance is None or distance <= floor:
+            if clipped and distance is not None and distance <= 32:
+                self.close = frame
             self.warning = self.pending = None
             return None
         choices = candidates(position, distance)
@@ -96,11 +114,9 @@ class Tracker:
             if target is None:
                 return None
         else:
-            immediate = self.method == "immediate" or (self.method == "fast" and distance > 2*floor)
-            if not immediate and self.warning != frame-1:
-                self.warning = frame
+            if not self.trigger(frame, distance, clipped):
                 return None
-            self.warning = None
+            self.warning = self.close = None
             if len(choices) == 2:
                 if self.method == "range":
                     return None

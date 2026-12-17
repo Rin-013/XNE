@@ -86,6 +86,21 @@ class LoopTests(unittest.TestCase):
         for key in RESTART:
             self.assertEqual(steady[key].positions[:3], shifted[key].positions[:3])
 
+    @patch("tools.xh1_loop.calibration", return_value={True: (640, 639, 112, 112)})
+    def test_persistence_only_after_recent_near_reading(self, floors):
+        crop = bytes(3072)
+        def run(frames, values, method="persist"):
+            tracker = Tracker(method, "gaussian")
+            with patch("tools.xh1_loop.defocus", side_effect=values):
+                return [tracker.observe(i, 1408, crop) for i in frames]
+        self.assertEqual(run([14, 15, 16, 17], [32, 80, 96, 112]),
+                         [None, None, None, Step(17+LAG, 1408, -160, True)])
+        self.assertTrue(run([14, 15], [80, 96])[-1].probe)
+        self.assertTrue(run([14, 18, 19], [32, 80, 96])[-1].probe)
+        self.assertTrue(run([14, 15, 16], [32, 80, 128])[-1].probe)
+        self.assertTrue(run([14, 15], [32, 240], "rapid")[-1].probe)
+        self.assertEqual(run([14, 15, 17, 18], [32, 80, 96, 80]), [None]*4)
+
     def test_probe_return_counts_across_a_pause_and_partial_move(self):
         steps = [Step(15.2, 1408, -160, True), Step(20.2, 1248, 80),
                  Step(34.2, 1328, -256)]
