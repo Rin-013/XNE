@@ -333,8 +333,8 @@ def measure_tracking(log, profile):
                 release_position=held[-1][1], release_error=errors[-1][1])
 
 
-def disc_amplitude(error):
-    """Integrate the linearly interpolated 8-pixel grating over a uniform disc."""
+def disc_amplitude(error, period=8):
+    """Integrate a linearly interpolated sinusoid over a uniform disc."""
     radius = abs(error) * 720 * 0.06 / (2 * 2048)
     if not radius:
         return 96.0
@@ -348,8 +348,8 @@ def disc_amplitude(error):
     area, moment = integrals(0)
     for x in range(math.ceil(radius)):
         end_area, end_moment = integrals(min(1, (x + 1) / radius))
-        start = math.cos(x * math.pi / 4)
-        slope = math.cos((x + 1) * math.pi / 4) - start
+        start = math.cos(x * math.tau / period)
+        slope = math.cos((x + 1) * math.tau / period) - start
         result += (start - slope * x) * (end_area - area) + slope * radius * (end_moment - moment)
         area, moment = end_area, end_moment
     return 96 * 4 * result / math.pi

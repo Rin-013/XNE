@@ -1,0 +1,77 @@
+import math
+import unittest
+
+from tools.xh1_chart import BAND_SIZE, calibration, estimate, measure
+from tools.xh1_live_view import FRAME, disc_amplitude
+
+
+def grating(period, amplitude, shift=0):
+    y = [math.floor(110.5 + amplitude * math.cos((x + shift) * math.tau / period))
+         for x in range(period)]
+    return bytes((298 * level + 128) >> 8 for level in y) * (BAND_SIZE // period)
+
+
+class ChartTests(unittest.TestCase):
+    def test_native_scanout_matches_analytic_response(self):
+        for model in ("gaussian", "disc"):
+            for d, fine, coarse in calibration(model):
+                def amplitude(k):
+                    if model == "disc":
+                        return disc_amplitude(d, k)
+                    return 96 * math.exp(-.5 * (d * math.tau / (k * 256))**2)
+
+                crop = grating(8, amplitude(8)) + grating(32, amplitude(32))
+                a, b = measure(crop)
+                self.assertAlmostEqual(a, fine, places=7)
+                self.assertAlmostEqual(b, coarse, places=7)
+
+    def test_chart_requires_both_regions(self):
+        self.assertIsNone(measure(bytes(2 * BAND_SIZE)))
+        self.assertIsNone(measure(grating(8, 20) + bytes(BAND_SIZE)))
+        with self.assertRaises(ValueError):
+            measure(bytes(BAND_SIZE))
+        a = measure(grating(8, 20) + grating(32, 80))
+        b = measure(grating(8, 20, 2) + grating(32, 80, -5))
+        for x, y in zip(a, b):
+            self.assertAlmostEqual(x, y)
+
+    def test_sidelobes_and_missing_matches(self):
+        _, a, b = calibration("disc")[40]
+        self.assertIsNone(estimate("disc", (a, b), 2048, 0, 1, 2, bands="fine"))
+        self.assertEqual(estimate("disc", (a, b), 2048, 0, 1, 2), 1408)
+        for scores in (None, (.9, .01), (math.nan, b), (a, math.inf)):
+            self.assertIsNone(estimate("disc", scores, 2048, 0, 1, 2))
+
+    def test_sign_and_deadline_requirements(self):
+        scores = calibration("gaussian")[40][1:]
+        latest = 3 * FRAME // 2
+        self.assertEqual(estimate("gaussian", scores, 2048, 0, latest-1, latest), 1408)
+        for args in ((2047, 0, 1, 2), (2048, -1, 1, 2), (2048, 2, 1, 3),
+                     (2048, 0, 1, 1), (2048, 0, 2, 1), (2048, 0, latest, latest+1)):
+            self.assertIsNone(estimate("gaussian", scores, *args))
+
+    def test_trial_is_paired_and_causal(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("noise generation requires numpy")
+        from tools.check_xh1_chart import observations, trial
+        for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
+            _, scan = [s for s in observations() if s[0]["run"] == name]
+            here, predictions = trial(scan, model, "normal", 0, 65000)
+            self.assertEqual(here, 1408)
+            self.assertEqual(predictions[-1], here)
+            back, _ = trial(scan, model, "normal", -1, 65000)
+            ahead, _ = trial(scan, model, "normal", 1, 65000)
+            self.assertAlmostEqual(back + ahead, 2 * here)
+            read = scan[1] + (61992 if model == "gaussian" else 64150)
+            self.assertEqual(scan[0]["read"], read)
+            rng = numpy.random.default_rng(65000)
+            start = read + rng.uniform(0, 8) * FRAME
+            displacement = rng.uniform(16, 64) * (scan[0]["tick"] - start) / FRAME
+            self.assertAlmostEqual(back, here - displacement)
+            # Change only the scoring time. No decision may see the new target.
+            request = dict(scan[0], tick=scan[0]["tick"] + FRAME)
+            later, updated = trial((request, *scan[1:]), model, "normal", -1, 65000)
+            self.assertLess(later, back)
+            self.assertEqual(updated, trial(scan, model, "normal", -1, 65000)[1])

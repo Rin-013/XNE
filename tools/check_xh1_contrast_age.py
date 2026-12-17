@@ -24,7 +24,7 @@ def observations(folder=EVIDENCE):
                     and frame % FRAME == produced % FRAME == 0
                     and 0 <= position <= 2048 and 0 <= score <= 96 * 1024):
                 raise ValueError("Invalid observation or timing")
-            yield row, frame, decision, (produced, position, score)
+            yield dict(row, read=read), frame, decision, (produced, position, score)
 
 
 def compare(row, frame, decision, output, target):

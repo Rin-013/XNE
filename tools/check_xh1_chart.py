@@ -1,0 +1,108 @@
+"""Paired virtual chart trials. Requires NumPy only for generating synthetic noise."""
+import argparse
+import csv
+import math
+import sys
+from statistics import mean
+
+from .check_xh1_contrast_age import observations
+from .observe_xh1_focus import checked_peak, check_new_output
+from .xh1_chart import BAND_SIZE, PERIODS, estimate, measure
+from .xh1_live_view import FRAME, disc_amplitude, grating_score
+
+
+CONDITIONS = {"normal": (1, 4, 1), "dim": (.25, 12, 1), "mismatch": (1, 4, .8)}
+METHODS = ("guest", "fit", "veto", "fine", "coarse", "both")
+
+
+def chart(error, disc, phases, noise, condition):
+    """Independent pixel generation at arbitrary offsets and spatial phases."""
+    import numpy as np
+
+    light, sigma, contrast = CONDITIONS[condition]
+    rows = []
+    for period, phase in zip(PERIODS, phases, strict=True):
+        w = math.tau / period
+        amp = disc_amplitude(error, period) if disc else 96 * math.exp(-.5 * (error*w/256)**2)
+        row = 110 + contrast * amp * np.cos(w * np.arange(64) + phase)
+        y = np.floor(.5 + light * row).astype(int)
+        rows.append((298 * y + 128) >> 8)
+    image = np.repeat(rows, 24, axis=0) + sigma * noise
+    return np.clip(np.rint(image), 0, 255).astype(np.uint8).tobytes()
+
+
+def stripe_range(crop):
+    # Average over repeated pixels before taking the existing peak-to-peak measure.
+    band = crop[:BAND_SIZE]
+    bins = [sum(band[i::8]) for i in range(8)]
+    return max(bins) - min(bins)
+
+
+def trial(scan, model, condition, direction, seed):
+    import numpy as np
+
+    row, frame, decision, (produced, position, _) = scan
+    disc = model == "disc"
+    points, later = row["points"], row["later"]
+    original = checked_peak(points, later)
+    if (row["run"] != ("delayed-move" if disc else "move_1")
+            or position != 2048 or produced != frame + 6 * FRAME or original is None):
+        raise ValueError("Expected the verified stationary endpoint after the second scan")
+    rng = np.random.default_rng(seed)
+    onset, speed = rng.uniform(0, 8), rng.uniform(16, 64)
+    phases = rng.uniform(0, math.tau, size=2)
+
+    def target(tick):
+        elapsed = max(0, (tick - row["read"]) / FRAME - onset)
+        return 1408 + direction * min(384, elapsed * speed)
+
+    # The prior veto receives an idealized noiseless extra statistic.
+    score = grating_score(position - target(produced), disc=disc)
+    veto = check_new_output(points, later, frame, decision, (produced, position, score))
+    lag = 100000
+
+    def render(tick):
+        return chart(position - target(tick), disc, phases, rng.normal(size=(48, 64)), condition)
+
+    baseline = stripe_range(render(frame))
+    estimates = [None] * 3
+    samples = range(produced + FRAME, decision - lag, FRAME)
+    for tick in samples:
+        crop = render(tick)
+        span = stripe_range(crop)
+        if not baseline or 10 * abs(span - baseline) > max(span, baseline):
+            veto = None
+        if tick == samples[-1]:
+            evidence = measure(crop)
+            estimates = [estimate(model, evidence, position, tick, tick + lag, decision, bands=b)
+                         for b in METHODS[3:]]
+    return target(row["tick"]), (row["guest"], original, veto, *estimates)
+
+
+def report(seeds, output):
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["model", "condition", "direction", "method", "n", "mae", "p95",
+                     "abstained", "worse_than_guest"])
+    for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
+        _, scan = [s for s in observations() if s[0]["run"] == name]
+        for condition in CONDITIONS:
+            for direction, label in ((-1, "retreat"), (1, "advance"), (0, "still")):
+                trials = [trial(scan, model, condition, direction, seed) for seed in seeds]
+                for i, method in enumerate(METHODS):
+                    errors, abstained, worse = [], 0, 0
+                    for target, choices in trials:
+                        value = choices[i]
+                        abstained += value is None
+                        error = abs(target - (choices[0] if value is None else value))
+                        worse += error > abs(target - choices[0])
+                        errors.append(error)
+                    p95 = sorted(errors)[math.ceil(.95 * len(errors)) - 1]
+                    writer.writerow([model, condition, label, method, len(errors),
+                                     f"{mean(errors):.2f}", f"{p95:.2f}", abstained, worse])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--validation", action="store_true")
+    args = parser.parse_args()
+    report(range(66000, 66250) if args.validation else range(65000, 65050), sys.stdout)
