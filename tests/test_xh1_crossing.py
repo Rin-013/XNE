@@ -76,3 +76,28 @@ class CrossingTests(unittest.TestCase):
                     self.scene.delays[i] = old
                     self.assertFalse(paths["pause32"].rechecks)
                     self.assertEqual(paths["pause32"].steps, paths["guided32"].steps)
+
+    def test_probe_feedback_separates_the_reflected_paths(self):
+        mirror, a, _ = self.scene.run("fast_mirror")
+        reflected, b, _ = self.scene.run("reflected")
+        m, r = mirror["verify_return"], reflected["verify_return"]
+        self.assertEqual(m.rechecks, r.rechecks)
+        probe, = m.rechecks
+        self.assertTrue(probe.probe)
+        self.assertEqual((probe.start, probe.delta), (36.2, 48))
+        self.assertEqual(m.steps[:-1], r.steps)
+        self.assertNotEqual(a["verify_return"][38], b["verify_return"][38])
+        back = m.returns[-1]
+        self.assertEqual((back.start, back.delta), (38.2, -112))
+        self.assertLess(probe.ready, 38-WIDTH)
+        for case, trace in (("fast_mirror", m), ("reflected", r)):
+            self.assertEqual(self.scene.score(case, trace)[-1], 1)
+
+    def test_probe_needs_live_feedback_and_expires_after_three_frames(self):
+        self.scene.delays[38] = LAG*FRAME
+        for delay, expected in ((None, []), (0, [39.2])):
+            self.scene.delays[39] = delay
+            traces, _, _ = self.scene.run("fast_mirror", methods=("verify_return",))
+            path = traces["verify_return"]
+            self.assertTrue(path.rechecks[0].probe)
+            self.assertEqual([s.start for s in path.steps if s.start > 37], expected)

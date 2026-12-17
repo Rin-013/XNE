@@ -5084,3 +5084,28 @@ veto a proposed reversal. Require a fall in fine modulation between
 34 and 36, with 35 at least twice as close to 36 as to 34. Require
 clean on-time crops at all three positions and retain the normal
 response if any are missing. Repeat with seeds 254000–254199.
+
+### Using a reversal to measure direction
+
+On seeds 254000–254199 the pause image prevented all 139 wrong
+reversals in the slower mirror. The faster mirror still had 33.
+A follow-up control reflects the fast departure about the new stop
+from 34.875 onward. It travels roughly 41.2 units in 0.875 periods
+and another 8 in 0.125. The two paths have opposite defocus throughout
+the exposure and can deliver identical pixels even on frame 35.
+
+Keep the initial reversal as a diagnostic move. If contrast still
+indicates blur, apply the existing direction matching and expiry
+rules of a probe at the next settled observation. Compare with the
+three earlier rules on all ten paths using seeds 255000–255199.
+Preserve the original losses in the record. Check missed frames on
+35–43, final triples, late turns, direction of each subsequent return,
+and behavior after lost feedback. Add no new command on a missing
+reading. A favorable result on repeated noise still requires tests
+on independent motion.
+
+Test normal motion separately on seeds 256000–256099 with both
+light levels and all seven scenarios and four noise profiles used
+for the guided restart trial. Include the disc model as a negative
+control because its floor excludes the trigger. Count how often a recheck
+actually runs before interpreting recovery results.

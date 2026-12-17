@@ -33,7 +33,7 @@ HALF_PERIOD = ("local_guard", "matched", "half_period", "matched_half")
 UNCLIPPED = ("local_guard", "half_period", "unclipped")
 RESTART_CHECK = ("local_guard", "unclipped", "center_trim", "finish_trim")
 GUIDED = ("local_guard", "unclipped", "guided_trim", "guided32")
-TRIM_CHECKS = ("checked32", "pause32")
+TRIM_CHECKS = ("checked32", "pause32", "verify_return")
 
 
 def exposure(frame, duration, position, probe=None):
@@ -360,7 +360,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
         check_return = (incoming and eligible and current and current.probe and tracker.pending
                         and i == ceil(ready+duration)-1)
         guide = guided and residual is not None and i == int(current.start)+1
-        after_trim = method in TRIM_CHECKS and trace.trims and current is trace.trims[-1]
+        after_trim = method in TRIM_CHECKS and bool(trace.trims) and current is trace.trims[-1]
         pause = after_trim and method == "pause32" and i == int(current.start)+1
         in_flight = (during_probe or during_direct) and current.start < i-duration and i < current.ready
         moving = pause or guide or survey or check_return or check_probe or midway or recheck or in_flight
@@ -447,9 +447,14 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
                 # has worsened on the very first fully settled observation.
                 distance = clean_distance(tracker, crop)
                 if (distance is not None and calibration(model)[False][-1] < distance <= 64
-                        and (method == "checked32" or worsened(before_trim, pause_band, fine_band(crop)))):
+                        and (method != "pause32" or worsened(before_trim, pause_band, fine_band(crop)))):
                     delta = -distance if current.delta > 0 else distance
-                    step = Step(i+LAG, position, delta)
+                    step = Step(i+LAG, position, delta, probe=method == "verify_return")
+                    if step.probe:
+                        # Match the next settled view against both possible
+                        # targets. Do not forecast a second shortened move.
+                        tracker.pending = i, candidates(position, distance)
+                        eligible = False
                     tracker.warning = None
                     trace.rechecks.append(step)
             if residual is not None:

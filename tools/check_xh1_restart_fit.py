@@ -60,10 +60,13 @@ def report(seeds, profiles, output, *, methods=RESTART_CHECK):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
-    parser.add_argument("--guided", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--guided", action="store_true")
+    group.add_argument("--verify-return", action="store_true")
     parser.add_argument("--profile", choices=PROFILES)
     args = parser.parse_args()
-    start = 251000 if args.guided else 249000
+    start, methods = (251000, GUIDED) if args.guided else (249000, RESTART_CHECK)
+    if args.verify_return:
+        start, methods = 256000, ("local_guard", "unclipped", "guided32", "verify_return")
     seeds = range(start, start+100) if args.validation else range(240000, 240020)
-    report(seeds, [args.profile] if args.profile else PROFILES, sys.stdout,
-           methods=GUIDED if args.guided else RESTART_CHECK)
+    report(seeds, [args.profile] if args.profile else PROFILES, sys.stdout, methods=methods)

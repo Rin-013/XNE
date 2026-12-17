@@ -11,7 +11,7 @@ from .xh1_chart import defocus
 CASES = ("stopped", "early", "late", "along32", "against32", "along48", "against48",
          "mirror", "fast_mirror", "reflected")
 WIDTH = .125
-METHODS = ("guided32", "checked32", "pause32")
+METHODS = ("guided32", "checked32", "pause32", "verify_return")
 
 
 def shift(case, offset, t):
@@ -90,7 +90,10 @@ class Crossing:
             return self.scene(t)+shift(case, self.offset, t)
         errors = [abs(round(trace.positions[i-FIRST])-target(i)) for i in range(35, FOLLOW+1)]
         wrong = sum((target(s.start)-s.origin)*s.delta <= 0 for s in trace.rechecks)
+        returns = [s for s in trace.returns if s.start >= 35]
+        wrong_returns = sum((target(s.start)-s.origin)*s.delta <= 0 for s in returns)
         return (len(trace.trims), len(trace.rechecks), wrong, trace.movement(FOLLOW)[-1],
+                len(returns), wrong_returns,
                 sum(e > 32 for e in errors), round(mean(errors), 4),
                 int(max(errors[1:]) <= 32), int(max(errors[-3:]) <= 32))
 
@@ -99,7 +102,8 @@ def report(seeds, output):
     experiment = Crossing()
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("case", "seed", "method", "gap_distance", "trims", "rechecks",
-                     "wrong_rechecks", "late_turns", "misses", "mae", "held", "final_three"))
+                     "wrong_rechecks", "late_turns", "returns", "wrong_returns",
+                     "misses", "mae", "held", "final_three"))
     for seed in seeds:
         for case in CASES:
             traces, _, gap = experiment.run(case, seed)
@@ -112,4 +116,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true", help="resample temporal noise")
     args = parser.parse_args()
-    report(range(254000, 254200) if args.validation else (None,), sys.stdout)
+    report(range(255000, 255200) if args.validation else (None,), sys.stdout)
