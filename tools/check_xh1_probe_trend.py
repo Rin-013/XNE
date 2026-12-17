@@ -5,7 +5,7 @@ from statistics import mean
 import sys
 
 from .check_xh1_extend import PROFILES
-from .check_xh1_probe import DURATIONS, INCOMING, observations, trial
+from .check_xh1_probe import DURATIONS, HALF_PERIOD, INCOMING, observations, trial
 from .check_xh1_resume import score
 from .check_xh1_rounding_loop import before
 
@@ -58,7 +58,8 @@ def check_shortening(original, changed):
 
 def report(seeds, profiles, out, *, raw=False, duration=.125, methods=METHODS):
     writer = csv.writer(out, lineterminator="\n")
-    fields = FIELDS+EXTRA if methods == INCOMING else FIELDS
+    shorten = methods in (INCOMING, HALF_PERIOD)
+    fields = FIELDS+EXTRA if shorten else FIELDS
     writer.writerow(("noise", "model", "light", "motion", "duration", "method",
                      *(("direction", "seed") if raw else ("n",)), *fields))
     for profile in profiles:
@@ -76,10 +77,10 @@ def report(seeds, profiles, out, *, raw=False, duration=.125, methods=METHODS):
                             base = traces["local_guard"]
                             base_score = score(truth, base)
                             matched = None
-                            if methods == INCOMING:
+                            if shorten:
                                 matched = traces["matched"]
-                                check_shortening(base, traces["incoming"])
-                                for key_name in ("matched_incoming", "matched_adaptive"):
+                                check_shortening(base, traces[methods[2]])
+                                for key_name in methods[3:]:
                                     check_shortening(matched, traces[key_name])
                             for method, trace in traces.items():
                                 values = metrics(truth, trace, base, base_score, matched)
@@ -101,12 +102,15 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--matched", action="store_true", help="require agreement at both steps of the probe")
     group.add_argument("--incoming", action="store_true", help="evaluate shorter moves after a probe")
+    group.add_argument("--half-period", action="store_true", help="limit projection to half a period")
     parser.add_argument("--profile", choices=PROFILES)
     parser.add_argument("--duration", type=float, choices=DURATIONS, default=.125)
     args = parser.parse_args()
     start, methods = (242000, MATCHED) if args.matched else (241000, METHODS)
     if args.incoming:
         start, methods = 244000, INCOMING
+    if args.half_period:
+        start, methods = 245000, HALF_PERIOD
     seeds = range(start, start+100) if args.validation else range(240000, 240020)
     report(seeds, [args.profile] if args.profile else PROFILES, sys.stdout,
            raw=args.raw, duration=args.duration, methods=methods)

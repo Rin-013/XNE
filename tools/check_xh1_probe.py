@@ -29,6 +29,7 @@ COLUMNS = ("local_guard", "full", "shared")
 EARLY = ("local_guard", "shared") + EARLY_RESTART
 DURATIONS = (.125, .5)
 INCOMING = ("local_guard", "matched", "incoming", "matched_incoming", "matched_adaptive")
+HALF_PERIOD = ("local_guard", "matched", "half_period", "matched_half")
 
 
 def exposure(frame, duration, position, probe=None):
@@ -160,7 +161,7 @@ def intercept(step, velocity, midpoint):
     return replace(step, delta=sign*limit) if limit > abs(step.delta) else step
 
 
-def incoming_return(probe, step, pending, middle, width):
+def incoming_return(probe, step, pending, middle, width, *, half_period=False):
     """Shorten a long return only when the estimated target is coming toward us."""
     prior, before = pending
     frame = ceil(probe.ready+width)
@@ -186,6 +187,9 @@ def incoming_return(probe, step, pending, middle, width):
     delta = step.delta + velocity*(ceil(step.ready+width)-frame)
     if delta*step.delta <= 0 or abs(delta) <= 32:
         return step
+    if half_period:
+        # Keep eligibility identical. Limit the adjustment to 16–32 units.
+        delta = step.delta + velocity*.5
     return replace(step, delta=delta)
 
 
@@ -262,8 +266,9 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     delayed = method in ("two", "three")
     finish = method if method in RECOVER[1:] + GUARDS[1:] else None
     return_rule = method if method in RETURN_RULES else None
-    incoming = method in INCOMING[2:]
-    if method in ("matched_incoming", "matched_adaptive"):
+    half_period = method in HALF_PERIOD[2:]
+    incoming = method in INCOMING[2:] or half_period
+    if method in ("matched_incoming", "matched_adaptive", "matched_half"):
         return_rule = "matched"
     if method == "probe_lead":
         return_rule = "corroborated"
@@ -391,7 +396,8 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
                 trace.retreats.append(i)
             if finish and pending and i - pending[0] <= 3 and step and not step.probe:
                 if incoming:
-                    adjusted = incoming_return(current, step, pending, return_image, duration)
+                    adjusted = incoming_return(current, step, pending, return_image, duration,
+                                               half_period=half_period)
                     if adjusted != step:
                         step = adjusted
                         trace.shortened.append(step)

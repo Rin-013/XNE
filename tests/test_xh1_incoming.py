@@ -25,6 +25,8 @@ class IncomingTests(unittest.TestCase):
             middle = {pos(1342), pos(1742)}
             result = incoming_return(probe, drive, pending, middle, .125)
             self.assertEqual(result, Step(20.2, pos(1478), 72*sign))
+            limited = incoming_return(probe, drive, pending, middle, .125, half_period=True)
+            self.assertEqual(limited, Step(20.2, pos(1478), 192*sign))
             self.assertLess(result.ready, drive.ready)
             self.assertEqual(result.ready, incoming_return(probe, result, pending, middle, .125).ready)
 
@@ -39,6 +41,17 @@ class IncomingTests(unittest.TestCase):
         # Exposure overlaps the pause. Frame 20 cannot be the settled observation.
         self.assertEqual(incoming_return(self.probe, self.drive, self.pending, {1742}, .5),
                          self.drive)
+
+    def test_long_exposure_and_full_projection_veto(self):
+        drive = replace(self.drive, start=21.2, delta=200)
+        pending = 18, {1798, 1478}
+        # The middle reading follows two periods of travel, then one to settle.
+        result = incoming_return(self.probe, drive, pending, {1718}, .5, half_period=True)
+        self.assertEqual(result, replace(drive, delta=180))
+        # The original forecast leaves too little travel even for the limited rule.
+        short = replace(drive, delta=168)
+        self.assertEqual(incoming_return(self.probe, short, pending, {1694}, .5,
+                                        half_period=True), short)
 
     @patch("tools.check_xh1_probe.early_move", return_value=None)
     def test_lost_or_late_middle_image_preserves_baseline(self, _):
