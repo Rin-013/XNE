@@ -3282,3 +3282,23 @@ Two reports agreed. Separate aggregation checked all 240 rows from
 `8f8657be8d80e9e25d2510213409a46850efd304e86b85d1a431e312d58379dd`.
 The earlier tracking interruption and window tables reproduced.
 All 269 tests passed and both 40-episode seed 42 benchmarks matched.
+
+### Anticipating drift before a miss
+
+On development seeds 198000–198099, a velocity estimate from three
+earlier unambiguous readings sometimes helped continuing motion.
+With dim Gaussian and disc charts it lost nine stationary holds on
+the ramp profile, so disable it on any clipped input. Relaxing the
+minimum change caused extra stationary movement even in normal light.
+
+For seeds 199000–199099, repeat the short tracking protocol with hold
+and wait as controls. Only when the wait rule would hold, test one
+or two periods of measured displacement as a rate. Require three
+consecutive earlier singleton estimates, two changes greater than
+eight units in the same direction, no clipped crops in the four
+readings and all current candidates within 64 units of the endpoint.
+Cap the one-period rate at 32 and the two-period rate at 64. Keep
+the previous window limit and dwell. Count gains and losses on the
+primary outcome separately for continued motion, stops and reversals.
+Check stationary movement, guest readiness and arrival. Resample
+whole seeds with seed 200000. Do not change the default on a tradeoff.

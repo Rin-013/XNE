@@ -3,8 +3,8 @@ import os
 import socket
 import unittest
 
-from tools.check_xh1_tail_focus import (PROFILES, Reachable, decision, launch, rate_for, schedules,
-                                        target, trial)
+from tools.check_xh1_tail_focus import (PROFILES, Reachable, decision, drift_rate, launch,
+                                        rate_for, schedules, target, trial)
 from tools.xh1_travel import FRAME, plan
 
 
@@ -16,17 +16,40 @@ class DecisionTests(unittest.TestCase):
                                      ({1350, 1394}, 32, -40)):
             self.assertEqual(rate_for(Reachable(2, choices, floor), 1434), rate)
 
+    def test_drift_requires_consecutive_clear_motion(self):
+        window = [Reachable(i, {y}, 32) for i, y in enumerate((1400, 1410, 1424, 1434))]
+        self.assertEqual(drift_rate(window, 1434), 12)
+        self.assertEqual(drift_rate(window[:3], 1434), 0)
+        for i, replacement in ((0, Reachable(-1, {1400}, 32)),
+                               (0, Reachable(0, {1402}, 32)),
+                               (1, Reachable(1, {1440}, 32)),
+                               (1, Reachable(1, {1410, 1411}, 32)),
+                               (3, Reachable(3, set(), 32)),
+                               (3, Reachable(3, {1434, 1499}, 32))):
+            changed = window.copy()
+            changed[i] = replacement
+            self.assertEqual(drift_rate(changed, 1434), 0)
+        for i, h in enumerate(window):
+            changed = window.copy()
+            changed[i] = Reachable(i, h.choices, 64)
+            self.assertEqual(drift_rate(changed, 1434), 0)
+        falling = [Reachable(i, {y}, 32) for i, y in enumerate((1560, 1510, 1460))]
+        self.assertEqual(drift_rate(falling+[Reachable(3, {1434, 1498}, 32)], 1434), -32)
+
     def test_decision_never_uses_a_future_frame_or_reuses_a_missing_one(self):
         m = plan(1434, 1434, PROFILES["ramp"], 0)
         times = [.61573+i for i in range(4)]
-        readings = [None, None, (times[2], times[2]+.1, -64), (times[3], times[3]+.1, 64)]
-        self.assertEqual(decision(m, times, readings, False), (*readings[2], 3.6))
-        wait = decision(m, times, readings, True)
-        self.assertEqual(wait[:3], readings[3])
+        readings = [None, None, (times[2], times[2]+.1, -64, 0), (times[3], times[3]+.1, 45, -32)]
+        self.assertEqual(decision(m, times, readings, False), (*readings[2][:3], 3.6))
+        wait = decision(m, times, readings, True, 2)
+        self.assertEqual(wait[:3], readings[3][:3])
         self.assertAlmostEqual((wait[3]-wait[1])*FRAME, 1)
-        readings[3] = None
+        readings[3] = (times[3], times[3]+.1, 0, -32)
         self.assertIsNone(decision(m, times, readings, True))
-        readings[2] = (times[2], m.restart, -64)
+        self.assertEqual(decision(m, times, readings, True, 2)[2], -64)
+        readings[3] = None
+        self.assertIsNone(decision(m, times, readings, True, 2))
+        readings[2] = (times[2], m.restart, -64, 0)
         self.assertIsNone(decision(m, times, readings, False))
 
     def test_subject_change_is_hidden_until_after_last_fast_preview(self):

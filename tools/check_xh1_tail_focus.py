@@ -15,6 +15,7 @@ from .xh1_chart import defocus
 from .xh1_loop import Reachable, candidates
 
 METHODS = ("hold", "long", "short", "wait")
+TREND = ("hold", "wait", "drift", "lead")
 MODES = ("still", "moving", "stop", "reverse", "flat")
 
 
@@ -38,6 +39,22 @@ def rate_for(history, endpoint):
     return 0
 
 
+def drift_rate(window, endpoint):
+    """Predict from three earlier positions only while the latest crop is near focus."""
+    if len(window) != 4 or window[-1].frame - window[0].frame != 3:
+        return 0
+    if any(h.uncertainty != 32 or not h.choices for h in window):
+        return 0
+    if any(abs(y-endpoint) > 64 for y in window[-1].choices):
+        return 0
+    if any(len(h.choices) != 1 for h in window[:-1]):
+        return 0
+    a, b, c = (next(iter(h.choices)) for h in window[:-1])
+    if (b-a)*(c-b) <= 0 or min(abs(b-a), abs(c-b)) <= 8:
+        return 0
+    return max(-32, min(32, round((c-a)/2)))
+
+
 def updates(motion, times, seed, truth, model, light, flat):
     """Render only through the first arrival frame. Reuse the same crops in every arm."""
     import numpy as np
@@ -47,6 +64,7 @@ def updates(motion, times, seed, truth, model, light, flat):
     columns = np.random.default_rng([seed, 8]).normal(size=64)
     delays = delivery(seed, len(times))["loss"]
     history = None
+    window = []
     for i, t in enumerate(times):
         delay = delays[i]
         noise = rng.normal(size=(48, 64))
@@ -66,10 +84,12 @@ def updates(motion, times, seed, truth, model, light, flat):
         possible = candidates(mean(positions), distance)
         history = (Reachable(i, possible, floor) if history is None
                    else history.advance(i, possible, floor))
-        yield t, t + delay/FRAME, rate_for(history, motion.endpoint)
+        window = window[-3:] + [history]
+        yield (t, t + delay/FRAME, rate_for(history, motion.endpoint),
+               drift_rate(window, motion.endpoint))
 
 
-def decision(motion, times, readings, wait):
+def decision(motion, times, readings, wait, multiplier=0):
     """Use the last scheduled capture, without substituting an older lost frame."""
     start = motion.restart
     if wait:
@@ -79,7 +99,8 @@ def decision(motion, times, readings, wait):
     update = readings[index]
     if update is None:
         return None
-    capture, arrival, rate = update
+    capture, arrival, rate, drift = update
+    rate = rate or multiplier * drift
     if wait:
         start = max(start, arrival + 1/FRAME)
     if not rate or not start-1 < capture <= arrival < start:
@@ -87,7 +108,7 @@ def decision(motion, times, readings, wait):
     return capture, arrival, rate, start
 
 
-def trial(record, row, profile, model, light, mode, seed, sign):
+def trial(record, row, profile, model, light, mode, seed, sign, *, methods=METHODS):
     import numpy as np
 
     rng = np.random.default_rng(seed)
@@ -101,7 +122,7 @@ def trial(record, row, profile, model, light, mode, seed, sign):
     first = ceil(TRAVEL/FRAME - offset)
     renders = [offset+i for i in range(first, first+3)]
     results = {}
-    for method in METHODS:
+    for method in methods:
         channel, peer = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
         with channel, peer:
             drive = launch(channel, peer, record, profile)
@@ -112,7 +133,9 @@ def trial(record, row, profile, model, light, mode, seed, sign):
                 times = [offset+i for i in range(last+1)]
                 readings = list(updates(drive.motion, times, seed, truth, model, light, mode == "flat"))
             else:
-                update = decision(drive.motion, times, readings, method == "wait")
+                multiplier = {"drift": 1, "lead": 2}.get(method, 0)
+                update = decision(drive.motion, times, readings,
+                                  method in TREND, multiplier)
                 if update is not None:
                     capture, arrival, rate, start = update
                     drive.start_tracking(rate, capture=capture, arrival=arrival,
@@ -133,7 +156,7 @@ def trial(record, row, profile, model, light, mode, seed, sign):
     return results
 
 
-def report(seeds, output):
+def report(seeds, output, *, methods=METHODS):
     record, row = next(pair for pair in schedules() if pair[1]["run"] == "move_1")
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["profile", "model", "light", "mode", "method", "n", "held_and_ready",
@@ -143,9 +166,9 @@ def report(seeds, output):
             for light in ("normal", "dim"):
                 for mode in MODES:
                     signs = (0,) if mode in ("still", "flat") else (-1, 1)
-                    cases = [trial(record, row, profile, model, light, mode, seed, sign)
+                    cases = [trial(record, row, profile, model, light, mode, seed, sign, methods=methods)
                              for sign in signs for seed in seeds]
-                    for method in METHODS:
+                    for method in methods:
                         metrics = zip(*(case[method] for case in cases), strict=True)
                         writer.writerow([name, model, light, mode, method, len(cases),
                                          *(round(mean(c), 5) if i in (3, 7) else sum(c)
@@ -155,5 +178,10 @@ def report(seeds, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
+    parser.add_argument("--trend", action="store_true", help="test anticipation on separate seeds")
     args = parser.parse_args()
-    report(range(196000, 196100) if args.validation else range(195000, 195010), sys.stdout)
+    if args.trend:
+        report(range(199000, 199100) if args.validation else range(198000, 198010),
+               sys.stdout, methods=TREND)
+    else:
+        report(range(196000, 196100) if args.validation else range(195000, 195010), sys.stdout)
