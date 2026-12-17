@@ -472,3 +472,33 @@ All 4,500 paired records were checked for unchanged or suppressed
 estimates. The local trial CSV has SHA-256
 `3c8f43119003577c4ebc8bbca8cd6f44ac61718e14b5c664a8f67ed2285b1673`.
 Both chart commands reproduced the committed summaries byte for byte.
+
+### Dim chart protocol
+
+At a defocus of 640 the noisy quarter-brightness Gaussian control
+lost 0.032 of coarse modulation on average. Its usual match tolerance
+is 0.02. Of 100 generated crops (seeds 68000–68099, random phase,
+two independent noise regions), 63 had no calibration match. About
+6.8% of coarse pixels landed at zero. Test whether correcting the
+bias from black clipping and fitting the nearest pair of modulation
+values can recover usable observations.
+
+Keep the existing endpoint, capture deadline, phase, noise, motion,
+reference agreement and guest fallback rules. Use seeds 68000–68099 for
+development and 69000–69249 for a fresh paired test. Include normal,
+quarter-brightness and contrast mismatch groups as before. Also test
+20% contrast loss in dim light, and a change to that lower contrast
+only *after* a correctly calibrated dim reference. The estimator can
+use pixel values, the checked peak, blur family, timing and position.
+It cannot use the generator's exposure, noise, contrast or motion.
+
+Compare the original two-band lookup, its guarded version, a
+noise-tolerant fit without black correction, and the corrected fit.
+Keep the clean lookup for images without appreciable clipping. Report
+MAE, nearest-rank p95, abstentions and accepted estimates worse than
+the archived destination in each group. Prefer the new method for
+further virtual study only if it lowers mean error in all six dim
+groups against the guarded version without increasing p95, preserves
+normal results and accepts no more harmful estimates under sustained
+contrast mismatch. Separately report failures after contrast changes.
+None of these repeated virtual decisions measures stock performance.
