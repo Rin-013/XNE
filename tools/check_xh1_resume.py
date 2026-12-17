@@ -6,7 +6,8 @@ import sys
 
 from .check_xh1_forecast import resume_time
 from .check_xh1_loop import FIRST, STOP
-from .check_xh1_probe import ANCHOR, CLIPPING, GUARDS, LENGTHS, RECOVER, VETO, observations, trial
+from .check_xh1_probe import (ANCHOR, CLIPPING, COLUMNS, GUARDS, LENGTHS, RECOVER, VETO,
+                              observations, trial)
 
 LAST_STOP = 28
 WIDTH = .125
@@ -39,15 +40,18 @@ def near_probes(truth, trace):
                for step in trace.steps)
 
 
-def report(seeds, output, *, guards=False, clipping=False, anchor=False, lengths=False, veto=False):
+def report(seeds, output, *, guards=False, clipping=False, anchor=False, lengths=False, veto=False,
+           shared=False):
     methods = CLIPPING if clipping else GUARDS if guards else RECOVER
     modes = ("double_turn", "resume", "still", "flat")
     extra = []
-    if anchor or lengths or veto:
-        methods = VETO if veto else LENGTHS if lengths else ANCHOR
+    movement = lengths or shared
+    departure = anchor or movement or veto
+    if departure:
+        methods = COLUMNS if shared else LENGTHS if lengths else VETO if veto else ANCHOR
         modes += ("depart",)
         extra.append("near_probes")
-    if lengths:
+    if movement:
         extra.extend(("probes", "returns", "wrong_returns", "travel_mean"))
     if veto:
         extra.extend(("withheld", "wrong_withheld"))
@@ -69,9 +73,9 @@ def report(seeds, output, *, guards=False, clipping=False, anchor=False, lengths
                             restart = resume_time(seed) if mode in ("resume", "depart") else None
                             for key, trace in traces.items():
                                 values = score(truth, trace, restart)
-                                if anchor or lengths or veto:
+                                if departure:
                                     values += (near_probes(truth, trace),)
-                                if lengths:
+                                if movement:
                                     values += (sum(s.probe for s in trace.steps), len(trace.returns),
                                                trace.wrong_returns, trace.movement()[0])
                                 if veto:
@@ -79,7 +83,7 @@ def report(seeds, output, *, guards=False, clipping=False, anchor=False, lengths
                                 metrics[key].append(values)
                     for method, results in metrics.items():
                         columns = list(zip(*results, strict=True))
-                        averages = (0, 1, 2, len(columns)-1) if lengths else (0, 1, 2)
+                        averages = (0, 1, 2, len(columns)-1) if movement else (0, 1, 2)
                         writer.writerow([profile, light, model, mode, method, len(results),
                                          *(round(mean(c), 3) if i in averages else sum(c)
                                            for i, c in enumerate(columns))])
@@ -94,12 +98,15 @@ if __name__ == "__main__":
     group.add_argument("--anchor", action="store_true", help="test contrast loss before restarting")
     group.add_argument("--lengths", action="store_true", help="shorten ambiguous dim probes near focus")
     group.add_argument("--veto", action="store_true", help="check a disputed finishing move")
+    group.add_argument("--shared", action="store_true", help="compare shared column corrections")
     args = parser.parse_args()
     start = 147000 if args.anchor else 143000 if args.clipping else 139000 if args.guards else 136000
     if args.lengths:
         start = 161000
     if args.veto:
         start = 163000
+    if args.shared:
+        start = 166000
     seeds = range(start, start+100) if args.validation else range(start-1000, start-980)
     report(seeds, sys.stdout, guards=args.guards, clipping=args.clipping,
-           anchor=args.anchor, lengths=args.lengths, veto=args.veto)
+           anchor=args.anchor, lengths=args.lengths, veto=args.veto, shared=args.shared)

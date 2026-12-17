@@ -2,7 +2,8 @@ import unittest
 from unittest.mock import patch
 
 from tools.check_xh1_chart import chart
-from tools.check_xh1_probe import ANCHOR, LENGTHS, RECOVER, VETO, RecoveryTrace, Step, observations
+from tools.check_xh1_probe import (ANCHOR, COLUMNS, LENGTHS, RECOVER, VETO,
+                                   RecoveryTrace, Step, observations)
 from tools.check_xh1_resume import PROFILES, episode, near_probes, resume_time, score
 from tools.xh1_loop import Tracker
 
@@ -85,7 +86,7 @@ class ResumeTests(unittest.TestCase):
         _, scan = [s for s in observations() if s[0]["run"] == "move_1"]
         def run(mode, sign):
             return episode(scan, "gaussian", "dim", mode, 146001, sign, "columns",
-                           methods=ANCHOR + LENGTHS[1:])
+                           methods=ANCHOR + LENGTHS[1:] + COLUMNS[1:])
         first, before, _ = run("still", 0)
         when = resume_time(146001)
         k = int(when)-11
@@ -94,7 +95,7 @@ class ResumeTests(unittest.TestCase):
             self.assertEqual(first[:k], second[:k])
             self.assertGreater(sign*(second[k]-first[k]), 0)
             self.assertEqual(len(set(second[16:])), 1)
-            for m in ANCHOR + LENGTHS[1:]:
+            for m in ANCHOR + LENGTHS[1:] + COLUMNS[1:]:
                 self.assertEqual(before[m].positions[:k], after[m].positions[:k])
                 self.assertEqual([s for s in before[m].steps if s.start < when],
                                  [s for s in after[m].steps if s.start < when])

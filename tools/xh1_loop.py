@@ -78,12 +78,13 @@ class Tracker:
     """Consume one settled crop per poll. The lens state is known in this fixture."""
 
     def __init__(self, method, model, *, finish=None, exposure=None, local=False, restart=None,
-                 probe_rule=None):
+                 probe_rule=None, columns=None):
         if method not in ("range", "immediate", "guarded", "calibrated", "fast", "persist", "rapid", "direct"):
             raise ValueError("Unknown chart controller")
         self.method = method
         self.model = model
         self.local = local
+        self.columns = columns
         if restart is not None and (method != "direct" or restart not in ("wait", "contrast", "stable")):
             raise ValueError("Expected a direct controller with a known restart rule")
         self.restart = restart
@@ -108,7 +109,7 @@ class Tracker:
 
     def distance(self, crop):
         if self.local:
-            return defocus(self.model, crop, local=True)
+            return defocus(self.model, crop, local=True, columns=self.columns)
         return defocus(self.model, crop)
 
     def survey(self, frame, position, crop):

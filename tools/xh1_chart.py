@@ -58,14 +58,54 @@ def recover_local(mean, deviation):
     return z*sigma
 
 
-def measure(crop, *, noisy=False, correct=False, local=False):
+def column_weight(crop):
+    """Estimate shared power from equal-phase columns in the two chart halves."""
+    if len(crop) != 2 * BAND_SIZE:
+        raise ValueError("Expected two complete 64 x 24 bands")
+    pairs = []
+    for start in (0, BAND_SIZE):
+        band = crop[start:start+BAND_SIZE]
+        pairs.append([sum(band[i::64]) - sum(band[i+32::64]) for i in range(32)])
+    # The halves are one coarse cycle (four fine cycles) apart. Their
+    # differences cannot detect a bias that itself repeats every 32 pixels.
+    power = sum(x*x for row in pairs for x in row)
+    cross = sum(x*y for x, y in zip(*pairs))
+    return 2*cross/power if 4*cross > power else 0.
+
+
+def _harmonic(values, period):
+    return sum(v * cmath.exp(-1j * math.tau * i / period) for i, v in enumerate(values))
+
+
+def _detectable(waves, thresholds):
+    return any(abs(wave) > limit for (wave, _), limit in zip(waves, thresholds, strict=True))
+
+
+def _check_columns(local, columns):
+    if columns is not None and (not local or columns not in ("shared", "full")):
+        raise ValueError("Column correction needs local clipping estimates and a known rule")
+
+
+def _leakage(crop, coarse_bins):
+    """Return each off-band wave in the corresponding signal's bin units."""
+    fine, coarse = PERIODS
+    # Use corrected coarse bins because clipping produces a fourth harmonic.
+    # A clipped fine wave still repeats every eight pixels.
+    top = crop[:BAND_SIZE]
+    top_means = [sum(top[i::coarse])/(BAND_SIZE//coarse) for i in range(coarse)]
+    return _harmonic(coarse_bins, fine)*fine/coarse, _harmonic(top_means, coarse)
+
+
+def measure(crop, *, noisy=False, correct=False, local=False, columns=None):
     """Measure two stripes in a 64 x 48 grayscale crop. Optionally correct black clipping."""
     if len(crop) != 2 * BAND_SIZE:
         raise ValueError("Expected two complete 64 x 24 bands")
     if local and not correct:
         raise ValueError("Local estimation requires clipping correction")
+    _check_columns(local, columns)
     result = []
-    detectable = False
+    thresholds = []
+    coarse_bins = None
     for index, period in enumerate(PERIODS):
         band = crop[index * BAND_SIZE:(index + 1) * BAND_SIZE]
         groups = [band[i::period] for i in range(period)]
@@ -92,13 +132,25 @@ def measure(crop, *, noisy=False, correct=False, local=False):
                 dc = sum(bins)
                 if not dc:
                     return None
-        harmonic = sum(v * cmath.exp(-1j * math.tau * i / period) for i, v in enumerate(bins))
+        harmonic = _harmonic(bins, period)
         # For independent noise each Fourier component has standard deviation
         # sigma * sqrt(N/2). Corrected bins are means, not sums.
         scale = BAND_SIZE // period if correct else 1
-        detectable |= abs(harmonic) * scale > 5 * sigma * math.sqrt(BAND_SIZE / 2)
-        result.append(2 * abs(harmonic) / dc)
-    return tuple(result) if detectable or not (noisy or correct) else None
+        thresholds.append(5 * sigma * math.sqrt(BAND_SIZE / 2) / scale)
+        result.append((harmonic, dc))
+        if period == PERIODS[1]:
+            coarse_bins = bins
+    if (noisy or correct) and not _detectable(result, thresholds):
+        return None
+    if columns:
+        weight = 1. if columns == "full" else column_weight(crop)
+        if weight:
+            leakage = _leakage(crop, coarse_bins)
+            result = [(wave-weight*other, dc)
+                      for (wave, dc), other in zip(result, leakage, strict=True)]
+            if not _detectable(result, thresholds):
+                return None
+    return tuple(2*abs(wave)/dc for wave, dc in result)
 
 
 def _lookup(model, modulation, bands):
@@ -126,10 +178,10 @@ def consistent(model, baseline, position, peak):
     return anchor is not None and abs(peak - anchor) <= 64
 
 
-def _fit_crop(model, crop, correct, *, local=False):
+def _fit_crop(model, crop, correct, *, local=False, columns=None):
     if crop.count(0) < 16:
         return _lookup(model, measure(crop), "both")
-    modulation = measure(crop, noisy=True, correct=correct, local=local)
+    modulation = measure(crop, noisy=True, correct=correct, local=local, columns=columns)
     if modulation is None or max(modulation) < .06:
         return None
     fine, coarse = modulation
@@ -140,9 +192,10 @@ def _fit_crop(model, crop, correct, *, local=False):
     return 2048 - distance
 
 
-def defocus(model, crop, *, local=False):
+def defocus(model, crop, *, local=False, columns=None):
     """Unsigned virtual distance. The chart alone cannot resolve its sign."""
-    estimate = _fit_crop(model, crop, True, local=local)
+    _check_columns(local, columns)
+    estimate = _fit_crop(model, crop, True, local=local, columns=columns)
     return None if estimate is None else 2048 - estimate
 
 

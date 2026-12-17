@@ -1,8 +1,8 @@
 import math
 import unittest
 
-from tools.xh1_chart import (BAND_SIZE, _recover, calibration, consistent, defocus, estimate,
-                             estimate_chart, measure, recover_local)
+from tools.xh1_chart import (BAND_SIZE, _recover, calibration, column_weight, consistent,
+                             defocus, estimate, estimate_chart, measure, recover_local)
 from tools.xh1_live_view import FRAME, disc_amplitude
 
 
@@ -13,6 +13,38 @@ def grating(period, amplitude, shift=0):
 
 
 class ChartTests(unittest.TestCase):
+    def test_shared_offsets_need_correlated_half_differences(self):
+        def stripe(*changes):
+            return bytes([100+x for x in changes] + [100]*(64-len(changes))) * 24
+
+        top = stripe(1)
+        self.assertEqual(column_weight(top + top), 1)
+        self.assertAlmostEqual(column_weight(top + stripe(2)), .8)
+        self.assertEqual(column_weight(top + stripe(1, 1, 1)), 0)  # exactly half
+        self.assertEqual(column_weight(top + stripe(-1)), 0)
+        self.assertEqual(column_weight(top + stripe(0, 1)), 0)
+        self.assertEqual(column_weight(bytes([96, 104])*BAND_SIZE), 0)
+        with self.assertRaises(ValueError):
+            column_weight(top)
+
+    def test_cancel_common_frequencies_before_taking_magnitudes(self):
+        clean = grating(8, 42, 1) + grating(32, 50, 3)
+        # Shared sinusoidal noise plus a half-to-half change. Zero DC.
+        offset = [round(5*math.cos(math.tau*x/8) + 7*math.sin(math.tau*x/32))
+                  + (1 if x < 32 else -1) for x in range(64)]
+        noisy = bytes(y+offset[i%64] for i, y in enumerate(clean))
+        self.assertEqual(column_weight(noisy), 1)
+        self.assertNotEqual(measure(noisy), measure(clean))
+        corrected = measure(noisy, correct=True, local=True, columns="shared")
+        for actual, expected in zip(corrected, measure(clean), strict=True):
+            self.assertAlmostEqual(actual, expected, places=6)
+        self.assertEqual(defocus("disc", noisy, local=True, columns="shared"),
+                         defocus("disc", noisy, local=True))  # unclipped bypass
+        with self.assertRaises(ValueError):
+            measure(noisy, correct=True, columns="shared")
+        with self.assertRaises(ValueError):
+            defocus("disc", noisy, local=True, columns="unknown")
+
     def test_native_scanout_matches_analytic_response(self):
         for model in ("gaussian", "disc"):
             for d, fine, coarse in calibration(model):

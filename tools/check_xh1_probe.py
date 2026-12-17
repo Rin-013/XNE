@@ -23,6 +23,7 @@ CLIPPING = ("handoff", "local", "local_guard")
 ANCHOR = ("local_guard", "wait", "contrast", "stable")
 LENGTHS = ("local_guard", "fixed128", "distance", "margin32")
 VETO = ("local_guard", "pooled_veto")
+COLUMNS = ("local_guard", "full", "shared")
 DURATIONS = (.125, .5)
 
 
@@ -215,7 +216,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     predict = method in ("lead", "refresh")
     delayed = method in ("two", "three")
     finish = method if method in RECOVER[1:] + GUARDS[1:] else None
-    local_guard = method in ANCHOR + LENGTHS + VETO
+    local_guard = method in ANCHOR + LENGTHS + VETO + COLUMNS
     if local_guard:
         finish = "interim"
     handoff = method in CLIPPING or bool(finish) or predict or delayed
@@ -223,7 +224,8 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     tracker = Tracker("direct" if method == "direct" or direct else "guarded", model,
                       finish=finish, exposure=duration, local=method == "local" or local_guard,
                       restart=method if method in ANCHOR[1:] else None,
-                      probe_rule=method if method in LENGTHS[1:] else None)
+                      probe_rule=method if method in LENGTHS[1:] else None,
+                      columns=method if method in COLUMNS[1:] else None)
     trace_type = ArrivalTrace if handoff else HandoffTrace if direct else Trace
     if finish:
         trace_type = RecoveryTrace
