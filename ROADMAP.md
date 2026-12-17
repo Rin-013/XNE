@@ -243,6 +243,10 @@ Only offline work is currently authorized.
   The Mac watchdog rejected all 320 single-bit position errors and
   preserved both eligible changes. It relies on trusted scan inputs
   and applies before the simulated move begins.
+- [x] [Interrupt an approach after launch](docs/embedded-runtime.md#interrupting-a-virtual-lens-move).
+  The virtual lens stopped within bounds in 1,548 replays. A new
+  synthetic guest request could resume from rest. Neither substituted
+  scan recorded what the guest would actually request after a stop.
 - [ ] Verify available compute, memory, image inputs and deadlines.
   Measure worst-case runtime, stack, RAM, power and heat on the intended
   target under separate authorization. Mac and emulator timings cannot
@@ -252,8 +256,9 @@ Only offline work is currently authorized.
   burst rate, video, stabilization, file integrity and battery behavior.
 - [ ] Test automatic return to stock on low confidence, lost input,
   overload, timeout and failure. Exercise watchdog, manual abort, lens
-  limits, rate limits and recovery in the emulator. Check interruption
-  during simulated travel as well as before the decision.
+  limits, rate limits and recovery in the emulator. Verify the next
+  firmware-driven decision after interruption and test queued tracking
+  moves with feedback delays and missing observations.
 - [ ] After recovery proof and explicit approval, test temporary,
   observation-only execution first. Verify removal and return to stock.
   Physical lens control requires separate approval and calibrated bounds.

@@ -616,3 +616,73 @@ execution time and trusted inputs. Agreement cannot detect a shared
 sensor error or motion after the final observation. This replay covers
 an uncommitted request only. It does not undo a move already in flight
 or establish an X-H1 watchdog, timing budget or recovery path.
+
+### Interrupting a virtual lens move
+
+At `e663b4b` the [host replay](../tools/check_xh1_interrupt.py) ran the
+recorded ARM returns through the independent watchdog. Only requests
+4 and 8 changed the destination. Both simulated moves start at 2048
+and head toward 1434. The recorded guest wanted 1278. The 18 unchanged
+guest moves continued normally on abort.
+
+The independent owner latches abort. Until the next poll the lens
+continues along the old path. At detection, the model brakes from the
+current velocity with constant deceleration and holds at rest. With
+signed velocity `v` and acceleration limit `a`, stopping takes
+`abs(v)/a` periods and adds signed displacement `v*abs(v)/(2*a)`.
+A late poll can find the lens already stationary. The dwell starts
+when motion stops. Repeated aborts do not restart braking.
+
+**Stopping does not restore the old destination.** Every stop left
+at least 156 virtual units to the guest target. The model holds
+indefinitely until a new, on-time guest request after settling. No
+command received during braking or dwell is queued. The new approach
+starts at the actual stop position with zero speed. XNE remains disabled.
+
+The [results](../evidence/xh1-af-interruption.csv) cover 129 equally
+spaced fault times from launch to arrival, two detection delays,
+three profiles and both substitutions. These 1,548 cases repeat the
+same geometry on two different scans. Durations below are frame
+periods since the fault. Each column gives a separate sampled maximum.
+
+| Profile | Poll delay | Extra travel | Time to rest | Ready for guest | Guest arrival |
+|---|---:|---:|---:|---:|---:|
+| Ramp | 0 | 90.90 | 0.711 | 0.711 | 4.311 |
+| Ramp | 0.25 | 154.53 | 0.961 | 0.961 | 4.561 |
+| Pause | 0 | 90.90 | 0.711 | 0.961 | 4.561 |
+| Pause | 0.25 | 154.53 | 0.961 | 1.211 | 4.811 |
+| Slow | 0 | 115.13 | 1.131 | 1.631 | 5.921 |
+| Slow | 0.25 | 165.83 | 1.381 | 1.881 | 6.171 |
+
+The last column assumes a **synthetic** fresh request for 1278, one
+tick after rounding the ready time up to the next tick. Neither scan
+records a further guest request. For any phase of this cubic approach,
+a conservative travel bound is `V*delay + V²/(2*a)` using the peak
+speed `V = 1.5*614/duration`. At a quarter-period delay this gives
+154.87 units for ramp and pause and 166.03 for slow, rounded up.
+These are simulated limits. Actual position feedback, detection
+latency, continued guest scheduling, motor response and safe physical
+limits are unknown. This test covers a single approach from rest.
+It does not establish recovery of the X-H1 or its firmware.
+
+An independent high-precision calculation agreed on travel, stop time,
+position and readiness to within 1e−10 in every case. Local per-case CSV
+SHA-256 was `ecf86586ef47a47bc19cb719cd38aba0c4601cef74d2b1ff44a2a6cb0b2d68ab`.
+Another 25,000 random approaches (seed 193000) checked braking and
+restarting in both directions. Near the lower limit the old cubic
+calculation could round position to zero while velocity was nonzero.
+Evaluating the second half from the endpoint retained the remaining
+distance on 990 end-of-travel checks.
+
+Reproduce on a POSIX host with the archived XNE results and no camera.
+
+```sh
+python -m tools.check_xh1_interrupt > artifacts/interrupt.csv
+cmp artifacts/interrupt.csv evidence/xh1-af-interruption.csv
+python -m unittest discover -s tests -p test_xh1_interrupt.py -v
+```
+
+On Darwin 27.2.0 arm64 with Python 3.13.7, NumPy 2.5.5 and PyTorch
+2.15.0, all 258 tests passed. Both 40-episode seed 42 benchmarks
+matched prior outputs. The 24,000-trial [travel comparison](evaluation.md#travel-changes-the-ranking)
+also reproduced byte for byte after the change to the cubic.
