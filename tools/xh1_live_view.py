@@ -326,7 +326,82 @@ def measure_tracking(log, profile):
                 release_position=held[-1][1], release_error=errors[-1][1])
 
 
-def check_contrast(log, state, output, sweep=False, scene=None, *, with_positions=False, track=None, read_frames=None):
+def disc_amplitude(error):
+    """Integrate the linearly interpolated 8-pixel grating over a uniform disc."""
+    radius = abs(error) * 720 * 0.06 / (2 * 2048)
+    if not radius:
+        return 96.0
+
+    # Integrals of the half chord and its first moment on the unit circle.
+    def integrals(u):
+        height = math.sqrt(1 - u * u)
+        return (math.asin(u) + u * height) / 2, -(height ** 3) / 3
+
+    result = 0.0
+    area, moment = integrals(0)
+    for x in range(math.ceil(radius)):
+        end_area, end_moment = integrals(min(1, (x + 1) / radius))
+        start = math.cos(x * math.pi / 4)
+        slope = math.cos((x + 1) * math.pi / 4) - start
+        result += (start - slope * x) * (end_area - area) + slope * radius * (end_moment - moment)
+        area, moment = end_area, end_moment
+    return 96 * 4 * result / math.pi
+
+
+def scene_target(tick, track, scene, sweep):
+    if track:
+        return track_target(track, tick)
+    if sweep:
+        return 256 + max(0, min(tick - 2977600000, 6400000)) * 1536 // 6400000
+    return {"early": 640, "late": 1408, "unreachable": 2816}.get(scene, 1024)
+
+
+def check_disc(log, track=None, scene=None, sweep=False):
+    """Verify both consumers of the virtual disc model, including signed polarity."""
+    expected = Counter()
+    actual = Counter()
+    negative = 0
+    for line in log.splitlines():
+        event = re.fullmatch(r"XH1 (target|contrast|disc) tick=(\d+) (.*)", line)
+        if not event:
+            continue
+        kind, tick, fields = event.groups()
+        tick = int(tick)
+        row = dict(field.split("=") for field in fields.split())
+        pos = int(row["position" if kind == "target" else "pos"])
+        if kind != "disc":
+            if scene != "flat" and not (track == "occluded" and MOVE <= tick < VISIBLE):
+                expected[tick, pos] += 1
+            continue
+        target = scene_target(tick, track, scene, sweep)
+        error = pos - target
+        values = (abs(error) * 43.2 / 2048, error * 14.4 / 2048, disc_amplitude(error))
+        for key, value in zip(("diameter", "phase", "amp"), values):
+            if not math.isclose(float(row[key]), value, abs_tol=1e-8):
+                raise ValueError(f"Unexpected virtual disc {key}")
+        actual[tick, pos] += 1
+        negative += values[-1] < 0
+    if actual != expected or not actual:
+        raise ValueError("Missing or unmatched virtual disc observations")
+    return sum(actual.values()), negative
+
+
+def check_disc_frame(path, log, track=None, scene=None, sweep=False):
+    """Compare the last central 64x48 luminance crop with a settled signed grating."""
+    from PIL import Image
+
+    frames = re.findall(r"XH1 target tick=(\d+) position=(\d+)", log)
+    tick, pos = map(int, frames[-1])
+    amplitude = disc_amplitude(pos - scene_target(tick, track, scene, sweep))
+    luma = [round(126 + amplitude * math.cos(x * math.pi / 4)) for x in range(8)]
+    period = bytes((298 * (y - 16) + 128) >> 8 for y in luma)
+    with Image.open(path) as image:
+        if image.crop((328, 216, 392, 264)).convert("L").tobytes() != period * (8 * 48):
+            raise ValueError("Final image disagrees with disc grating")
+
+
+def check_contrast(log, state, output, sweep=False, scene=None, *, with_positions=False,
+                   track=None, read_frames=None, disc=False):
     """Match each candidate load to a preceding synthetic frame in the same half."""
     offset, length = {"1bc": (0x310, 80), "1c0": (0x2c70, 32), "1c8": (0x1568, 4)}[output]
     writes = {}
@@ -335,13 +410,11 @@ def check_contrast(log, state, output, sweep=False, scene=None, *, with_position
     for match in re.finditer(pattern, log):
         tick, reg, addr, pos, value = (int(field, 0) for field in match.groups())
         half, start = divmod(addr - 0x3f480000, 0x3690)
-        phase = max(0, min(tick - 2977600000, 6400000))
-        target = 256 + phase * 1536 // 6400000 if sweep else 1024
-        target = {"early": 640, "late": 1408, "unreachable": 2816}.get(scene, target)
-        if track:
-            target = track_target(track, tick)
+        target = scene_target(tick, track, scene, sweep)
         sigma = abs(pos - target) / 256
         expected = round(96 * 1024 * math.exp(-0.5 * (sigma * math.pi / 4)**2))
+        if disc:
+            expected = round(abs(disc_amplitude(pos - target)) * 1024)
         if scene == "flat" or (track == "occluded" and MOVE <= tick < VISIBLE):
             expected = 0
         if (reg != int(output, 16) or half not in (0, 1) or start != offset
@@ -460,6 +533,41 @@ def check_selector(log, mode, tick):
         raise ValueError(f"Unverified focus selector {mode} at S1")
 
 
+# X-H1 2.15 registration return, entry and post-receive message load.
+PHASE_TASKS = {
+    "main": (0x1ab3984, 0x1ab2e04, 0x1ab2e5c),
+    "sub0": (0x1ab3bdc, 0x1ab3a98, 0x1ab3acc),
+    "sub1": (0x1ab3c60, 0x1ab3ad8, 0x1ab3b0c),
+    "2d": (0x1acdd48, 0x1acdbd8, 0x1acdc24),
+}
+
+
+def phase_activity(log):
+    """Summarize guest execution only. A message ID does not establish phase data."""
+    probes = {pc: (name, kind) for name, pcs in PHASE_TASKS.items()
+              for kind, pc in zip(("registration", "entry", "message"), pcs)}
+    events = {name: Counter() for name in PHASE_TASKS}
+    for line in log.splitlines():
+        if not line.startswith("XH1 phase "):
+            continue
+        match = re.fullmatch(r"XH1 phase tick=(\d+) core=\d+ pc=(0x[0-9a-f]+) value=(\d+)", line)
+        if not match or int(match[2], 16) not in probes:
+            raise ValueError("Unrecognized phase task trace")
+        name, kind = probes[int(match[2], 16)]
+        tick, value = int(match[1]), int(match[3])
+        if kind == "message":
+            if not events[name]["entry"] or value > 65535:
+                raise ValueError("Invalid phase task message")
+            kind = f"{'early' if tick < 2970000000 else 'late'}_{value:#x}"
+        elif kind == "registration":
+            kind = f"return_{value:#x}"
+        events[name][kind] += 1
+    for name, counts in events.items():
+        if counts["entry"] != 1 or counts["return_0x0"] != 1:
+            raise ValueError(f"Unverified phase task startup for {name}")
+    return {name: dict(counts) for name, counts in events.items()}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-press", action="store_true", help="run the startup control")
@@ -480,6 +588,8 @@ def main():
                         help="scan the virtual range and use the guest's final 0x56 destination")
     parser.add_argument("--sample", choices=("frame", "live"),
                         help="reply to 0x21 selector 0x10 with frame or instantaneous position")
+    parser.add_argument("--phase-trace", action="store_true", help="observe phase AF task entries and message IDs")
+    parser.add_argument("--disc", action="store_true", help="use FujiMod disc blur on the virtual grating")
     parser.add_argument("--track", choices=("fixed", "move", "reverse", "occluded"),
                         help="hold S1 for 1200 ms and test motion after initial acquisition")
     parser.add_argument("--scene", choices=("flat", "unreachable", "early", "late"),
@@ -493,6 +603,10 @@ def main():
     parser.add_argument("--rescan-factor", type=int, choices=(1, 2, 4), default=1,
                         help="multiply only the virtual 0x1210 drive and busy interval during tracking")
     args = parser.parse_args()
+    if args.phase_trace and not args.scan:
+        parser.error("--phase-trace requires --scan")
+    if args.disc and (not args.scan or args.scene == "flat"):
+        parser.error("--disc requires --scan and a textured target")
     if args.rescan_factor != 1 and not args.track:
         parser.error("--rescan-factor requires --track")
     if args.track and (args.selector != "c" or not args.scan_limit or args.sample != "frame"
@@ -526,6 +640,10 @@ def main():
     for switch in ("IDLE_PROBE", "DMA_WORD_PROBE", "DMA_COMPLETION_PROBE", "FLASH_TRACE",
                    "DISPLAY_LANDMARKS", "LANGUAGE_PROBE", "KEY_CALIBRATION_PROBE"):
         env["XNE_XH1_" + switch] = "1"
+    if args.phase_trace:
+        env["XNE_XH1_PHASE_TRACE"] = "1"
+    if args.disc:
+        env["XNE_XH1_DISC"] = "1"
     if args.track:
         env["XNE_XH1_TRACK"] = args.track
         env["XNE_XH1_RESCAN_FACTOR"] = str(args.rescan_factor)
@@ -564,7 +682,7 @@ def main():
         "--candidate-callback", target / "debug/fujimod-decompress",
         "--update-flash", "--raw-sections", "--capture-frames", "--budget", "950000000" if args.late else "750000000",
         *(["--registered-lens"] if args.registered_lens else []),
-        "--wall-seconds", "320" if args.track else "240" if args.late else "180", "--trace-limit", "16384",
+        "--wall-seconds", "320" if args.track or args.disc or args.phase_trace else "240" if args.late else "180", "--trace-limit", "16384",
     ], env=env, cwd=root)
     receipt, = json.loads(output)
     folder = Path(receipt["frame_directory"])
@@ -587,6 +705,12 @@ def main():
             print("Verified synthetic replies:", check_feedback(receipt["stderr"], args.feedback))
         except ValueError as error:
             raise SystemExit(str(error)) from error
+    if args.phase_trace:
+        print("Phase task observations:", phase_activity(receipt["stderr"]))
+    if args.disc:
+        print("Disc observations and negative amplitudes:",
+              check_disc(receipt["stderr"], args.track, args.scene, args.sweep))
+        check_disc_frame(folder / "latest-bank0.png", receipt["stderr"], args.track, args.scene, args.sweep)
     manual = args.selector == "m"
     continuous = args.selector == "c"
     if args.travel:
@@ -595,9 +719,7 @@ def main():
                                   absolute=args.scan_limit, scan_factor=args.scan_factor, manual=manual,
                                   rescan_factor=args.rescan_factor)
             print("Verified drives, replies and targets:", counts)
-            if args.track:
-                print("AF-C tracking:", measure_tracking(receipt["stderr"], args.track))
-            elif args.selector and args.scan and args.scene != "flat":
+            if not args.track and args.selector and args.scan and args.scene != "flat":
                 target = {"early": 640, "late": 1408, "unreachable": 2816}.get(
                     args.scene, 1792 if args.sweep else 1024)
                 print("Virtual position errors:", tracking_error(receipt["stderr"], target))
@@ -630,7 +752,7 @@ def main():
     if args.contrast:
         reads = {}
         samples = check_contrast(receipt["stderr"], state, args.contrast, args.sweep, args.scene,
-                                 with_positions=True, track=args.track, read_frames=reads)
+                                 with_positions=True, track=args.track, read_frames=reads, disc=args.disc)
         if args.track:
             if __package__:
                 from .observe_xh1_focus import observe_rescans
@@ -672,6 +794,11 @@ def main():
         if green and peak:
             print(f"Minimum indicated contrast relative to replay peak {held / peak:.1%}")
     print(f"Last frame: {frame}")
+    if args.track:
+        try:
+            print("AF-C tracking:", measure_tracking(receipt["stderr"], args.track))
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
 
 
 if __name__ == "__main__":

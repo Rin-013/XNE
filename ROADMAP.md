@@ -66,6 +66,9 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] Measure [AF-C after acquisition](docs/xh1-startup-analysis.md#af-c-after-acquisition)
   with motion, reversals and occlusion. Record reacquisition, error,
   misses and lens reversals. All moving trials failed to reacquire.
+- [x] Exercise [FujiMod disc optics and trace phase tasks](docs/xh1-startup-analysis.md#disc-optics-and-phase-af-tasks).
+  Slower scanning restored AF-S. All four phase tasks started without
+  observed message loads. Phase detection remains unverified.
 - [ ] Resolve repeated AF-C hunting and exercise low light. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

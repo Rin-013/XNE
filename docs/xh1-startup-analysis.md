@@ -2365,3 +2365,81 @@ already brought the target back to 1024, increasing error from 254
 to 410. The stationary trials yielded no bracketed estimates.
 A scan can go stale before the next decision. These exploratory
 point estimates cannot establish an improvement in time in focus.
+
+## Disc optics and phase AF tasks
+
+The local disc fixture calls the pinned FujiMod imaging crate's
+`Optics::defocus`, `defocus_kernel` and `defocus_row` inside the
+separate emulator checkout. It keeps the eight-pixel grating, its
+unblurred amplitude and the same 0x1c0 statistics candidate. At full
+virtual travel the blur diameter is 6% of 720 pixels. The reported
+phase separation is 2% of the width for positive full travel and
+changes sign across the target. Both are X-T5 simulation defaults.
+Only blur affects the image and contrast. The phase number is a
+diagnostic computed from known scene geometry, never a guest input.
+
+A symmetric blur of a sinusoid can reverse its polarity. The renderer
+keeps the sign and the statistics buffer receives the magnitude.
+The XNE checker independently integrates a linearly interpolated
+grating over a uniform disc, compares each diagnostic with the render
+and statistics records, and checks the final 64 by 48 luminance crop
+byte for byte. A match tests the fixture. It cannot validate real optics.
+
+Run the following with the local phase fixture and private firmware.
+For AF-C use `--selector c --track fixed` instead of `--selector s`
+and substitute `move` or `reverse` as needed. The initial factor-2
+disc trials used the earlier disc fixture without `--phase-trace`.
+
+```sh
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late \
+  --contrast 1c0 --scan --sample frame --virtual-limit --travel near \
+  --scan-limit --scan-factor 3 --selector s --disc --phase-trace
+```
+
+With factor 2, AF-S requested 306 for target 1024 and showed zero
+green frames. All three AF-C trials were at zero immediately before
+scheduled motion. The tracking check deliberately rejects these runs
+as acquisition failures. The [offline results](../evidence/xh1-af-optics.json)
+retain their positions and commands. With factor 3 the AF-S scan
+requested 1014 and held 12 green frames at 78.24 central contrast.
+The crop matched the simulated defocused image. This falls short of
+the earlier unblurred Gaussian reference of 79.1.
+
+With factor 3 both fixed and moving AF-C runs requested 1014 at tick
+2,996,311,258 and finished the move at 2,999,191,258. The position
+at the last pre-motion frame was still 2048. Both missed the original
+deadline and remained excluded from the tracking comparison. Both
+alternated between 1014 and 2048 and showed ten green frames. Final
+central contrast was 78.24 for fixed and 10.56 for moving. A follow-up
+should delay the motion schedule in both profiles to allow acquisition.
+
+### Firmware phase task evidence
+
+In 2.15 the task-name switch compares IDs at 0xb88468 and
+0xb885f0–0xb88600. Its branches identify four phase AF labels.
+Independently, four descriptors with matching IDs and short names
+reference the entry points below. Each calls 0xd36f30 during startup.
+Each entry loop calls 0xd381a8 and loads a 16-bit field after return.
+The final probe in each row is immediately after that load.
+
+| ID | Task | Registration return PC | Entry PC | Message probe PC |
+| --- | --- | --- | --- | --- |
+| 87 | main | 0x1ab3984 | 0x1ab2e04 | 0x1ab2e5c |
+| 136 | sub0 | 0x1ab3bdc | 0x1ab3a98 | 0x1ab3acc |
+| 137 | sub1 | 0x1ab3c60 | 0x1ab3ad8 | 0x1ab3b0c |
+| 138 | 2D | 0x1acdd48 | 0x1acdbd8 | 0x1acdc24 |
+
+For the Gaussian controls remove `--disc`, use `--scan-factor 2` and
+replace the selector with `--no-press` or `--selector c --track move`.
+These controls and the three factor-3 disc replays recorded one entry per
+task, all four registration calls returning zero and no message loads.
+Sub1 entered on virtual core 1 and the others on core 0. The Gaussian
+AF-C run matched the uninstrumented run in lens commands, travel,
+rendered positions, contrast, per-core counts and end tick.
+
+The main task dispatches values 0x1725 through 0x172f. Routines at
+0x1abfd60 and 0x1abfdbc construct records for 0x1725 and 0x1726 with
+destination 87. Trace the callers of these candidate producers before
+inferring any sensor format. The probes establish task startup only.
+No live phase measurement, message payload semantics or hardware
+wiring has been established.

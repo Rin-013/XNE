@@ -1,0 +1,33 @@
+import unittest
+
+from tools.xh1_live_view import check_disc, disc_amplitude
+
+
+class DiscTests(unittest.TestCase):
+    def test_focus_and_polarity(self):
+        self.assertEqual(disc_amplitude(0), 96)
+        self.assertAlmostEqual(disc_amplitude(-512), -6.573108038, places=7)
+        self.assertEqual(disc_amplitude(512), disc_amplitude(-512))
+
+    def test_match_render_and_statistics_independently(self):
+        row = "XH1 disc tick=2996000000 pos=512 diameter=10.8 phase=-3.6 amp=-6.573108038\n"
+        log = (row + "XH1 target tick=2996000000 position=512\n" +
+               row + "XH1 contrast tick=2996000000 pos=512 value=6731\n")
+        self.assertEqual(check_disc(log), (2, 2))
+        for bad in (log.replace("phase=-", "phase="), log.replace("amp=-", "amp="),
+                    log.replace(row, "", 1), log.replace("position=512", "position=513")):
+            with self.assertRaises(ValueError):
+                check_disc(bad)
+
+    def test_phase_task_messages_require_observed_entry(self):
+        from tools.xh1_live_view import phase_activity, PHASE_TASKS
+
+        start = "".join(f"XH1 phase tick=100 core=1 pc={pc:#x} value=0\n"
+                        for pcs in PHASE_TASKS.values() for pc in pcs[:2])
+        event = "XH1 phase tick=2970000000 core=1 pc=0x1ab2e5c value=5925\n"
+        self.assertEqual(phase_activity(start + event)["main"], {"entry": 1, "return_0x0": 1, "late_0x1725": 1})
+        for invalid in (event, "", start * 2, start.replace("value=0", "value=1"),
+                        start + event.replace("5925", "65536"),
+                        start + event.replace("0x1ab2e5c", "0xdead")):
+            with self.assertRaises(ValueError):
+                phase_activity(invalid)

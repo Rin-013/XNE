@@ -1,0 +1,282 @@
+{
+  "base_commit": "6263935",
+  "host": "Darwin 27.2.0 arm64, Python 3.13.7",
+  "seed": null,
+  "instructions_per_run": 950000000,
+  "fixtures": {
+    "xh1-lens-disc-fixture.patch": "a64953ec021329601f86eaa577eb659c02a5adafdcc9ab266c1620c4e9684614",
+    "xh1-lens-phase-fixture.patch": "20cbe82b0fec1727bc5eeff179127c25d699763491781b52f78c0f5dd0b5224b"
+  },
+  "runs": {
+    "single_2": {
+      "destinations": [
+        0,
+        2048,
+        306
+      ],
+      "disc_observations": 358,
+      "negative_amplitudes": 338,
+      "sample_count": 10,
+      "green_frames": 0,
+      "central_peak": 71.71,
+      "final_contrast": 7.22
+    },
+    "fixed_2": {
+      "destinations": [
+        0,
+        2048,
+        0,
+        2048,
+        0,
+        2048,
+        0,
+        2048,
+        0,
+        306
+      ],
+      "disc_observations": 392,
+      "negative_amplitudes": 301,
+      "sample_count": 31,
+      "green_frames": 0,
+      "central_peak": 74.73,
+      "final_contrast": 7.22,
+      "initial_position": 0,
+      "tracking": "excluded: initial target missed"
+    },
+    "move_2": {
+      "destinations": [
+        0,
+        2048,
+        0,
+        2048,
+        0,
+        2048,
+        0,
+        2048,
+        0,
+        306
+      ],
+      "disc_observations": 392,
+      "negative_amplitudes": 299,
+      "sample_count": 31,
+      "green_frames": 0,
+      "central_peak": 72.06,
+      "final_contrast": 3.9,
+      "initial_position": 0,
+      "tracking": "excluded: initial target missed"
+    },
+    "reverse_2": {
+      "destinations": [
+        0,
+        2048,
+        0,
+        2048,
+        0,
+        2048,
+        0,
+        2048,
+        0,
+        306
+      ],
+      "disc_observations": 392,
+      "negative_amplitudes": 322,
+      "sample_count": 31,
+      "green_frames": 0,
+      "central_peak": 72.06,
+      "final_contrast": 7.22,
+      "initial_position": 0,
+      "tracking": "excluded: initial target missed"
+    },
+    "single_3": {
+      "destinations": [
+        0,
+        2048,
+        1014
+      ],
+      "disc_observations": 359,
+      "negative_amplitudes": 246,
+      "sample_count": 14,
+      "green_frames": 12,
+      "central_peak": 78.24,
+      "final_contrast": 78.24
+    },
+    "fixed_3": {
+      "destinations": [
+        0,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014
+      ],
+      "disc_observations": 394,
+      "negative_amplitudes": 253,
+      "sample_count": 33,
+      "green_frames": 10,
+      "central_peak": 78.24,
+      "final_contrast": 78.24,
+      "initial_position": 2048,
+      "tracking": "excluded: initial target missed",
+      "first_return_request": 2996311258,
+      "first_return_settle": 2999191258,
+      "motion_schedule": 2996800000
+    },
+    "move_3": {
+      "destinations": [
+        0,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014
+      ],
+      "disc_observations": 394,
+      "negative_amplitudes": 287,
+      "sample_count": 33,
+      "green_frames": 10,
+      "central_peak": 70.0,
+      "final_contrast": 10.56,
+      "initial_position": 2048,
+      "tracking": "excluded: initial target missed",
+      "first_return_request": 2996311258,
+      "first_return_settle": 2999191258,
+      "motion_schedule": 2996800000
+    }
+  },
+  "phase_task_probes": {
+    "main": [
+      "0x1ab3984",
+      "0x1ab2e04",
+      "0x1ab2e5c"
+    ],
+    "sub0": [
+      "0x1ab3bdc",
+      "0x1ab3a98",
+      "0x1ab3acc"
+    ],
+    "sub1": [
+      "0x1ab3c60",
+      "0x1ab3ad8",
+      "0x1ab3b0c"
+    ],
+    "2d": [
+      "0x1acdd48",
+      "0x1acdbd8",
+      "0x1acdc24"
+    ]
+  },
+  "phase_runs": {
+    "gaussian_move": {
+      "entry_ticks": {
+        "main": 1406340431,
+        "sub0": 1407220255,
+        "sub1": 1406410565,
+        "2d": 1406362325
+      },
+      "entry_core": {
+        "main": 0,
+        "sub0": 0,
+        "sub1": 1,
+        "2d": 0
+      },
+      "registration_returns": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "message_loads": 0,
+      "matches_prior_move_trace": true
+    },
+    "idle": {
+      "entry_ticks": {
+        "main": 1405545959,
+        "sub0": 1406421727,
+        "sub1": 1405614544,
+        "2d": 1405567853
+      },
+      "entry_core": {
+        "main": 0,
+        "sub0": 0,
+        "sub1": 1,
+        "2d": 0
+      },
+      "registration_returns": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "message_loads": 0
+    },
+    "single_3": {
+      "entry_ticks": {
+        "main": 1405532065,
+        "sub0": 1406406067,
+        "sub1": 1405601092,
+        "2d": 1405554208
+      },
+      "entry_core": {
+        "main": 0,
+        "sub0": 0,
+        "sub1": 1,
+        "2d": 0
+      },
+      "registration_returns": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "message_loads": 0
+    },
+    "fixed_3": {
+      "entry_ticks": {
+        "main": 1406340431,
+        "sub0": 1407220255,
+        "sub1": 1406410565,
+        "2d": 1406362325
+      },
+      "entry_core": {
+        "main": 0,
+        "sub0": 0,
+        "sub1": 1,
+        "2d": 0
+      },
+      "registration_returns": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "message_loads": 0
+    },
+    "move_3": {
+      "entry_ticks": {
+        "main": 1406340431,
+        "sub0": 1407220255,
+        "sub1": 1406410565,
+        "2d": 1406362325
+      },
+      "entry_core": {
+        "main": 0,
+        "sub0": 0,
+        "sub1": 1,
+        "2d": 0
+      },
+      "registration_returns": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "message_loads": 0
+    }
+  }
+}
