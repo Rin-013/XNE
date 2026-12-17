@@ -46,6 +46,12 @@ with the original crop, especially after a gap. **100% crop** shows
 fine detail. If the tracker switched subjects, select the frame, choose
 **Mark subject here** and click the correct subject's center.
 
+To compare automatic picks on a fresh burst, draw the first box and
+choose **Check picks before ranking…**. Mark the subject and label
+each frame before seeing any scores. **Compare** runs a fixed crop,
+ordinary tracking and wider search. The [comparison guide](docs/burst.md#check-picks-before-ranking)
+explains misses, uncertain picks and optional local JSON reports.
+
 The [reviewer](docs/burst.md#visual-burst-review) runs locally in the
 project venv with Tk, Pillow and NumPy. It leaves originals untouched.
 No camera connection is needed.

@@ -462,3 +462,99 @@ runs from ranking to display took 1.41 and 1.46 seconds. Both selected
 frame eight like the command line, detected both returning frames and
 matched the center source pixel in the zoomed view. All input checksums
 were unchanged. This does not establish real-photo accuracy.
+
+## Check picks before ranking
+
+Use this option on a fresh burst to compare automatic methods against
+your own judgment. Keep each burst from one capture session together.
+Use separate sessions to try settings and to evaluate them. For
+independent assessment, use a reviewer who has not seen the suggested
+picks. The app cannot tell if someone previously viewed the same files.
+
+1. Open the exports in [Burst Review](#visual-burst-review). Choose
+   **Low light** if needed. Pick one identifiable detail and decide
+   how sharp it must look at full size before viewing the remaining
+   frames. Draw its box on frame one. Start with a visible subject.
+2. Choose **Check picks before ranking…**. The first frame uses the
+   supplied box. On later frames click the center of the same detail.
+   The box keeps the same dimensions. Inspect **100% crop**, then
+   choose **Sharp** or **Soft**. Choose **Absent** when the subject
+   is out of view or hidden. Choose **Unsure** when identity or
+   sharpness cannot be judged. Both are available after frame one.
+3. Use **Back** and **Next** to review labels. Moving a box clears
+   that grade. **Compare** becomes available after every frame has
+   a grade. Close during scoring to cancel without seeing partial
+   results. Results disable another check on that loaded burst.
+4. **Save report…** optionally creates a new local JSON file. It
+   never replaces a file. The report lists grades and results in
+   frame order, one-based picks, the low-light setting and timings.
+   It omits filenames, image data, coordinates and EXIF. Keep notes
+   on capture settings, camera, lens, session and code revision
+   separately. Keep the reports and photos private.
+
+### Reading the comparison
+
+Each method sees the first box and the same photos in the same order.
+Fixed always scores that box. Track and Wider start independent trackers
+with ordinary and expanded search respectively. The main window's
+Wider search switch has no effect on this comparison. Later human
+locations, exclusions and grades never guide the predictions.
+A file identity, size or modification time change detected between
+loading, labeling and scoring invalidates the check.
+
+- A **sharp** winner must cover the intended detail and have a Sharp
+  label. A **soft** winner covered the detail but failed the sharpness
+  judgment. A winner on an Unsure frame stays **unknown**. All frames
+  remain in the input and no runner-up is substituted.
+- **On target** counts visible matches with at least 75% intersection
+  over union with the human box. **Missed** means no box on a visible
+  subject. **Off target** means insufficient overlap, which may
+  reflect marking error, scale change or a different subject.
+- **Absent hits** count selections of a region while the subject is
+  absent. Fixed always scores these frames. The report calls these
+  per-frame outcomes `false_match`. The supplied first frame can win,
+  but does not count toward tracking totals. Unsure frames are also
+  outside the localization counts.
+
+Report outcomes across bursts, including misses, unknowns and bursts
+with no sharp frames. File processing times include loading and
+scoring and exclude human interaction. These labels are subjective.
+They cannot establish optical calibration, AF lock, lens response,
+or improvement over stock X-H1 autofocus.
+
+### Generated label checks
+
+The [comparison table](../evidence/burst-check.csv) uses the same
+404 generated bursts as the recovery test. Locations and visibility
+come from the generator. Visible blur radii at most 0.7 count as
+sharp. There are no human judgments in this table. The tests use
+the low-light score throughout.
+
+| Sharp picks, each out of 40 | Fixed | Track | Wider |
+|---|---:|---:|---:|
+| Still | 40 | 40 | 40 |
+| Moving | 4 | 40 | 40 |
+| Clean return after a gap | 11 | 34 | 40 |
+| Two copies at return | 10 | 31 | 40 |
+| Only a replacement returns | 11 | 34 | 19 |
+| Parallel copy during occlusion | 4 | 4 | 4 |
+
+In the parallel case both trackers matched all 200 visible details
+after frame one but also scored all 80 absent frames. The copy won
+36 of 40 bursts. Counting only visible matches would conceal this
+failure. Relabeling a return as a replacement changed its evaluation
+without changing the selected frame.
+
+Reproduce from the XNE directory on the same Mac used for window
+checks. The two window tests require a desktop session.
+
+```sh
+.venv/bin/python -m tools.check_burst_labels > artifacts/burst-check.csv
+cmp artifacts/burst-check.csv evidence/burst-check.csv
+XNE_TEST_TK=1 .venv/bin/python -m unittest tests.test_review tests.test_burst_check
+```
+
+At `4680ffe`, 287 non-window tests and both window tests passed.
+Both 40-episode seed 42 benchmarks reproduced. Two local comparisons
+matched excluding timing. The 3,232 per-frame results for each tracker
+and all their winners agreed with the earlier recovery test records.

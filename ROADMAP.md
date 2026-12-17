@@ -316,6 +316,10 @@ Only offline work is currently authorized.
   Draw the original box, inspect matches after gaps, exclude false picks
   and correct the tracker from a chosen frame. Verified on generated
   exports only. Manual corrections are assisted results.
+- [x] [Collect labels before comparing automatic picks](docs/burst.md#check-picks-before-ranking).
+  The Mac reviewer compares fixed and moving crops on one burst.
+  Generated fixtures verified label handling, including uncertain picks.
+  No independent X-H1 measurements have been collected.
 - [ ] Test low-light tracking on real moving subjects. Check keeper rate,
   missed edges and processing delay on independently labeled X-H1 exports.
   Report fixed framing separately.
