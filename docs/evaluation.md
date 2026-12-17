@@ -1974,3 +1974,38 @@ Two runs matched. Separate integration verified 12,800 paths across
 3,200 cases and all 80 rows. The previous restart table reproduced
 unchanged. Local log SHA-256 is
 `78178c67c0b2e5d4139a1db8e87a3cbc5ea7afedf8f489056d951ecf0dd4c206`.
+
+### Exposure during a probe trial design
+
+Keep the previous nominal approach and the guarded two-reading
+controller. Starting at frame 14, integrate each exposure over eight
+evenly spaced midpoint samples ending at the capture time. Use a
+duration of one eighth of a period for the primary comparison and
+one half for a stress test. Average signed stripe amplitudes before
+quantization and add noise once. Keep the target fixed from frame 20
+while the lens continues moving. Require the entire exposure after
+settling except for the explicitly tested moving frame.
+
+Compare three paths using identical noise, jitter and preview losses.
+The baseline uses only settled crops. The queued path may use the
+next frame during a 160-unit direction probe. Match the unsigned
+reading at the mean sampled lens position with the two original
+candidates. Keep the existing displacement and ambiguity checks.
+Reject readings or proposed endpoint changes within the existing
+noise floor. A valid correction starts from the probe endpoint after
+the full quarter-period rest. A timing control uses the same evidence
+but waits until 2.2 periods after the original trigger. A missed
+deadline, lost crop, invalid fit or ambiguous match leaves the pending
+settled read intact. Do not queue beyond the scoring horizon.
+
+Use development seeds 110000–110019 and validation seeds 111000–111099.
+Keep the preceding turn, continuing, slow and stationary cases with
+both light levels and blur models. Include a flat control from frame
+14 and test complete loss and deadline ties. Score all original ticks.
+Report queued moves, direction errors against the independent target
+at move start, three-frame recovery, final eight-frame holds, absolute
+error and renewed reversals as before. Use paired bootstrap seed 112000.
+Require lower post-stop mean error and more final holds on turns
+in both lights than settled reads alone, with no additional failures,
+stationary hold losses or renewed reversals. Check the timing control
+separately. All timings and exposure lengths remain hypothetical.
