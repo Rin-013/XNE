@@ -114,3 +114,31 @@ def consensus(original, time, capture, anchor, values, clipped, profile, *, conf
             return revise(original, time, (a+b)/2, 0, profile)
         return None
     return correction(original, time, capture, values, clipped, profile, selective=False)
+
+
+def protect_drift(confirmed, capture, values, clipped, history, profile):
+    """Compare preserving the original slow forecast with fitting recent motion."""
+    if confirmed is None or confirmed.tail.velocity or values is None or clipped:
+        return confirmed, confirmed
+    old = confirmed.original
+    remaining = NOMINAL-capture
+    keep = confirmed
+    if 0 < abs(old.velocity) <= 16 and all(
+            abs(old.endpoint-old.velocity*(remaining+age)-value) <= 16
+            for age, value in enumerate(reversed(values))):
+        keep = None  # Leave the approach and tracking segment untouched.
+
+    if len(history) != 3:
+        raise ValueError("Expected capture slots six through eight")
+    points = [(i-4, y) for i, y in enumerate((*history, *values)) if y is not None]
+    if len(points) < 4:
+        return keep, confirmed
+    mx = sum(x for x, _ in points)/len(points)
+    my = sum(y for _, y in points)/len(points)
+    slope = sum((x-mx)*(y-my) for x, y in points)/sum((x-mx)**2 for x, _ in points)
+    intercept = my - slope*mx
+    if (abs(slope) > 16 or abs(slope*points[0][0]) < 16
+            or any(abs(intercept + slope*x - y) > 12 for x, y in points)):
+        return keep, confirmed
+    destination = min(UPPER, max(0, intercept + remaining*slope))
+    return keep, revise(old, confirmed.time, destination, slope, profile)

@@ -7,7 +7,7 @@ from statistics import mean
 
 from .check_xh1_delivery import forecast, observations, schedules, settled_targets
 from .check_xh1_forecast import FRAME, TRAVEL, chart_scene
-from .xh1_feedback import Preview, consensus, correction, read_pair, revise
+from .xh1_feedback import Preview, consensus, correction, protect_drift, read_pair, revise
 from .xh1_travel import NOMINAL, PROFILES, UPPER, plan
 
 PROFILE = PROFILES["pause"]
@@ -15,7 +15,20 @@ MODES = ("moving", "late_stop", "late_reverse", "blind_reverse", "slow", "stop",
          "slow_stop", "reverse", "random_stop", "random_reverse")
 
 
-def paths(scan, model, light, mode, seed, sign, *, stops=False):
+def prior_slots(samples, delays, clipped, start, decision):
+    """Retain capture spacing and reset at a rejected delivered measurement."""
+    slots = [None]*3
+    for i in range(6, 9):
+        if delays[i] is None or start + i*FRAME + delays[i] >= decision:
+            continue
+        if samples[i] is None or clipped[i]:
+            slots = [None]*3
+        else:
+            slots[i-6] = samples[i]
+    return slots
+
+
+def paths(scan, model, light, mode, seed, sign, *, stops=False, drift=False):
     row, start, decision, _ = scan
     request = row["tick"]
     target, sequence, render = chart_scene(scan, model, light, 0 if mode == "still" else sign, seed, mode)
@@ -48,16 +61,20 @@ def paths(scan, model, light, mode, seed, sign, *, stops=False):
         options[label + "_control"] = (revise(original, time, first, original.velocity, PROFILE)
                                         if update else None)
         options[label] = update
-    if stops:
+    if stops or drift:
         for label in ("median", "confirmed"):
             options[label] = consensus(original, time, capture, now["latest"], values, noisy,
                                        PROFILE, confirm=label == "confirmed")
         options["confirmed_control"] = options["all_control"] if options["confirmed"] else None
+    if drift:
+        history = prior_slots(samples, delays, clipped, start, decision)
+        options["preserve"], options["refit"] = protect_drift(
+            options["confirmed"], capture, values, noisy, history, PROFILE)
     return original, options, target
 
 
-def trial(scan, model, light, mode, seed, sign, *, stops=False):
-    original, options, target = paths(scan, model, light, mode, seed, sign, stops=stops)
+def trial(scan, model, light, mode, seed, sign, *, stops=False, drift=False):
+    original, options, target = paths(scan, model, light, mode, seed, sign, stops=stops, drift=drift)
     request = scan[0]["tick"]
     _, frames = settled_targets(target, request)
     start = NOMINAL + (-(request+TRAVEL) % FRAME)/FRAME
@@ -75,7 +92,7 @@ def trial(scan, model, light, mode, seed, sign, *, stops=False):
     return results
 
 
-def report(seeds, output, *, stops=False):
+def report(seeds, output, *, stops=False, drift=False):
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["light", "motion", "method", "n", "revised", "held", "gained", "lost",
                      "frame_mae", "p95", "travel", "reversals", "unfinished"])
@@ -83,11 +100,11 @@ def report(seeds, output, *, stops=False):
     for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
         _, scan = [s for s in observations() if s[0]["run"] == name]
         scans.append((scan, model))
-    modes = (*MODES, "still") if stops else MODES
+    modes = (*MODES, "still") if stops or drift else MODES
     for light in ("normal", "dim"):
         for mode in modes:
             signs = (0,) if mode == "still" else (-1, 1)
-            cases = [trial(scan, model, light, mode, seed, sign, stops=stops)
+            cases = [trial(scan, model, light, mode, seed, sign, stops=stops, drift=drift)
                      for scan, model in scans for sign in signs for seed in seeds]
             baseline = [max(c["original"][0]) <= 32 for c in cases]
             for method in cases[0]:
@@ -106,7 +123,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
     parser.add_argument("--stops", action="store_true", help="include three-reading stop tests")
+    parser.add_argument("--drift", action="store_true", help="include slow tracking checks")
     args = parser.parse_args()
-    start = 96000 if args.stops else 94000
+    start = 98000 if args.drift else 96000 if args.stops else 94000
     seeds = range(start, start+250) if args.validation else range(93000, 93050)
-    report(seeds, sys.stdout, stops=args.stops)
+    report(seeds, sys.stdout, stops=args.stops, drift=args.drift)

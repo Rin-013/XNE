@@ -2,10 +2,10 @@ from dataclasses import replace
 import unittest
 from unittest.mock import patch
 
-from tools.check_xh1_feedback import PROFILE, paths, trial
+from tools.check_xh1_feedback import PROFILE, paths, prior_slots, trial
 from tools.check_xh1_path import FRAME, observations, trial as initial_trial
 from tools.check_xh1_travel import scores
-from tools.xh1_feedback import Preview, consensus, correction, read_pair, revise
+from tools.xh1_feedback import Preview, consensus, correction, protect_drift, read_pair, revise
 from tools.xh1_travel import NOMINAL, plan
 
 
@@ -59,6 +59,36 @@ class FeedbackTests(unittest.TestCase):
         self.assertEqual(update(1300, (1340, 1364), noisy=True).tail.endpoint, 1340)
         self.assertEqual(update(1300, (1340, 1364)).tail.velocity, 24)
 
+    def test_pre_drive_slots_respect_delivery_and_reset(self):
+        delays = [1]*9
+        samples = list(range(9))
+        flags = [False]*9
+        def collect():
+            return prior_slots(samples, delays, flags, 0, 8*FRAME+1)
+        self.assertEqual(collect(), [6, 7, None])
+        delays[6] = None
+        self.assertEqual(collect(), [None, 7, None])
+        delays[6] = 1
+        samples[7] = None
+        self.assertEqual(collect(), [None]*3)
+        samples[7] = 7
+        flags[7] = True
+        self.assertEqual(collect(), [None]*3)
+
+    def test_slow_refit_keeps_capture_spacing(self):
+        old = plan(1448, 1456, PROFILE, 64)
+        stopped = revise(old, 2, 1424, 0, PROFILE)
+        def apply(history, clipped=False):
+            return protect_drift(stopped, 1.6, (1424, 1432), clipped, history, PROFILE)
+        keep, refit = apply([1400, None, 1416])
+        self.assertIsNone(keep)
+        self.assertEqual(refit.tail.endpoint, 1448)
+        self.assertEqual(refit.tail.velocity, 8)
+        self.assertEqual(apply([1400, 1408, 1416], True), (stopped, stopped))
+        self.assertEqual(apply([None, None, 1416]), (None, stopped))
+        self.assertEqual(apply([1400, 1510, 1416]), (None, stopped))
+        self.assertEqual(apply([1424, 1424, 1424]), (None, stopped))
+
     def test_unreachable_reversal_brakes_first(self):
         x, v = self.original.sample(2)
         update = revise(self.original, 2, 1900, 48, PROFILE)
@@ -100,7 +130,7 @@ class FeedbackTests(unittest.TestCase):
             _, scan = [s for s in observations() if s[0]["run"] == name]
             for seed in range(93000, 93004):
                 def run(mode):
-                    return paths(scan, model, "normal", mode, seed, 1, stops=True)
+                    return paths(scan, model, "normal", mode, seed, 1, drift=True)
                 original, updates, target = run("moving")
                 for mode in ("late_stop", "late_reverse"):
                     self.assertEqual(original, run(mode)[0])
