@@ -3436,3 +3436,30 @@ from 57,600 paths. Local path CSV SHA-256 was
 `0cdc542879df90ce10fa5cb8a5c1f767209a12018a0c6af27c4a8af7753eec8c`.
 All 272 tests passed. Both seed 42 benchmarks with 40 episodes, both
 prior focus reports and both interruption tables reproduced.
+
+### Braking during the approach
+
+Use development seeds 204000–204009 and validation seeds 205000–205099.
+Use the same archived request, synthetic targets, optics, noise, loss,
+profiles, three scored positions and guest handoff as the later preview
+comparison. Compare with wait. Use the scheduled preview ending at
+2.61573 and decide one tick after delivery, before nominal arrival.
+If the preview is missing, clipped or inconsistent, keep wait. No
+change to the ARM proposal, abort latch or braking limits.
+
+Test braking when every current candidate lies beyond 1434 by more
+than 32 units and closer to the predicted braking endpoint than to
+1434. Also test projecting the last change to nominal arrival when
+the previous and current clear observations each have one possible
+position. Cap the slope at ±64 and ignore changes of 12 or less.
+Otherwise use the same current candidates. Treat these as synthetic
+assumptions. A brake cancels every later correction until guest
+handoff. Use no future preview or target in the choice.
+
+Count sharp first frames and sustained holds with timely acceptance.
+Record brake count, losses and gains, final error, guest busy and
+late arrivals separately. Check both directions, stationary and
+flat controls. Resample paired seeds 2,000 times with seed 206000.
+Check the best possible gain from choosing between braking and wait
+with hindsight on delivered previews, for diagnosis only. Keep the
+default unchanged on any tradeoff.

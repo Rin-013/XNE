@@ -3,12 +3,29 @@ import os
 import socket
 import unittest
 
-from tools.check_xh1_tail_focus import (LATER, PROFILES, Preview, Reachable, decision, deferred,
-                                        drift_rate, launch, rate_for, schedules, target, trial)
+from tools.check_xh1_tail_focus import (APPROACH, LATER, PROFILES, Preview, Reachable, brake_time,
+                                        decision, deferred, drift_rate, launch, rate_for,
+                                        schedules, target, trial)
 from tools.xh1_travel import FRAME, plan
 
 
 class DecisionTests(unittest.TestCase):
+    def test_brake_needs_clear_agreement_and_preserves_room_to_stop(self):
+        p = PROFILES["ramp"]
+        m = plan(1434, 1434, p, 0)
+        old = Preview(1.61, 1.7, 0, 0, 350, Reachable(1, {1420}, 32), None)
+        new = Preview(2.61, 2.7, 0, 0, 100, Reachable(2, {1450}, 32), None)
+        self.assertIsNone(brake_time(m, p, old, new, project=False))
+        self.assertEqual(brake_time(m, p, old, new, project=True), 2.7+1/FRAME)
+        self.assertIsNone(brake_time(m, p, None, new, project=True))
+        for h in (Reachable(2, {1466, 1520}, 32), Reachable(2, {1510}, 64), Reachable(2, set(), 32)):
+            self.assertIsNone(brake_time(m, p, old, new._replace(history=h), project=True))
+        high = new._replace(history=Reachable(2, {1470, 1510}, 32))
+        self.assertIsNotNone(brake_time(m, p, old, high, project=False))
+        self.assertIsNone(brake_time(m, p, old, high._replace(arrival=3.6), project=True))
+        slow = PROFILES["slow"]
+        self.assertIsNone(brake_time(plan(1434, 1434, slow, 0), slow, old, high, project=True))
+
     def test_both_signs_must_support_drive(self):
         for choices, floor, rate in ((set(), 32, 0), ({1300, 1500}, 32, 0),
                                      ({1466}, 32, 0), ({1467}, 32, 33),
@@ -74,6 +91,18 @@ class DecisionTests(unittest.TestCase):
 
 @unittest.skipUnless(os.name == "posix", "Local ARM return replay")
 class HandoffTests(unittest.TestCase):
+    def test_early_brake_cancels_the_follow_up_and_returns_to_the_guest(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("synthetic crops require NumPy")
+        record, row = next(schedules())
+        r = trial(record, row, PROFILES["ramp"], "gaussian", "normal", "stop",
+                  204002, 1, methods=APPROACH)
+        self.assertFalse(r["wait"][0])
+        self.assertTrue(r["project"][0] and r["project"][-1])
+        self.assertFalse(any(r["project"][i] for i in (4, 6, 8)))
+
     def test_later_preview_resolves_reversal_after_a_continuing_target_has_escaped(self):
         try:
             import numpy
