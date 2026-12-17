@@ -195,6 +195,13 @@ class DeliveryTests(unittest.TestCase):
                     vectors.append((period, horizon, slots))
         for x in (0, 1, 2047, 2048):
             vectors.append((2, 1, [None]*3 + [x, x+1 if x in (0, 2047) else x-1]))
+        # Half ties across both reflection points, including a carry into
+        # the next period. Exercise negative slopes and >32-bit quotients.
+        for a, b in ((0, 1), (1, 0)):
+            for horizon in (4091, 4093, 4095, 4097, 8187, 8189, 8191, 8193, 8195, limit):
+                vectors.append((2, horizon, [None]*3 + [a, b]))
+        for a, b in ((0, 2048), (2048, 0), (0, 0)):
+            vectors.append((1, limit, [None]*3 + [a, b]))
         expected, cases = [], []
         for period, horizon, slots in vectors:
             y = exact_line(slots, period, horizon)
@@ -206,9 +213,16 @@ class DeliveryTests(unittest.TestCase):
             self.skipTest("no C compiler")
         with tempfile.TemporaryDirectory() as tmp:
             exe = Path(tmp) / ("fit.exe" if os.name == "nt" else "fit")
-            subprocess.run([cc, "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror", "-Iruntime",
-                            "tests/fit_replay.c", "runtime/fit5.c", "runtime/observer.c",
-                            "-o", str(exe)], cwd=ROOT, check=True)
-            result = subprocess.run(shlex.split(os.environ.get("XNE_RUNNER", "")) + [str(exe)],
-                                    input="\n".join(cases), text=True, check=True, capture_output=True)
-        self.assertEqual(list(map(int, result.stdout.splitlines())), expected)
+            obj = Path(tmp) / "fit5.o"
+            flags = [cc, "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror", "-Iruntime"]
+            for mode in ("-fhosted", "-ffreestanding"):
+                with self.subTest(mode=mode):
+                    # Only the predictor is freestanding. Keep stdin and assertions
+                    # available to the driver in both builds.
+                    subprocess.run([*flags, mode, "-c", "runtime/fit5.c", "-o", str(obj)],
+                                   cwd=ROOT, check=True)
+                    subprocess.run([*flags, "tests/fit_replay.c", str(obj), "runtime/observer.c",
+                                    "-o", str(exe)], cwd=ROOT, check=True)
+                    result = subprocess.run(shlex.split(os.environ.get("XNE_RUNNER", "")) + [str(exe)],
+                                            input="\n".join(cases), text=True, check=True, capture_output=True)
+                    self.assertEqual(list(map(int, result.stdout.splitlines())), expected)

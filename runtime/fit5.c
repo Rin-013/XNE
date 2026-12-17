@@ -1,6 +1,33 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "fit5.h"
 
+/* For validated inputs |num| < 2^54 and 0 < den < 2^42. Rounding
+   to nearest even commutes with reflection about the integer stops
+   and translation by the even 4096-unit period. Only 12 quotient
+   bits and the exact remainder matter, even for long horizons. */
+static uint16_t reflected(int64_t num, uint64_t den) {
+    uint64_t rem = (uint64_t)(num < 0 ? -num : num);
+#if __STDC_HOSTED__
+    uint32_t q = (uint32_t)(rem / den) & 4095u;
+    rem %= den;
+#else
+    /* Avoid a 64-bit division runtime on freestanding 32-bit targets. */
+    uint64_t unit = den;
+    uint32_t q = 0;
+    while (unit <= (rem >> 1)) unit <<= 1;
+    do {
+        q = (q << 1) & 4095u;
+        if (rem >= unit) {
+            rem -= unit;
+            ++q;
+        }
+        unit >>= 1;
+    } while (unit >= den);
+#endif
+    if (2*rem > den || (2*rem == den && (q & 1u))) ++q;
+    return (uint16_t)(q > 2048 ? 4096 - q : q);
+}
+
 int xne_fit5(const int16_t slots[5], uint32_t period, uint32_t horizon,
              uint16_t *position) {
     if (!slots || !period || !position || slots[4] < 0) return -1;
@@ -25,13 +52,7 @@ int xne_fit5(const int16_t slots[5], uint32_t period, uint32_t horizon,
     int64_t den = n*d*period;
     int64_t num = sy*d*period + slope*(n*horizon - sx*period);
 
-    /* Reflect at the simulation bounds, then round once, ties to even. */
-    num %= 4096*den;
-    if (num < 0) num = -num;
-    if (num > 2048*den) num = 4096*den - num;
-    int64_t q = num / den, twice = 2*(num % den);
-    if (twice > den || (twice == den && (q & 1))) ++q;
-    *position = (uint16_t)q;
+    *position = reflected(num, (uint64_t)den);
     return 0;
 }
 
