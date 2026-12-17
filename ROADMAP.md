@@ -216,6 +216,9 @@ Only offline work is currently authorized.
 - [x] [Link all four observation modules without runtime libraries](docs/embedded-runtime.md#freestanding-arm-link).
   The Cortex-A7 test build links without a division helper. Host tests
   verified integer predictions. Camera execution remains unverified.
+- [x] [Run the observer and selector together under ARM emulation](docs/embedded-runtime.md#arm-execution-check).
+  Strict alignment fixed a fault in the test profile. Both predictors
+  preserved synthetic guest positions in all seven fault scenarios.
 - [ ] Verify available compute, memory, image inputs and deadlines.
   Measure worst-case runtime, stack, RAM, power and heat on the intended
   target under separate authorization. Mac and emulator timings cannot

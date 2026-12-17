@@ -274,8 +274,64 @@ horizons of 3,134,119 and 3,747,744. Median batch averages across
 20 batches of 262,144 calls were 12.85 ns for the prior fit, 8.89 ns
 for the new hosted fit and 18.03 ns for the freestanding arithmetic.
 Every batch summed to 267470208. The freestanding calculation costs
-more on this host. The ARM objects were not executed on the Mac and
-no target timing or worst-case deadline has been established.
+more on this host. These timings cover native Mac code only.
+
+### ARM execution check
+
+At `b9a1fc8`, the [self-test](../tests/arm_pipeline.c) ran in a separate
+Unicorn process using its default Cortex-A7 model in ARM mode. Only
+XNE code and synthetic inputs ran. This profile makes no claim about
+the X-H1's CPU configuration, memory layout or deadlines.
+
+Apple clang 21 initially emitted a word store at offset 18 into the
+result of `xne_poll`. The emulator stopped on that instruction. Adding
+`-mno-unaligned-access` to the freestanding build fixed the exception
+with the CPU settings unchanged. Runtime code grew from 5,716 to 5,720
+bytes, excluding the test and model.
+
+The [generator](../tests/test_fixed.py) uses seed 158000 for 512 histories.
+Each run compared the plain and turn fits, raw FocusNet and motion
+correction with Python. Both the turn fit and corrected model passed
+through the selector across a 32-bit clock boundary. Per run, 1,024
+ready proposals were accepted and 7,168 guest positions were retained
+on deadline completion, stalls, failures, expiry, abort, low confidence
+or excessive displacement. All duplicate requests returned no decision.
+These checks establish agreement and fallback behavior only.
+
+| Weights | Emulated instructions including tests | Largest observed stack depth |
+|---|---:|---:|
+| Random fixture, seed 123 | 7,547,675 | 304 bytes |
+| Local trained checkpoint | 7,549,135 | 304 bytes |
+
+The stack depth includes the test callers and covers only these paths.
+Corrupting the expected fit on row seven returned `0x701`. Stopping
+after 100 instructions produced a successful emulator status but failed
+the return checks. Both controls were repeated with the committed build.
+
+Run the automated test locally or with the ARM workflow's compiler and
+QEMU settings. To reproduce the separate bare ARM build on the Mac, use
+the LLVM directory above and an empty local output directory.
+
+```sh
+.venv/bin/python -m unittest discover -s tests -p test_fixed.py -k pipeline -v
+p=artifacts/arm-check
+mkdir -p "$p"
+PYTHONPATH=tests .venv/bin/python -c 'from test_fixed import fixture, pipeline_headers, quantize
+from pathlib import Path
+pipeline_headers(Path("artifacts/arm-check"), quantize(fixture()))'
+.venv/bin/python -m tools.check_arm_link --llvm-bin "$bin" --pipeline-dir "$p"
+"$bin/llvm-nm" "$p/pipeline.elf" | grep ' xne_test$'
+"$bin/llvm-objcopy" -O binary "$p/pipeline.elf" "$p/pipeline.bin"
+```
+
+The local runner used Unicorn revision `a98625a8`. It loaded the flat
+image at the start of text (`0x10000`, read/execute), entered `xne_test`
+and set SP to the top of one 4 KiB read/write page at `0x201000`.
+LR pointed to the stop address `0x300000`. Limits were five seconds
+and 20 million instructions. Require a clean stop at that address,
+restored SP and R0 equal to `0x584e0200`. The runner and weights stay
+local. For the trained run the generated weights header had SHA-256
+`dd56a656030e4e1867e435197a9fdf01d375ddded676d6875da8a9d1b33d9968`.
 
 ### Guest fallback in offline replay
 
