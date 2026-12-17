@@ -151,8 +151,9 @@ and recovery are open feasibility questions. There is no installable build.
   eliminated observed direction errors but missed some dim recoveries.
 - [x] [Estimate clipping per chart phase](docs/evaluation.md#brightness-dependent-clipping-results).
   More valid dim readings restored recovery but led to more searches.
-- [ ] Test whether a sustained change from the last sharp image can
-  distinguish subject movement from a false restart after a hold.
+- [x] [Compare contrast changes with waiting one frame](docs/evaluation.md#sharp-chart-departure-results).
+  All three rules reduced unnecessary searches at rest but missed more
+  recoveries in some moving scenes. Keep the existing controller.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

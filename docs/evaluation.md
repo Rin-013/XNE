@@ -2792,3 +2792,53 @@ frame 20 when the rounded lens position was within 32 at the decision
 frame. Prefer fewer such probes and late reversals with more stationary
 holds, without increasing recovery failures after motion or introducing
 wrong finishing corrections. Check each dim noise condition separately.
+
+### Sharp chart departure results
+
+**Keep the existing controller.** All three experimental rules
+reduced unnecessary searches at rest. Each also missed more recoveries
+in at least one moving condition. The [full comparison](../evidence/xh1-af-anchor.csv)
+uses the same virtual chart, timing and tolerance as the clipping test.
+
+The stationary counts cover 600 dim trials per rule. Each moving
+column counts failures in 1,200 dim trials. A hold requires all eight
+frames from 28 to 35 within 32 units. A failure means no three-frame
+run in that window. A stalled lens can therefore produce fewer searches
+and more failures at the same time.
+
+| Rule | Stationary probes in focus | Late reversals at rest | Stationary holds | Stationary failures | Departure failures | Resumed failures | Frozen after turns failures |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Control | 172 | 178 | 377 | 130 | 773 | 646 | 454 |
+| Wait | 84 | 108 | 401 | 139 | 818 | 671 | 506 |
+| Contrast | 91 | 114 | 398 | 139 | 799 | 664 | 504 |
+| Stable | 123 | 136 | 394 | 136 | 775 | 653 | 460 |
+
+Using the last near image improved stationary holds by 3.5 percentage
+points (95% paired interval 1.0 to 6.3). Departure failures rose by
+2.2 points (0.3 to 4.1). The stable pair rule had a smaller observed
+departure penalty of 0.2 points (−1.2 to 1.3). It changed failures
+from 266 to 264 under constant noise, 254 to 255 under signal-dependent
+noise and 253 to 256 with fixed column offsets. The data do not
+establish that it preserves recovery.
+
+A timing check selected 626 dim departures with identical drive history
+across rules and a settled lens already within tolerance. The control
+made no new move before frame 35 in 36 cases. Wait missed that deadline
+in 61, contrast in 57 and stable in 39. This measures the first response,
+regardless of its direction. No guarded finishing correction started
+the wrong way. Normal-light paths were identical across rules and flat
+crops started no drives.
+
+Reproduce at `48756e1` on Darwin 27.2.0 arm64 with Python 3.13.7 and
+NumPy 2.5.5.
+
+```sh
+python -m tools.check_xh1_resume --anchor --validation > artifacts/anchor.csv
+cmp artifacts/anchor.csv evidence/xh1-af-anchor.csv
+```
+
+Two runs matched. The previous clipping results reproduced. A separate
+calculation checked all 38,400 paths and 240 rows. Local trace SHA-256
+is `ca7cdc3cc1f22765a9e02dd4b42183a6a82247d6262e55fabd5fe29774878db5`.
+All 210 tests and both seed 42 benchmarks (40 episodes each) passed.
+These are synthetic host results. No new guest or real camera run was made.
