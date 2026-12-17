@@ -620,3 +620,43 @@ assumed full confidence, completion at decision and a 1.5-period age
 limit returned all at request and none at expiry. This checks the
 deadline logic only. Neither actual inference completion time nor
 optical validity is established by that test.
+
+## Predicting arrival from consecutive chart previews
+
+Use development seeds 71000–71049. Reserve seeds 72000–72249 for
+one paired comparison after freezing the predictor. Keep the archived
+Gaussian and disc decisions, corrected two-band chart, 100,000-tick
+delivery lag, 2,880,000-tick drive, onset after the recorded read,
+16–64 units per period and normal and dim noise. Test both directions.
+Render the missing intermediate previews at each virtual period with a
+separate random stream. They are simulated observations, not recovered
+guest samples. Use the original random draws at the reference and the
+last two preview times. The virtual endpoint stays at 2048 until the
+hypothetical request.
+
+- Compare the archived destination and latest corrected estimate with
+  the existing five-sample linear predictor, alpha-beta filter, frozen
+  FocusNet and a robust trend forecast. Use the same estimate stream.
+  Only accept captures delivered strictly before the decision. Reset
+  history on missing or rejected input. Use the archived destination
+  on abstention. Predict from the last capture through the decision
+  plus the assumed travel duration. The request tick and target
+  trajectory are for scoring only.
+- Repeat the earlier capped motion and stationary control. Also stop or
+  reverse motion at the fifth render period after the reference, drawing
+  onset over the first two periods for these early changes. Include a
+  stop and reversal exactly at the decision using the same observations
+  as the original motion. Retain the 384-unit displacement limit. Also
+  check the previous dim contrast loss after the reference.
+- Report mean and nearest-rank p95 error at arrival and three consecutive
+  frames within 32 virtual units. Count cases where any single integer
+  destination could satisfy all three. For the early stop, independently
+  keep the lens at the endpoint and continue making observation-only
+  forecasts for 12 more periods. Count changes of direction among
+  successive nonzero proposal changes, breaking on missing input. Report
+  coverage and mean error at rest as well. This is a hunting proxy.
+- Require better mean error and more three-frame successes on the
+  original moving cases at each light level than both latest-only and
+  recorded destinations. Check p95, stopped error, reversals, coverage
+  and regressions on the other controls before recommending a method.
+  Never interpret this comparison as a test on physical equipment.
