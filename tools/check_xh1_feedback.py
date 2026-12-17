@@ -29,6 +29,10 @@ def prior_slots(samples, delays, clipped, start, decision):
 
 
 def paths(scan, model, light, mode, seed, sign, *, study="feedback"):
+    return setup(scan, model, light, mode, seed, sign, study=study)[:3]
+
+
+def setup(scan, model, light, mode, seed, sign, *, study):
     row, start, decision, _ = scan
     request = row["tick"]
     target, sequence, render = chart_scene(scan, model, light, 0 if mode == "still" else sign, seed, mode)
@@ -72,7 +76,7 @@ def paths(scan, model, light, mode, seed, sign, *, study="feedback"):
             options["confirmed"], capture, values, noisy, history, PROFILE)
     if study == "hold":
         options["hold"], options["early"] = fixed_paths(options["confirmed"], options["refit"])
-    return original, options, target
+    return original, options, target, render
 
 
 def fixed_paths(confirmed, refit):

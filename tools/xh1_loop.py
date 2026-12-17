@@ -1,0 +1,106 @@
+"""Repeated virtual chart feedback after an initial drive. No device interface."""
+from dataclasses import dataclass
+from math import isfinite, sqrt
+
+from .xh1_chart import BAND_SIZE, defocus
+from .xh1_travel import PROFILES, UPPER
+
+PROFILE = PROFILES["pause"]
+MAX_STEP = 256
+PROBE = 160
+LAG = .2
+
+
+@dataclass(frozen=True)
+class Step:
+    """One symmetric triangular velocity profile from rest to rest."""
+    start: float
+    origin: float
+    delta: float
+    probe: bool = False
+
+    def __post_init__(self):
+        if not (isfinite(self.start) and 0 <= self.origin <= UPPER
+                and 0 <= self.origin+self.delta <= UPPER and 0 < abs(self.delta) <= MAX_STEP
+                and self.ramp*PROFILE.acceleration <= PROFILE.speed):
+            raise ValueError("Outside virtual drive bounds")
+
+    @property
+    def ramp(self):
+        return sqrt(abs(self.delta)/PROFILE.acceleration)
+
+    @property
+    def ready(self):
+        return self.start + 2*self.ramp + PROFILE.pause
+
+    def sample(self, time):
+        if not isfinite(time):
+            raise ValueError("Invalid sample time")
+        a = PROFILE.acceleration if self.delta > 0 else -PROFILE.acceleration
+        t = max(0., time-self.start)
+        if t < self.ramp:
+            return self.origin + .5*a*t*t, a*t
+        left = max(0., 2*self.ramp-t)
+        return self.origin + self.delta - .5*a*left*left, a*left
+
+
+def candidates(position, distance):
+    """Both signs of calibrated defocus with the chart's 32-unit margin."""
+    return {y for y in (position-distance, position+distance) if 992 <= y <= 1824}
+
+
+def match(before, after, gap):
+    """Favor the smaller target displacement only when there is a clear margin."""
+    scores = sorted((min(abs(y-x) for x in before), y) for y in after)
+    if not scores or scores[0][0] > 64*gap + 64:
+        return None
+    if len(scores) > 1 and scores[1][0] - scores[0][0] <= 32:
+        return None
+    return scores[0][1]
+
+
+class Tracker:
+    """Consume one settled crop per poll. The lens state is known in this fixture."""
+
+    def __init__(self, method, model):
+        if method not in ("range", "immediate", "guarded"):
+            raise ValueError("Unknown chart controller")
+        self.method = method
+        self.model = model
+        self.pending = None
+        self.warning = None
+
+    def observe(self, frame, position, crop):
+        if self.pending and frame-self.pending[0] > 3:
+            self.pending = None
+        if crop is None or len(crop) != 2*BAND_SIZE:
+            self.warning = None
+            return None
+        distance = defocus(self.model, crop)
+        floor = 64 if crop.count(0) >= 16 else 32
+        if distance is None or distance <= floor:
+            self.warning = self.pending = None
+            return None
+        choices = candidates(position, distance)
+        if not choices:
+            self.warning = self.pending = None
+            return None
+        if self.pending:
+            prior, before = self.pending
+            self.pending = None
+            target = match(before, choices, frame-prior)
+            if target is None:
+                return None
+        else:
+            if self.method != "immediate" and self.warning != frame-1:
+                self.warning = frame
+                return None
+            self.warning = None
+            if len(choices) == 2:
+                if self.method == "range":
+                    return None
+                # Move toward the chart center without assuming a defocus sign.
+                self.pending = frame, choices
+                return Step(frame+LAG, position, PROBE if position < 1408 else -PROBE, True)
+            target, = choices
+        return Step(frame+LAG, position, max(-MAX_STEP, min(MAX_STEP, target-position)))
