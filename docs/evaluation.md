@@ -284,3 +284,51 @@ the luminance standard deviation on Gaussian frame 146 was 11.7 versus
 per-frame capture or delivery timestamps. File numbers cannot prove
 availability before a decision. A future replay needs synchronized
 capture, delivery and decision times before testing preview feedback.
+
+### Synthetic preview timing
+
+Run `python -m tools.check_xh1_preview` to replay the
+[Gaussian](../evidence/xh1-af-preview-gaussian.txt) and
+[disc](../evidence/xh1-af-preview-disc.txt) controls without firmware.
+These are new synthetic display tests. They cannot recover the missing
+timestamps of the earlier PNGs. No firmware ran in these tests.
+
+In the private FujiMod test fixture, `render` records the virtual tick,
+video buffer, lens position and eight expected grayscale levels for one
+grating period. `display` records the tick when bank 0 accepts the frame,
+video buffer, display sequence and observed levels. The full 64 × 48
+center must repeat that period exactly after compositing. A mismatch,
+an overlay obscuring the grating or an unknown source invalidates the
+trace. The check assumes a complete ordered stream of draws and displays.
+Scanning the same buffer again cannot refresh a draw. The last two disc
+draws both produced sequence 8 despite being one frame apart.
+
+The test held position 2048 and moved the target from 1408 to 1024 in
+eight steps. The test harness supplied a delay of 100,000 virtual ticks
+between drawing each grating and calling the display. That delay is an
+input. It measures neither host delivery latency nor guest access.
+
+For the two archived moving decisions above, shift the start of each
+synthetic retreat by 0–8 periods as before. Keep the extra-output
+check. For draws newer than that output and displayed strictly before
+the decision, reject a fit if peak-to-peak contrast changes by more
+than 10% of the larger value relative to the initial grating.
+Never refresh the estimate. Simulate up to two more periods of delay.
+
+| Total delay in periods | Reversals rejected / 18 | Retained estimates worse than guest | Gaussian mean error | Disc mean error |
+|---|---:|---:|---:|---:|
+| 0.125 | 15 | 0 | 113.11 | 132.44 |
+| 1.125 | 13 | 1 | 116.22 | 116.78 |
+| 2.125 | 12 | 2 | 130.00 | 116.78 |
+
+At 0.125 periods the final preview beat the Gaussian deadline but missed
+the disc deadline. In the disc case the extra veto discarded an estimate
+closer to the target than the guest request. Keep this diagnostic offline.
+These two replay histories cannot establish improved tracking or AF lock.
+
+The separate local FujiMod checkout uses base `f10731754c03ee7ddfe2aa751c7b8d1907c86b92`
+plus the private X-H1 fixture. The incremental `synthetic-preview` patch
+has SHA-256 `f88fc60f2c01eed0bfe51ad0f0e0adb5f8b15585c2f302676d6ce34128bf3994`.
+Native test commands, environment and logs stay in the ignored
+`artifacts/preview-timing/` directory. XNE retains only synthetic events
+and the independent replay.

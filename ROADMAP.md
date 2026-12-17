@@ -78,6 +78,9 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Separate contrast production from consumption](docs/evaluation.md#how-late-can-a-reversal-be-seen).
   Each archived decision had a newer output without an observed read.
   Its timing still left a gap for late motion.
+- [x] [Time synthetic preview delivery](docs/evaluation.md#synthetic-preview-timing).
+  A simulated one-eighth-frame delay exposed three more reversals.
+  Rejecting extra estimates increased error under disc blur.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
