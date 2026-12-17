@@ -2453,3 +2453,55 @@ the surprise changes. Check direction at launch separately for
 the new corrections. Include both exposure lengths and the same
 flat and delivery controls. Also check how many actions precede
 the stop because agreement across old readings may hide a new turn.
+
+### Finishing a capped probe return results
+
+**The pair improved recovery after a stop.** Keep it as a candidate
+for further replay. It met the stated criteria on these scenes.
+All 1,667 pair corrections and 1,121 stricter corrections started at
+or after frame 20, when the chart was already frozen. No correction
+started in the wrong direction. This does not test a moving subject
+at launch. Time in tolerance on frames 15–19 was unchanged.
+
+Each row of the [short-exposure comparison](../evidence/xh1-af-recover.csv)
+pools 400 turns. Late reversals include returns from exploratory moves
+that began before frame 28. The table counts reversals starting at
+or after frame 28.
+
+| Light and rule | Recovery failures | Final holds | Late reversals |
+|---|---:|---:|---:|
+| Normal, handoff | 25 | 334 | 70 |
+| Normal, pair | 20 | 363 | 22 |
+| Normal, triple | 20 | 363 | 22 |
+| Dim, handoff | 135 | 185 | 161 |
+| Dim, pair | 114 | 211 | 134 |
+| Dim, triple | 114 | 209 | 135 |
+
+Pair gained 7.25 percentage points in final holds (95% paired
+interval +3.00 to +12.25) and 6.50 (+3.50 to +9.76). Post-stop
+mean error fell by 3.43 and 3.18 virtual units. At half-period
+exposure failures fell from 61 to 34 and 154 to 130. Stationary
+and flat paths stayed unchanged at both exposure lengths.
+
+The largest effect was on the fixed second turn. Failures fell from
+76 to 18 in normal light and 171 to 70 in dim light at short exposure.
+Late reversals fell from 196 to 30 and 212 to 106, but the dim subset
+of reversals after an early success increased from 20 to 36. More
+trials qualified as early successes. Separate these restarts from
+total hunting. On variable second turns, failures fell from 33 to
+13 and 156 to 93. Neither surprise stop increased failures. The
+stricter rule missed useful corrections on both second turns.
+
+Reproduce at `74126b0` in the preceding environment.
+
+```sh
+python -m tools.check_xh1_probe --recover --validation > artifacts/recover.csv
+cmp artifacts/recover.csv evidence/xh1-af-recover.csv
+```
+
+Both runs matched. The previous confirmation table reproduced.
+A separate calculation checked 38,400 paths, the direction and
+timing of the additional corrections, and all 216 rows. Local raw
+log SHA-256 is
+`f0c0effe58a4b3c1c5c928646afc8091b8d1950168de329354468b7c23105828`.
+All 198 tests and both seed 42 benchmarks passed.

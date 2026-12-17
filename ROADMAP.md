@@ -142,6 +142,9 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Confirm continued motion](docs/evaluation.md#confirming-continued-motion-results)
   before forecasting. Three readings blocked the observed wrong-way
   follow-ups but lost a stationary hold. Keep the forecast experimental.
+- [x] [Finish capped probe returns](docs/evaluation.md#finishing-a-capped-probe-return-results)
+  on fresh agreement. Recovery improved after turns, but all extra
+  moves began after the simulated subject stopped.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
