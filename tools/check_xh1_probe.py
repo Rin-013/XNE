@@ -21,6 +21,7 @@ RECOVER = ("handoff", "pair", "triple")
 GUARDS = ("handoff", "endpoints", "interim")
 CLIPPING = ("handoff", "local", "local_guard")
 ANCHOR = ("local_guard", "wait", "contrast", "stable")
+LENGTHS = ("local_guard", "fixed128", "distance", "margin32")
 DURATIONS = (.125, .5)
 
 
@@ -113,6 +114,8 @@ class ArrivalTrace(HandoffTrace):
 class RecoveryTrace(ArrivalTrace):
     finishes: list[Step] = field(default_factory=list)
     wrong_starts: list[float] = field(default_factory=list)
+    returns: list[Step] = field(default_factory=list)
+    wrong_returns: int = 0
 
 
 def readings(position, crop, model):
@@ -209,13 +212,14 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     predict = method in ("lead", "refresh")
     delayed = method in ("two", "three")
     finish = method if method in RECOVER[1:] + GUARDS[1:] else None
-    if method in ANCHOR:
+    if method in ANCHOR + LENGTHS:
         finish = "interim"
     handoff = method in CLIPPING or bool(finish) or predict or delayed
     direct = method in HANDOFF or handoff
     tracker = Tracker("direct" if method == "direct" or direct else "guarded", model,
-                      finish=finish, exposure=duration, local=method in CLIPPING[1:] + ANCHOR,
-                      restart=method if method in ANCHOR[1:] else None)
+                      finish=finish, exposure=duration, local=method in CLIPPING[1:] + ANCHOR + LENGTHS,
+                      restart=method if method in ANCHOR[1:] else None,
+                      probe_rule=method if method in LENGTHS[1:] else None)
     trace_type = ArrivalTrace if handoff else HandoffTrace if direct else Trace
     if finish:
         trace_type = RecoveryTrace
@@ -293,7 +297,10 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
             elif recheck and i-duration >= ready:
                 step = tracker.observe(i, position, crop)
         else:
+            pending = tracker.pending
             step = tracker.observe(i, position, crop)
+            if finish and pending and i - pending[0] <= 3 and step and not step.probe:
+                trace.returns.append(step)
             if tracker.finished:
                 trace.finishes.append(step)
         if step:
@@ -334,6 +341,8 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS,
             if isinstance(trace, RecoveryTrace):
                 trace.wrong_starts = [s.start for s in trace.finishes
                                       if (scene(s.start)-s.origin)*s.delta <= 0]
+                trace.wrong_returns = sum((scene(s.start)-s.origin)*s.delta <= 0
+                                          for s in trace.returns)
         starts = {name: [(s.start, s.origin, s.delta, scene(s.start)) for s in queued]
                   for name, (_, queued) in paths.items()}
         result[duration] = truth, traces, starts

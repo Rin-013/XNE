@@ -77,7 +77,8 @@ class Reachable:
 class Tracker:
     """Consume one settled crop per poll. The lens state is known in this fixture."""
 
-    def __init__(self, method, model, *, finish=None, exposure=None, local=False, restart=None):
+    def __init__(self, method, model, *, finish=None, exposure=None, local=False, restart=None,
+                 probe_rule=None):
         if method not in ("range", "immediate", "guarded", "calibrated", "fast", "persist", "rapid", "direct"):
             raise ValueError("Unknown chart controller")
         self.method = method
@@ -86,6 +87,9 @@ class Tracker:
         if restart is not None and (method != "direct" or restart not in ("wait", "contrast", "stable")):
             raise ValueError("Expected a direct controller with a known restart rule")
         self.restart = restart
+        if probe_rule not in (None, "fixed128", "distance", "margin32"):
+            raise ValueError("Unknown virtual probe length")
+        self.probe_rule = probe_rule
         self.anchor = None
         if finish not in (None, "pair", "triple", "endpoints", "interim"):
             raise ValueError("Unknown probe return rule")
@@ -221,7 +225,11 @@ class Tracker:
                     return None
                 # Move toward the chart center without assuming a defocus sign.
                 self.pending = frame, choices
-                return Step(frame+LAG, position, PROBE if position < 1408 else -PROBE, True)
+                length = PROBE
+                if self.probe_rule and clipped and 64 < distance <= 112:
+                    length = {"fixed128": 128, "distance": distance,
+                              "margin32": distance+32}[self.probe_rule]
+                return Step(frame+LAG, position, length if position < 1408 else -length, True)
             target, = choices
             if direct:
                 self.direct_target = target
