@@ -2172,3 +2172,73 @@ effect on frames 12–14 since an early move may now change them.
 Include both exposure lengths, missing deliveries and the flat
 control. The margin is a simulator assumption. It cannot establish
 the accuracy of a measurement or a hardware safety limit.
+
+### Initial tracking handoff results
+
+**Earlier moves reduced the distance to a turning subject. They
+rarely put it in focus.** Keep this as a host experiment. The
+[full table](../evidence/xh1-af-handoff.csv) includes both exposure
+lengths. The primary comparison below uses one eighth period, with
+400 turns per light and rule. Margin checks for a possible crossing
+before continuing a direct drive. Handoff also permits an early
+correction while the initial tracking plan is still active.
+
+| Light and rule | In tolerance on 15–19 | Mean error on 15–19 | Recovery failures | Final holds |
+|---|---:|---:|---:|---:|
+| Normal, margin | 2.80% | 239.39 | 51 | 284 |
+| Normal, handoff | 3.10% | 147.83 | 27 | 319 |
+| Dim, margin | 8.20% | 215.86 | 145 | 174 |
+| Dim, handoff | 8.80% | 127.58 | 135 | 184 |
+
+The paired reductions in mean error were 91.56 virtual units
+(95% interval 74.00 to 110.81) and 88.28 (72.11 to 104.98).
+Time in tolerance gained 0.30 percentage points (−0.05 to +0.65)
+and 0.60 (+0.15 to +1.10). Only six additional normal-light frames
+out of 2,000 met tolerance. Final holds gained 8.75 points (+3.25 to
++14.75) and 2.50 (−1.75 to +7.00). Counts improved overall, though
+seven normal and 32 dim cases that recovered with margin failed
+with handoff. Renewed reversals after dim turns rose from 33 to 41,
+all on the Gaussian chart. In the half-period trial this rose from
+27 to 44.
+
+On the short exposure, stationary subjects lost no final holds and
+gained one in dim light. Renewed stationary reversals stayed at two
+in normal light and 32 in dim light. Holds throughout frames 12–14
+on turns stayed at 4 and 29 respectively. Mean error over those
+three frames fell from 127.36 to 122.35 and 131.36 to 123.06.
+Flat inputs triggered no new drives.
+
+The crossing check blocked the previous seed 114070 error at both
+exposures. All three rules had zero observed wrong-way queued starts
+on the new seeds, so this sample cannot establish a lower error rate.
+For handoff, the 1,408 queued starts included 1,316 early moves and
+92 continuations across both exposure lengths. This check covers
+direction at launch only. Extra travel counts new drives and excludes
+braking of the original tracking segment.
+
+An exploratory check explains the remaining lag. For each early drive
+on a short-exposure turn, evaluate the virtual target at
+`start + 2 * sqrt(abs(delta) / 360)` in frame periods.
+This is the instant motion ends, before the
+pause. Of 460 drives, 328 were below the 256-unit cap. In **all 328**
+the target was already more than 32 units ahead in the same direction.
+The median gap was 90.41 in normal light and 92.08 in dim light.
+Raising the cap alone cannot fix these misses. Test a forecast to
+arrival using only observations available at decision time, with
+separate controls for a sudden stop or a second reversal.
+
+Reproduce at `ac17f29` on Darwin 27.2.0 arm64 with Python 3.13.7
+and NumPy 2.5.5.
+
+```sh
+python -m tools.check_xh1_probe --handoff --validation > artifacts/handoff.csv
+cmp artifacts/handoff.csv evidence/xh1-af-handoff.csv
+```
+
+Two runs matched, and the prior pursuit table reproduced. A separate
+NumPy calculation checked 19,200 paths and all 120 rows, including
+delivery, braking and dwell checks. The local raw log SHA-256 is
+`71b2505ae2413bf75a52aeac1ccaa7edd2b460d0f2b8364de63b6018d4210e97`.
+All 184 tests passed. Both 40-episode seed 42 benchmarks, with and
+without the existing FocusNet model, matched earlier runs. These are
+synthetic chart measurements. There was no new guest or camera run.

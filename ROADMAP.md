@@ -132,8 +132,12 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Test frames captured during a virtual probe](docs/evaluation.md#exposure-during-a-probe-results).
   Short exposures helped recovery after a stop. Long exposures led to
   seven wrong-direction corrections. Tracking during turns remained poor.
-- [ ] Test earlier corrections on large moves with unambiguous direction
-  and measure the gain while the subject is still moving.
+- [x] Test [large signed corrections](docs/evaluation.md#early-direct-move-results)
+  and [earlier tracking feedback](docs/evaluation.md#initial-tracking-handoff-results).
+  Early moves reduced error but only 3.1% of normal-light turn frames
+  met tolerance at short exposure. Subjects moved past the endpoint.
+- [ ] Predict position at arrival from delivered readings during a turn.
+  Test sudden stops and second reversals before adopting any lead.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
