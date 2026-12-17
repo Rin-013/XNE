@@ -20,7 +20,7 @@ def check(llvm_bin=None, pipeline_dir=None):
     with TemporaryDirectory() as tmp:
         objects = []
         sources = [Path("runtime") / (unit + ".c")
-                   for unit in ("fit5", "focusnet", "observer", "selection")]
+                   for unit in ("fit5", "focusnet", "observer", "peak", "selection")]
         entry = ["--entry=0"]
         if pipeline_dir:
             pipeline_dir = pipeline_dir.resolve()

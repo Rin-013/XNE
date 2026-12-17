@@ -9,10 +9,40 @@ def fixture():
     return [([[r.uniform(-.7,.7) for _ in range(ni)] for _ in range(no)],
              [r.uniform(-.2,.2) for _ in range(no)]) for ni,no in DIMS]
 
+def rescan_header(folder):
+    """Export available observations and request timing, excluding target truth."""
+    import csv
+    import json
+    from tools.observe_xh1_focus import checked_peak
+
+    data = ROOT / "evidence"
+    scans = json.loads((data / "xh1-af-observer.json").read_text())
+    with (data / "xh1-af-observer-timing.csv").open() as source:
+        timing = list(csv.DictReader(source))
+    previous = None
+    with (folder / "scans.h").open("w") as output:
+        for scan, row in zip(scans, timing, strict=True):
+            run = row["run"]
+            frame, read, decision, request = (int(row[k]) for k in
+                                              ("frame", "read", "decision", "request"))
+            if (run, request) != (scan["run"], scan["tick"]) or not frame <= read < decision < request:
+                raise ValueError("Unpaired archived scan and timing")
+            points, later = scan["points"], scan["later"]
+            peak = checked_peak(points, later)
+            expected = -1 if peak is None else peak
+            pairs = ",".join(f"{{{x},{score}}}" for x, score in points)
+            scores = ",".join(map(str, later)) or "0"
+            print(f"{{{int(run != previous)},{frame},{read},{decision},{request},"
+                  f"{scan['guest']},{expected},{len(points)},{len(later)},"
+                  f"{{{pairs}}},{{{scores}}}}},", file=output)
+            previous = run
+
+
 def pipeline_headers(folder, model):
     """Generate independent integer answers for the freestanding ARM test."""
     from tools.check_xh1_delivery import FRAME, fit5, limit_projection, turn_projection
 
+    rescan_header(folder)
     save_header(model, folder / "weights.h")
     rng = random.Random(158000)
     with (folder / "cases.h").open("w") as output:
@@ -46,7 +76,7 @@ class FixedTests(unittest.TestCase):
             pipeline_headers(folder, quantize(fixture()))
             exe = folder / ("pipeline.exe" if os.name == "nt" else "pipeline")
             units = [ROOT / "runtime" / (unit + ".c")
-                     for unit in ("fit5", "focusnet", "observer", "selection")]
+                     for unit in ("fit5", "focusnet", "observer", "peak", "selection")]
             subprocess.run([cc, "-std=c99", "-O2", "-ffreestanding", "-DXNE_TEST_MAIN",
                             "-Wall", "-Wextra", "-Werror", "-I", tmp, "-I", ROOT / "runtime",
                             ROOT / "tests/arm_pipeline.c", *units, "-o", exe], check=True)

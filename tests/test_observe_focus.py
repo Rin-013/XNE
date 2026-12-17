@@ -12,6 +12,10 @@ class ContrastObserverTests(unittest.TestCase):
                        [(1, 2), (2, 2), (3, 2)], [(1, 1), (1, 2), (3, 1)]):
             self.assertIsNone(contrast_peak(points))
 
+    def test_integer_peaks_round_half_ties_to_even(self):
+        self.assertEqual(checked_peak([(0, 14), (1, 15), (13, 1)], [1, 1]), 4)
+        self.assertEqual(checked_peak([(0, 1), (2, 2), (21, 1)], [1, 1]), 10)
+
     def test_only_available_observations_before_command(self):
         lines = ["XH1 lens tick=1 id=0x55 data=0x1210", "XH1 lens tick=2 id=0x56 data=0x800"]
         for i in (10, 20, 30):

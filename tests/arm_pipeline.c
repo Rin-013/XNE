@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Self-checking, synthetic inputs only. No system calls or camera ABI. */
+/* Self-checking, synthetic histories and archived virtual scans. No system calls or camera ABI. */
 #include "fit5.h"
+#include "peak.h"
 #include "selection.h"
 #include "weights.h"
 
@@ -36,6 +37,87 @@ static int check_choice(uint16_t proposal, enum scenario problem) {
         && xne_select(&s, deadline, 1, deadline, guest).source == XNE_NONE;
 }
 
+typedef struct {
+    unsigned reset;
+    uint64_t frame, read, decision, request;
+    uint16_t guest;
+    int16_t expected;
+    unsigned count, n_later;
+    xne_point points[7];
+    uint32_t later[2];
+} rescan;
+
+static const rescan scans[] = {
+#include "scans.h"
+};
+
+static int peak_edges(void) {
+    static const struct {
+        xne_point points[3];
+        uint32_t later[3];
+        int expected;
+    } tests[] = {
+        {{{0,14},{1,15},{13,1}}, {1,1,1}, 4},
+        {{{0,1},{2,2},{21,1}}, {1,1,1}, 10},
+        {{{0,1},{2047,UINT32_MAX},{2048,1}}, {1,1,1}, 1024},
+        {{{1,100},{2,200},{3,100}}, {100,100,90}, 2},
+        {{{1,100},{2,200},{3,100}}, {100,100,89}, -1},
+        {{{1,100},{2,200},{3,100}}, {100,100,UINT32_MAX}, -1},
+        {{{1,100},{2,200},{3,0}}, {0,0,0}, -1},
+        {{{1,100},{2,200},{2,100}}, {100,100,100}, -1},
+        {{{1,100},{2,200},{2049,100}}, {100,100,100}, -1},
+        {{{1,100},{2,200},{3,200}}, {200,200,200}, -1}
+    };
+    for (unsigned i = 0; i < sizeof tests / sizeof tests[0]; ++i) {
+        uint16_t fit = UINT16_MAX;
+        int rc = xne_checked_peak(tests[i].points, 3, tests[i].later, 3, &fit);
+        if (tests[i].expected < 0 ? (rc != -1 || fit != UINT16_MAX)
+                                  : (rc || fit != tests[i].expected)) return 0;
+    }
+    return 1;
+}
+
+/* Keep the whole request sequence per run. The fit sees only the paired
+   readings. Supply the original guest destination at selection time. */
+static int replay_scans(void) {
+    enum { NORMAL, LOST, LOW, STALL, ERROR, OLD, TIE, AFTER, OVERLOAD, ABORT };
+    const unsigned count = sizeof scans / sizeof scans[0];
+    if (count != 20 || !scans[0].reset) return 0;
+    for (int fault = NORMAL; fault <= ABORT; ++fault) {
+        xne_selector s;
+        unsigned changes = 0;
+        for (unsigned i = 0; i < count; ++i) {
+            const rescan *r = &scans[i];
+            if (r->reset)
+                xne_selector_init(&s, (fault == OLD ? 8 : 9)*800000, 3072, 800000, 512);
+            uint16_t fit = UINT16_MAX;
+            int status = xne_checked_peak(r->points, r->count, r->later, r->n_later, &fit);
+            if (r->expected < 0) {
+                if (status != -1 || fit != UINT16_MAX) return 0;
+            } else if (status || fit != r->expected) return 0;
+
+            unsigned token = i+1;
+            if (fault != LOST && xne_offer(&s.observer, r->read, token, r->frame,
+                                           status ? 0 : (fault == LOW ? 3071 : 4096))
+                && fault != STALL && fault != AFTER)
+                xne_finish(&s.observer, fault == TIE ? r->request : r->decision,
+                           token, fault == ERROR, 2*fit);
+            if (fault == ABORT) xne_abort(&s.observer);
+            xne_choice pick = xne_select(&s, r->request + (fault == OVERLOAD),
+                                         token, r->request, 2*r->guest);
+            if (fault == AFTER && !status)
+                xne_finish(&s.observer, r->request+1, token, 0, 2*fit);
+            int diff = r->expected - r->guest;
+            if (fault == NORMAL && r->expected >= 0 && diff && diff >= -256 && diff <= 256) {
+                if (pick.source != XNE_PROPOSAL || pick.position != 2*r->expected) return 0;
+                ++changes;
+            } else if (pick.source != XNE_GUEST || pick.position != 2*r->guest) return 0;
+        }
+        if (changes != (fault == NORMAL ? 2u : 0u)) return 0;
+    }
+    return 1;
+}
+
 /* Return a positive signature with the row count, or the 1-based failing
    row in the upper bits and the failing check in the low byte. */
 uint32_t xne_test(void) {
@@ -55,6 +137,8 @@ uint32_t xne_test(void) {
             if (!check_choice(motion, fault)) return row | (32u + fault);
         }
     }
+    if (!replay_scans()) return 0x80000001u;
+    if (!peak_edges()) return 0x80000002u;
     return 0x584e0000u | count;
 }
 

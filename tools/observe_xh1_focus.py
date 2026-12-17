@@ -1,4 +1,5 @@
 """Offline contrast observer. Accept only completed frame-position replies and read statistics."""
+from fractions import Fraction
 import re
 
 
@@ -12,8 +13,13 @@ def contrast_peak(points):
     if i == 0 or i == len(points) - 1 or scores.count(peak) != 1:
         return None
     (left, low), (mid, high), (right, last) = points[i-1:i+2]
-    rise = (high - low) / (mid - left)
-    fall = (last - high) / (right - mid)
+    # Preserve exact half ties for integer scans with uneven spacing.
+    if all(isinstance(v, int) for v in (left, mid, right, low, high, last)):
+        rise = Fraction(high - low, mid - left)
+        fall = Fraction(last - high, right - mid)
+    else:
+        rise = (high - low) / (mid - left)
+        fall = (last - high) / (right - mid)
     # The secant slopes equal the derivative at the two interval midpoints.
     return round((left + mid + (right - left) * rise / (rise - fall)) / 2)
 
