@@ -332,3 +332,39 @@ has SHA-256 `f88fc60f2c01eed0bfe51ad0f0e0adb5f8b15585c2f302676d6ce34128bf3994`.
 Native test commands, environment and logs stay in the ignored
 `artifacts/preview-timing/` directory. XNE retains only synthetic events
 and the independent replay.
+
+## Focus distance from a virtual chart
+
+Freeze this experiment before evaluating it. At the simulated 2048 end
+stop, all in-range targets lie on one side of the lens position. Test
+whether a second, coarser stripe pattern resolves ambiguity in the
+existing eight-pixel grating. This requires a known chart, geometry,
+exposure response and blur calibration. It cannot estimate distance to
+an arbitrary subject. It creates a separate observation and never
+extends the lifetime of the previous fit.
+
+- Compare periods 8 and 32 separately and together. Use two adjacent
+  64 × 24 grayscale regions. Estimate sinusoidal amplitude divided by
+  mean brightness, independent of stripe phase. Match against nominal
+  simulator response every 16 virtual units over the full range. Accept
+  matches within 0.02 per band, abstaining on no match or a candidate
+  span over 128 units. Report the midpoint. Require a complete preview
+  delivered strictly before the decision, no older than 1.5 periods.
+- Reuse both moving decision times and their archived scan histories.
+  Vary the trajectory only after the last read. Use development seeds
+  65000–65049 and reserve 66000–66249 for validation. For each seed
+  draw a uniform onset in the first eight periods and a speed of 16–64
+  units per period, with total travel capped at 384. Test both directions
+  and stationary controls. Randomize stripe phase. Use 8-bit grayscale
+  with independent Gaussian noise of standard deviation 4 at full light
+  and 12 at quarter light. Include a separate loss of 20% of chart
+  contrast at full light as a calibration mismatch. Hold display lag at
+  100,000 ticks. These levels are assumptions.
+- Compare request-time mean and p95 absolute error, abstention and
+  estimates worse than the archived guest destination. Fall back to
+  that destination when abstaining. Include the original checked fit
+  and preview veto. Evaluate each blur and light condition separately.
+  Keep target, onset, speed and direction out of the estimator. Require
+  lower mean error than both legacy methods without increasing p95
+  before preferring the proposed method in a condition. The repeated
+  histories cannot establish time to lock, tracking gains or stock AF.
