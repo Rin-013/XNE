@@ -2586,3 +2586,33 @@ agreement before resumption, target motion and command direction.
 Local raw log SHA-256 is
 `219d45ac69c530ca6a095f8d3d6ecf9a25f54e6686572e0ea86e708d11303a06`.
 All 201 tests and both seed 42 benchmark comparisons passed.
+
+### Checking the remaining direction trial design
+
+Keep the resume trial and handoff control. Test two guards on the
+pair correction. Retain both signs at the beginning of the capped
+return. At the final reading, require exactly one reachable sign and
+require that it agrees with the forward correction. Also require the
+observed distance to exceed the noise allowance plus 64 times the
+interval from exposure start to launch. Use 32 units of uncertainty
+per unclipped reading and 64 per clipped reading. A pair of estimates
+is reachable if their difference is at most 64 times the number of
+periods between them plus both uncertainties. These allowances are
+hypotheses. They do not bound errors on a real lens.
+
+Compare the guard using only settled endpoints with a version
+that also propagates the reachable candidates through each available
+image one and two periods after the capped return starts. Use
+the average sampled lens position during each exposure. Skip
+missing or unusable intermediate readings, retain the endpoint
+guard, and abandon the correction on contradictory evidence.
+Never issue a drive from an intermediate image.
+
+Use development seeds 138000–138019, validation seeds 139000–139099
+and paired resampling seed 140000. Retain both lights and all noise
+profiles. Require zero observed wrong-way finishes, no increase in
+resumed-motion mean error on frames 20–27, recovery failures or
+late reversals, no lost stationary holds and no flat moves. Compare
+with handoff. Check how often the extra readings recover a direction
+that the endpoint guard alone cannot resolve, and how much of the
+frozen improvement survives.
