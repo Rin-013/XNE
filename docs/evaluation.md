@@ -126,3 +126,33 @@ phase and period uniform from 32 to 64 ticks. This tests transfer to
 reversals without a hard boundary. Report it separately from the seven
 original scenarios. The paired intervals compare this frozen predictor
 with the five-sample method.
+
+### Reversal follow-up
+
+The previous midrange result motivates a separate test. Leave the original
+data and predictors frozen. Use seeds 57000–57099 for development. Reserve
+58000–58249 for a single paired comparison after the follow-up code is
+committed. Retain the sustained metrics, bootstrap procedure and model
+checkpoint above. The predictor has access only to present and earlier
+measurements and the configured delay. It cannot see the motion generator,
+a ground-truth turn flag, noise settings or target positions.
+
+The primary question is whether the new predictor reduces tracking error
+on midrange turns without sacrificing acquisition. Compare with velocity
+(previously lowest midrange error), the five-sample fit (previously fastest
+median confirmation there) and the edge-turn fit (previously lowest error
+in the seven original scenarios). Report error, latency, failures and
+reversals separately. Keep the original improvement and regression
+criteria. Retain all six prior predictors including FocusNet.
+
+Test the seven existing scenarios plus midrange motion. Include two
+additional controls with nominal lens settings. Add noise of standard
+deviation 0.05 and 15% held observations to the sinusoid for one. For the
+other, alternate between random near and far positions inside the range
+using a smooth half cosine per leg, with a new duration and distance each
+time. Reserve this irregular control for the final comparison. Check error
+over the first six ticks beginning at each interior reversal in each of
+the three controls. Identify reversals from consecutive target increments
+with opposite signs, score only complete windows and average per episode.
+Turn labels are for scoring only. No synthetic result establishes a stock
+camera improvement.
