@@ -1,6 +1,10 @@
+import csv
+import io
 import math
 import unittest
+from unittest.mock import patch
 
+from tools.check_xh1_chart import column_report
 from tools.xh1_chart import (BAND_SIZE, _recover, calibration, column_weight, consistent,
                              defocus, estimate, estimate_chart, measure, recover_local)
 from tools.xh1_live_view import FRAME, disc_amplitude
@@ -13,6 +17,21 @@ def grating(period, amplitude, shift=0):
 
 
 class ChartTests(unittest.TestCase):
+    def test_column_report_counts_abstentions_and_flat_controls(self):
+        rows = [(0, "signal", "disc", distance, True, [value]*3)
+                for distance, value in ((0, 80), (32, None), (96, 96),
+                                        (160, 64), (320, None), (None, 1600))]
+        out = io.StringIO()
+        with patch("tools.check_xh1_chart.column_trials", return_value=rows):
+            column_report([0], out)
+        results = list(csv.DictReader(io.StringIO(out.getvalue())))
+        self.assertEqual([r["method"] for r in results], ["local_guard", "full", "shared"])
+        for row in results:
+            self.assertEqual((row["nonflat"], row["gate_open"], row["valid"]), ("5", "5", "3"))
+            self.assertAlmostEqual(float(row["mae"]), 176/3, places=3)
+            self.assertEqual((row["false_warning"], row["missed"], row["flat_estimates"]),
+                             ("1", "2", "1"))
+
     def test_shared_offsets_need_correlated_half_differences(self):
         def stripe(*changes):
             return bytes([100+x for x in changes] + [100]*(64-len(changes))) * 24

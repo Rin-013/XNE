@@ -7,7 +7,8 @@ from statistics import mean
 
 from .check_xh1_contrast_age import observations
 from .observe_xh1_focus import checked_peak, check_new_output
-from .xh1_chart import BAND_SIZE, PERIODS, consistent, estimate, estimate_chart, measure
+from .xh1_chart import (BAND_SIZE, PERIODS, column_weight, consistent, defocus, estimate,
+                        estimate_chart, measure)
 from .xh1_live_view import FRAME, disc_amplitude, grating_score
 
 
@@ -157,6 +158,50 @@ def report(seeds, output, *, guard=False, noise_test=False, settle=False):
                     writer.writerow(row + ([held] if settle else []))
 
 
+def column_trials(seeds):
+    """Reuse phases and pixel noise across stripe offsets, blur models and distances."""
+    import numpy as np
+
+    for seed in seeds:
+        rng = np.random.default_rng(seed)
+        phases = rng.uniform(0, math.tau, 2)
+        noise = rng.normal(size=(48, 64))
+        offset = rng.normal(size=64)
+        separate = np.repeat(np.stack((offset, rng.normal(size=64))), 24, axis=0)
+        for profile, pattern in (("constant", None), ("signal", None), ("columns", offset),
+                                 ("independent", separate), ("repeating", np.tile(offset[:32], 2))):
+            for model in ("gaussian", "disc"):
+                for distance in (0, 32, 96, 160, 320, 640, None):
+                    crop = chart(distance or 0, model == "disc", phases, noise, "dim",
+                                 flat=distance is None, signal_noise=profile != "constant",
+                                 columns=pattern)
+                    gated = crop.count(0) >= 16 and column_weight(crop) > 0
+                    values = [defocus(model, crop, local=True, columns=rule)
+                              for rule in (None, "full", "shared")]
+                    yield seed, profile, model, distance, gated, values
+
+
+def column_report(seeds, output):
+    groups = {}
+    for _, profile, model, distance, gated, values in column_trials(seeds):
+        for rule, value in zip(("local_guard", "full", "shared"), values, strict=True):
+            groups.setdefault((profile, model, rule), []).append((distance, gated, value))
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["noise", "model", "method", "nonflat", "gate_open", "valid", "mae",
+                     "near", "false_warning", "far", "missed", "flat", "flat_estimates"])
+    for key, samples in groups.items():
+        target = [(d, g, y) for d, g, y in samples if d is not None]
+        errors = [abs(d-y) for d, _, y in target if y is not None]
+        near = [y for d, _, y in target if d <= 32]
+        far = [y for d, _, y in target if d >= 160]
+        flat = [y for d, _, y in samples if d is None]
+        writer.writerow([*key, len(target), sum(g for _, g, _ in target), len(errors),
+                         round(mean(errors), 3) if errors else "", len(near),
+                         sum(y is not None and y > 64 for y in near), len(far),
+                         sum(y is None or y <= 64 for y in far), len(flat),
+                         sum(y is not None for y in flat)])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -164,8 +209,11 @@ if __name__ == "__main__":
     mode.add_argument("--guard", action="store_true", help="run the calibration check on fresh trials")
     mode.add_argument("--noise", action="store_true", help="test the black-clipping correction")
     mode.add_argument("--settle", action="store_true", help="score after one virtual approach")
+    mode.add_argument("--columns", action="store_true", help="score dim shared column correction")
     args = parser.parse_args()
-    if args.settle:
+    if args.columns:
+        column_report(range(168000, 168100), sys.stdout)
+    elif args.settle:
         report(range(69000, 69250), sys.stdout, settle=True)
     elif args.noise:
         report(range(69000, 69250), sys.stdout, noise_test=True)
