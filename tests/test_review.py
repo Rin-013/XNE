@@ -53,6 +53,26 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(suggested(matches, {0}), 2)
         self.assertIsNone(suggested(matches, {0, 2}))
 
+    def test_recent_pick_stays_within_four_files(self):
+        from xne.review import Match, suggested
+        matches = [Match(score, None if score is None else (0, 0, 80, 60), False, False)
+                   for score in (20, 9, None, 9, 5, 22)]
+        self.assertEqual(suggested(matches, set(), ending_at=4), 3)
+        self.assertEqual(suggested(matches, {3}, ending_at=4), 1)
+        self.assertIsNone(suggested(matches, {1, 3, 4}, ending_at=4))
+        self.assertEqual(suggested(matches, set(), ending_at=1), 0)
+        with self.assertRaises(ValueError):
+            suggested(matches, set(), ending_at=-1)
+
+    def test_detours_stop_at_manual_marks(self):
+        from dataclasses import replace
+        from xne.review import Match, detours
+        rows = [Match(1., (i*10, y, i*10+100, y+100), False, i == 0)
+                for i, y in enumerate((0, 0, 0, 30, 30, 0, 0, 0))]
+        self.assertEqual(detours(rows), {3, 4})
+        rows[3] = replace(rows[3], anchor=True)
+        self.assertEqual(detours(rows), set())
+
     def test_all_matches_after_a_gap_flagged_until_manual_mark(self):
         from xne.review import follow
         from tools.check_tracking import generate
@@ -119,6 +139,18 @@ class ReviewTests(unittest.TestCase):
             app.run.invoke()
             finish()
             self.assertEqual(len(app.matches), 8, app.note.cget("text"))
+            self.assertFalse(app.check.winfo_ismapped())
+            self.assertTrue(app.recent.winfo_ismapped())
+            app.show(4)
+            self.assertEqual(app.recent.cget("text"), "Frames 2–5  •  Best is 2")
+            app.recent.invoke()
+            self.assertEqual(app.index, 1)
+            app.exclude.invoke()
+            app.show(4)
+            self.assertTrue(app.recent.instate(["disabled"]))
+            self.assertIn("No pick", app.recent.cget("text"))
+            app.show(1)
+            app.exclude.invoke()
             self.assertEqual(app.list.set("6", "check"), "Check ID")
             app.list.selection_set("6")
             root.update()
@@ -144,8 +176,20 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(app.list.set("6", "check"), "Marked")
             self.assertFalse(app.matches[7].after_gap)
             app.new.invoke()
+            root.update()
+            self.assertFalse(app.recent.winfo_ismapped())
+            self.assertTrue(app.check.winfo_ismapped())
             self.assertEqual(app.index, 0)
             self.assertIsNone(app.box)
             self.assertFalse(app.matches)
             self.assertEqual([p.read_bytes() for p in paths], originals)
+            parallel = generate(Path(tmp), 220000, "parallel")
+            app.load(list(parallel))
+            app.box = next(iter(parallel.values()))[0]
+            app.rank()
+            finish()
+            app.show(4)
+            self.assertEqual(app.list.set("4", "check"), "Check ID")
+            self.assertIn("Check ID", app.recent.cget("text"))
+            self.assertIn("path change", app.note.cget("text"))
             self.assertEqual(errors, [])

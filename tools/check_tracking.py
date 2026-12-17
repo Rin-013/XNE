@@ -135,17 +135,48 @@ def trial(folder, seed, mode, *, large=False, steady=False, reacquire=False):
                    int(winner == path and matched and blur <= .7), round(elapsed, 4)]
 
 
+def recent_trials(folder):
+    """Choose frame five as the action moment before generating any matches."""
+    from xne.review import detours, follow, suggested
+
+    for mode in ("move", "reverse", "turn", "hidden", "parallel", "gap", "hop"):
+        for seed in range(220000, 220040):
+            labels = generate(folder, seed, mode)
+            paths = list(labels)
+            matches = list(follow(paths, labels[paths[0]][0], low_light=True))
+            chosen = suggested(matches, set(), ending_at=4)
+
+            def sharp(i):
+                truth, _, blur = labels[paths[i]]
+                return truth is not None and blur <= .7
+
+            available = any(sharp(i) for i in range(1, 5))
+            correct = chosen is not None and overlap(
+                matches[chosen].box, labels[paths[chosen]][0]) >= .75
+            flagged = chosen is not None and (matches[chosen].after_gap or chosen in detours(matches))
+            yield (seed, mode, int(sharp(4)), int(available), chosen,
+                   int(correct and sharp(chosen)), int(chosen is not None and not correct), int(flagged))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true", help="use held-out patterns")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--large", action="store_true", help="6000 × 4000 RGB moving bursts")
     group.add_argument("--steady", action="store_true", help="compare short detours and switches")
+    group.add_argument("--recent", action="store_true", help="check the reviewer's last four files")
     parser.add_argument("--reacquire", action="store_true", help="compare searches after a long gap")
     args = parser.parse_args()
     if args.steady and args.reacquire:
         parser.error("select one tracking comparison at a time")
     writer = csv.writer(sys.stdout, lineterminator="\n")
+    if args.recent:
+        if args.reacquire or args.validation:
+            parser.error("--recent uses fixed seeds and default search")
+        writer.writerow(["seed", "mode", "latest", "available", "index", "keeper", "unmatched", "flagged"])
+        with TemporaryDirectory() as directory:
+            writer.writerows(recent_trials(Path(directory)))
+        sys.exit()
     writer.writerow(["seed", "mode", "method", "index", "blur", "visible", "scored",
                      "matched", "decoy", "selected", "keeper", "ms_per_image"])
     modes = ("still", "move", "hidden", "twin", "parallel", "turn", "reverse")

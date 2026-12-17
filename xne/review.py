@@ -26,9 +26,27 @@ def follow(paths, box, *, low_light=False, reacquire=False):
         yield Match(score, region, gap, i == 0)
 
 
-def suggested(matches, excluded):
-    eligible = (i for i, m in enumerate(matches) if m.score is not None and i not in excluded)
+def suggested(matches, excluded, *, ending_at=None):
+    """For a chosen moment, prefer the nearest tied match in its last four files."""
+    if ending_at is None:
+        indices = range(len(matches))
+    else:
+        if not 0 <= ending_at < len(matches):
+            raise ValueError("Select a frame within the burst.")
+        indices = range(ending_at, max(-1, ending_at-4), -1)
+    eligible = (i for i in indices if matches[i].score is not None and i not in excluded)
     return max(eligible, key=lambda i: matches[i].score, default=None)
+
+
+def detours(matches):
+    """Flag brief path changes for inspection, stopping at each manual mark."""
+    from .tracking import excursions
+
+    flags = set()
+    starts = [i for i, match in enumerate(matches) if match.anchor]
+    for start, end in zip(starts, starts[1:] + [len(matches)]):
+        flags.update(start+i for i in excursions([m.box for m in matches[start:end]]))
+    return flags
 
 
 def ordered(paths):
@@ -168,6 +186,8 @@ class Review:
             button.grid(row=4, column=col, sticky="ew", pady=(10, 0))
         self.check = ttk.Button(side, text="Check picks before ranking…", command=self.check_picks)
         self.check.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        self.recent = ttk.Button(side, command=self.pick_recent)
+        self.recent.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         self.note = ttk.Label(main, text="", wraplength=870)
         self.note.grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
         root.bind("<Escape>", lambda event: self.cancel())
@@ -177,12 +197,27 @@ class Review:
     def controls(self, message=None):
         busy, reviewed = self.job is not None, bool(self.matches)
         can_edit = reviewed and not busy and not self.fixing
+        if reviewed:
+            self.check.grid_remove()
+            self.recent.grid()
+            start = max(1, self.index-2)
+            recent = suggested(self.matches, self.excluded, ending_at=self.index)
+            result = "No pick" if recent is None else f"Best is {recent+1}"
+            if recent is not None and (recent in self.detours or self.matches[recent].after_gap):
+                result += "  •  Check ID"
+            scope = f"Frames {start}–{self.index+1}" if self.index else "Frame 1"
+            self.recent.configure(text=f"{scope}  •  {result}")
+        else:
+            self.recent.grid_remove()
+            self.check.grid()
+            recent = None
         for widget, enabled in (
             (self.choose, not busy),
             (self.check, not busy and not self.revealed and self.box is not None), (self.new, not busy and bool(self.paths)),
             (self.dark, not reviewed and not busy), (self.search, not reviewed and not busy),
             (self.run, busy or (not reviewed and self.box is not None)),
             (self.best, can_edit and suggested(self.matches, self.excluded) is not None),
+            (self.recent, can_edit and recent is not None and recent != self.index),
             (self.detail, can_edit and self.box is not None),
             (self.exclude, can_edit and self.matches[self.index].box is not None),
             (self.fix, reviewed and not busy and self.index > 0),
@@ -203,6 +238,8 @@ class Review:
                 message = "No confident match. Mark the subject here if it is visible."
             elif self.matches[self.index].after_gap:
                 message = "Check identity after a gap. A look-alike can win. Mark the subject again to correct later frames."
+            elif self.index in self.detours:
+                message = "Brief path change. Compare the crops for a look-alike. A real sidestep or uneven timing can also cause this warning."
             else:
                 message = "Compare the two crops. Excluding a frame only changes the suggested pick. New selection clears this review."
         self.note.configure(text=message)
@@ -340,6 +377,7 @@ class Review:
         self.controls()
 
     def refresh(self):
+        self.detours = detours(self.matches) if self.matches else set()
         best = suggested(self.matches, self.excluded)
         self.caption.configure(text=f"{len(self.paths)} frames  •  Filename order" if not self.matches
                                else "No eligible pick" if best is None else f"Suggested pick  •  Frame {best+1}")
@@ -353,7 +391,7 @@ class Review:
                     status = "Excluded"
                 elif m.box is None:
                     status = "Missed"
-                elif m.after_gap:
+                elif m.after_gap or i in self.detours:
                     status = "Check ID"
                 elif m.anchor:
                     status = "Marked"
@@ -391,6 +429,9 @@ class Review:
 
     def pick(self):
         self.show(suggested(self.matches, self.excluded))
+
+    def pick_recent(self):
+        self.show(suggested(self.matches, self.excluded, ending_at=self.index))
 
     def toggle(self):
         self.excluded.symmetric_difference_update({self.index})
