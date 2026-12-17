@@ -5252,29 +5252,35 @@ Use seeds 259000–259047 on the 48 public patches. The table counts
 legs containing three consecutive in-tolerance samples during visible
 motion, individual misses during the original 32-frame scoring window,
 and trials ending within tolerance. Each leg contains eight frames.
-The reversal repeats the first leg and adds a separate return leg.
+The reversal repeats the first leg with identical observation noise.
+The two moving columns below count only the outbound leg for move
+and only the return leg for reverse. The other columns retain the
+original scoring windows. The last sample precedes release by half
+a period. The simulator knows the release deadline in advance.
 An unchanged lens alone passes the reversal release test. Counting
 moving frames separately prevents this from looking like tracking.
 
-| Normal light | Moving legs held | Moving frames sharp | Scoring misses | In focus at release | Turns |
+| Normal light | Moving legs held | Moving frames sharp | Scoring misses | Last sample in tolerance | Turns |
 |---|---:|---:|---:|---:|---:|
 | Move, fraction | 0/48 | 0/384 | 384 | 36/48 | 0 |
 | Move, lead | 13/48 | 161/384 | 480 | 33/48 | 0 |
 | Move, settled | 13/48 | 161/384 | 384 | 36/48 | 1 |
-| Reverse, fraction | 0/96 | 12/768 | 489 | 48/48 | 37 |
-| Reverse, lead | 25/96 | 333/768 | 451 | 42/48 | 40 |
-| Reverse, settled | 25/96 | 336/768 | 334 | 48/48 | 41 |
+| Reverse, fraction | 0/48 | 12/384 | 489 | 48/48 | 37 |
+| Reverse, lead | 12/48 | 172/384 | 451 | 42/48 | 40 |
+| Reverse, settled | 12/48 | 175/384 | 334 | 48/48 | 41 |
 
 The nine lost finishes with lead ended 33–44 units away, on both
 sides of the target. These cases informed the settled check. It recovered
 the nine but added turns. At one eighth brightness, settled held 6/48
-outgoing legs and 8/96 reversal legs. After occlusion only 7/48 finished
+outgoing legs and 2/48 return legs. After occlusion only 7/48 finished
 in tolerance, down from 36/48 in normal light. No static control moved.
 
 **Separate texture check.** Freeze the rules and generate 16 new textures
 by summing five scales of interpolated Gaussian noise (260100–260115).
 Use each at two contrast levels with paired observation noise (260200–260215).
-In normal light settled held 24/32 outgoing and 37/64 reversal legs.
+In normal light settled held 24/32 outgoing and 13/32 return legs.
+The historical CSV includes the outbound leg in both profiles. Subtract
+the move counts from the reverse counts to isolate the return leg.
 Fraction held zero. Settled finished all 32 departures and all 32 reversals
 within tolerance but made 40 turns on reversals against 32 for fraction.
 After occlusion only 18/32 finished in tolerance. At one eighth brightness
@@ -5300,3 +5306,101 @@ CSV SHA-256 digests in order
 - `4d2f41d9cfb7b1d81016bbb3a6931722e09ce0aa340fcb5758106e808fc5c144`
 - `7a03b0ac0d4697a8b0384728739f80105e4020ffccac35f1b95847e95b049dfc`
 - `5949e1fccbd02bb106a1b24f24301c6ce37f76995818ac90bff876446ace80f0`
+
+## Low-light paired feedback
+
+This is a host-only extension of the [motion replay](#tracking-over-the-archived-motion-schedule).
+The Mac supplies hypothetical paired views at one eighth brightness.
+The same synthetic read noise remains after reducing the signal.
+No physical lens was measured. This test neither runs a guest controller
+nor changes the archived guest requests or stock fallback.
+
+- **Settled** repeats the original contrast and forecast checks.
+- **Pooled** retries a failed correlation with the average horizontal
+  differences of each group of four adjacent rows. Smoothing across
+  eight rows plus horizontal smoothing moved a stationary virtual
+  lens in a preliminary test. Keep the horizontal detail intact.
+- **Centered** first subtracts the mean of each column separately in
+  each view and each half of the image. This removes a constant vertical
+  pattern from both correlation and the small residual check. It can
+  also erase useful vertical edges. An earlier trial used a shared mean
+  across halves, which coupled the two agreement checks.
+- **Temporal** uses centered matching first. If two adjacent valid pairs
+  fail separately at the same settled lens position, retry on their
+  average with four-row pooling. Move only if the combined estimate
+  exceeds 64 units. Never use a combined estimate for velocity. Missing
+  or malformed pairs clear the history. The extra retained pair occupies
+  6,144 bytes, excluding temporary arrays and Python objects on the Mac.
+
+Match all runs by texture, noise and motion profile. Count three
+consecutive positions within 32 units on each eight-frame leg. Count
+outbound only in move, return only in reverse. After occlusion, count
+any three consecutive positions in tolerance from reappearance to
+the last sample. This can differ from the final position. Count
+launches during blank exposures through the exposure ending exactly
+at reappearance. The first visible exposure ends one period later.
+
+### Low-light results
+
+Each row uses the same 48 patches from two public RAF previews. The
+turn count covers both legs and all pauses in the reverse run.
+
+| Method | Outbound holds | Return holds | Reacquired after occlusion | Reverse turns | Reverse last sample in tolerance |
+|---|---:|---:|---:|---:|---:|
+| Settled | 6 | 2 | 7 | 18 | 46 |
+| Pooled | 9 | 6 | 20 | 39 | 45 |
+| Centered | 9 | 5 | 12 | 33 | 44 |
+| Temporal | 9 | 5 | 21 | 37 | 45 |
+
+The preliminary shared mean yielded 26 occluded finishes. Keeping
+the two checks independent reduced that to 21. Temporal gained 14
+occluded recoveries over settled and lost none. On move it gained 15
+in-tolerance finishes and lost two, ending with 28. On reverse it gained
+one and lost two. Both losses ended 33 units away. The 32-frame
+reverse error averaged 76.42 units versus 116.55 with settled, at the
+cost of more turns. None of these gains establish a hardware benefit.
+
+On the previous generated set (16 textures × two contrasts), temporal
+held 2/32 outbound and 1/32 return legs and reacquired 8/32 occlusions.
+Settled scored zero for all three. The lower contrast still prevented
+all movement. A subject returning to the initial position can therefore
+pass the final position check without being tracked.
+
+**Fresh loss and fixed pattern controls.** Use new textures 261000–261015
+and paired noise seeds 261100–261115. Withhold every fourth frame,
+starting at the seed modulo four. Temporal held 1/32 outbound and 2/32
+return legs. After occlusion, 10/32 finished in tolerance and only 9/32
+held three consecutive samples. All nine used the higher contrast.
+Settled scored zero holds on each measure. No method moved in a fixed
+textured scene or launched during a fully hidden exposure in these runs.
+
+Finally, simulate a blank field at level 16 with a persistent random
+column pattern of standard deviation 3. Shift that pattern two pixels
+between views, alternating direction over seeds 261200–261231. Keep
+independent noise and deliver all frames. Settled moved on 5/32 trials.
+Pooled drove to a travel limit on **32/32**. Centered and temporal
+never moved. This adversarial pattern is an assumption. The genuine
+X-H1 phase readout, fixed offsets and timing remain unknown.
+
+**Keep the controller experimental.** It still misses moving subjects,
+particularly with dropped frames. Verify behavior on rapid stops and
+mixed depths before adopting a new rule. The archived replay remains
+the reference for guest behavior.
+
+Reproduce at 384eabb on Darwin 27.2 arm64, Python 3.13.7, NumPy 2.5.5
+and Pillow 13.0.0. Keep the original sample files and local reports
+in ignored storage. For CSV summaries, sum `held` by profile and method.
+Count nonempty `first_three_ticks` for reacquisition, including zero.
+The 32-frame miss count excludes the outbound motion.
+
+```sh
+.venv/bin/python -m tools.check_xh1_dim
+.venv/bin/python -m tools.check_xh1_dim --public artifacts/xh1-samples
+.venv/bin/python -m tools.check_xh1_dim --validation
+```
+
+CSV SHA-256 digests in order
+
+- `8a317d144fe4d1761ed555c1bcde1e87a6f55241b3826839d5a0c2238bd24b7b`
+- `94270011b06a0ae2331faf9b3129d0a1f5777dc9c8332abe0ba7895263fdc112`
+- `2b77a31138ef76ef9d857524367096edbdd38f3af7c45c54335d0ac3499b8c0c`

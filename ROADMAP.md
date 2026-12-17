@@ -232,9 +232,14 @@ and recovery are open feasibility questions. There is no installable build.
   measured target distances. Establish whether any RAF field tracks lens
   position across repeated scenes, focal lengths and settings.
 - [x] [Test simulated paired views on the archived motion schedule](docs/evaluation.md#paired-optical-views-in-the-virtual-lens).
-  The host forecast held three moving frames on 38 of 144 normal-light
-  segments using public textures. Dim generated scenes failed. No guest
+  The host forecast held three moving frames on 13 of 48 outbound
+  and 12 of 48 return legs using public textures in normal light.
+  Dim generated scenes failed in the initial trial. No guest
   integration or actual X-H1 phase data was available.
+- [x] [Test dim paired views with missed frames and column noise](docs/evaluation.md#low-light-results).
+  The two-frame check recovered 21/48 occlusions versus 7/48 on
+  public textures. It held only three of 64 moving legs on fresh
+  generated textures with losses. Keep it experimental.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
