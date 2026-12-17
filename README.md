@@ -108,6 +108,17 @@ half of each dimension. Use `--box LEFT TOP RIGHT BOTTOM` in oriented pixels
 to isolate your subject and exclude overlays. Noise, textures, changes in
 lighting and subject motion can affect the ranking. Originals stay untouched.
 
+For a noisy burst, add `--low-light`. This reduces the effect of pixel
+noise on the ranking and preview. It needs no reference photos.
+
+```sh
+.venv/bin/python -m xne.sharpness path/to/burst/*.JPG --low-light --preview best-dim.png
+```
+
+Check the first few files at full size. Green indicates local contrast.
+Faint or very fine detail can be missed. See the [low-light checks](docs/burst.md#low-light-frame-selection)
+for measured limits. Scores from the two modes use different scales.
+
 ### Check how long a burst stays sharp
 
 Use a numbered sequence and separate sharp and soft references of the

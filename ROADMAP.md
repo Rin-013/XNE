@@ -220,8 +220,12 @@ Only offline work is currently authorized.
 - [x] [Score sustained detail in numbered bursts](docs/burst.md) on the Mac.
   Test noise and missing frames with synthetic exports. Real performance
   and a calibrated optical threshold remain open.
-- [ ] Test low-light tracking, focus peaking and best-frame selection.
-  Compare keeper rate and processing delay on held-out bursts.
+- [x] Test [low-light ranking and edge previews](docs/burst.md#low-light-frame-selection)
+  on held-out synthetic JPEG bursts. Noise correction improved selection
+  when noise varied, with additional processing time on the Mac.
+- [ ] Test low-light tracking on moving subjects. Check keeper rate,
+  missed edges and processing delay on independently labeled X-H1 exports.
+  Report fixed framing separately.
 - [x] Add [offline focus stacking](docs/stacking.md) for exported brackets.
   Measure detail, alignment, ghosting and resource use on synthetic inputs.
 - [ ] Test exposure assistance, denoising, HDR and focus stacking on
