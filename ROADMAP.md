@@ -195,6 +195,10 @@ and recovery are open feasibility questions. There is no installable build.
   from one public ISO 800 file. Two assumed grayscale conversions
   gave better stationary results in the dim simulation. Departures
   still frequently failed, even with the lower noise scale.
+- [x] [Update a capped return after a confirmed hold](docs/evaluation.md#prior-hold-results).
+  The simulated correction recovered 197 extra departures after the
+  target stopped. A [late reversal](docs/evaluation.md#late-reversal-results)
+  cost 44 sustained recoveries. Keep the correction experimental.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

@@ -15,6 +15,7 @@ from .xh1_live_view import FRAME
 LAG = 100000
 FAST_LAG = 50000
 TRAVEL = 2880000
+CONTINUING_MOTION = ("resume", "depart", "turnback", "late_return")
 
 
 def track(samples, horizon, neural=None, fixed=None, *, motion=False, extended=False):
@@ -101,14 +102,18 @@ def chart_scene(scan, model, light, direction, seed, mode, *, noise_profile="con
     when = (np.random.default_rng([seed, 6]).uniform(13, 17)
             if mode in ("variable_stop", "variable_turn") else 14.25)
     surprise = frame + when*FRAME
-    restart = frame + resume_time(seed)*FRAME if mode in ("resume", "depart", "turnback") else None
+    restart = frame + resume_time(seed)*FRAME if mode in CONTINUING_MOTION else None
 
     def target(tick):
         if mode == "turnback":
             elapsed = max(0, (min(tick, frame+28*FRAME)-restart)/FRAME)
             return 1408 + direction*speed*min(elapsed, 8-elapsed)
-        if mode == "depart":
-            return target_at(tick, restart, speed, direction, frame + 28*FRAME, mode)
+        if mode in ("depart", "late_return"):
+            stop = frame + 28*FRAME
+            y = target_at(tick, restart, speed, direction, stop, mode)
+            if mode == "late_return" and tick > stop:
+                y -= direction*speed*min(3, (tick-stop)/FRAME)
+            return y
         if mode in surprises:
             y = target_at(min(tick, surprise), start, speed, direction, change, "blind_reverse")
             if tick <= surprise or mode.endswith("_stop"):

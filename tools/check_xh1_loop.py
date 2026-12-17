@@ -7,6 +7,7 @@ from statistics import mean, median
 import sys
 
 from .check_xh1_feedback import FRAME, TRAVEL, observations, schedules, setup
+from .check_xh1_forecast import CONTINUING_MOTION
 from .xh1_loop import LAG, PROFILE, Tracker
 from .xh1_feedback import Revision
 from .xh1_travel import UPPER, Motion
@@ -95,7 +96,7 @@ def fixture(scan, model, light, mode, seed, sign, *, noise_profile="constant"):
     noise = np.random.default_rng([seed, 5]).normal(size=(END-FIRST+1, 48, 64))
 
     def scene(t):
-        return target(scan[1]+(t if mode in ("resume", "depart", "turnback") else min(t, STOP))*FRAME)
+        return target(scan[1]+(t if mode in CONTINUING_MOTION else min(t, STOP))*FRAME)
 
     return initial, ready, previous_sign, delays, noise, render, scene, approach
 

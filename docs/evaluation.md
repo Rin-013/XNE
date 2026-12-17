@@ -4328,3 +4328,63 @@ the original recovery criterion, final three sharp frames, absolute
 error at frame 35, late reversals and new wrong-way moves. This is
 a stress control on known seeds. Reject promotion on any new wrong
 correction or additional recovery failures in a light/noise group.
+
+### Late reversal results
+
+**Keep the existing local controller.** A recent hold helped when
+the target stayed still but failed the [late reversal check](../evidence/xh1-af-extend-late.csv).
+The 3,200 paired runs lost 44 recoveries and gained none. These
+losses came from six seeds in seven of eight light and noise groups.
+Negative motion lost 14 and positive motion lost 30.
+
+| Metric | Local | Extension after hold |
+|---|---:|---:|
+| Failed recovery, frames 28–35 | 1695 | 1739 |
+| Final three frames all within tolerance | 1438 | 1394 |
+| Late reversals | 4077 | 3983 |
+| Mean absolute error at frame 35 | 32.76 | 31.42 |
+
+An independent check of all 149 extensions found three qualifying
+readings in every case. The age limit applies at the probe decision,
+0.2 periods before launch. All 149 corrections pointed toward the
+target at launch. Of those, 116 launched in motion and 33 at rest.
+All 44 losses came from moving launches. In 13 cases the error at
+arrival exceeded the error of staying at the launch position.
+
+For seed 238024, negative departure, Gaussian blur, normal light and
+the linear projection, both branches place the target near 1048 at
+frame 28. The guarded correction starts at 28.2, taking the lens
+from about 1310 to 1054. The stationary branch recovers. With a
+late reversal the target is already near 1202 by frame 31. The
+corrected lens finishes only four units away but misses the third
+consecutive sharp frame. The local controller finishes twelve units
+away and retains all three. This [regression test](../tests/test_xh1_extend.py)
+is a reason to check sustained recovery even when final error improves.
+
+### Replaying capped returns
+
+Run with NumPy from the project root. No camera, RAF or firmware
+input is needed. The three commands print the aggregate tables for
+unconditional, prior-hold and late-reversal comparisons respectively.
+Append `--raw` for paired trials. The `extend_` columns always
+refer to the candidate named by the command. A return is a drive
+after a probe. A finish is a subsequent correction after a capped
+return. The `wrong_` counts check direction at launch. The
+`active_mae` column covers frames 20–27, `final_mae` covers frame 35,
+and `final_three` counts successful runs across frames 33–35.
+
+```sh
+.venv/bin/python -m tools.check_xh1_extend --validation
+.venv/bin/python -m tools.check_xh1_extend --validation --after-hold
+.venv/bin/python -m tools.check_xh1_extend --validation --late
+```
+
+On Darwin 27.2.0 arm64 with Python 3.13.7 and NumPy 2.5.5,
+separate runs of the three summaries matched aggregation of all
+25,600 paired raw rows. The raw SHA-256 values in order were
+
+```text
+d61916996adf84c4539acee397e8e8be8b17e104342f94bad8ee5d2b57f8dc31
+34ee1c224625625c37e4aaa369b0fad4209f50ba1d1ecda7d590eab5ea43cccb
+67430e92d50627f8a5e6a8e6ee14944c2b6c1bd9458a93a44a48b1a89bc577b0
+```

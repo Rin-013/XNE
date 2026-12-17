@@ -93,3 +93,21 @@ class ExtendTests(unittest.TestCase):
             self.assertGreater(travel(start+4), travel(start+3))
             self.assertAlmostEqual(travel(start+5), travel(start+3))
             self.assertEqual(travel(28), travel(35))
+
+    def test_late_turn_can_lose_sustained_recovery_despite_lower_final_error(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("requires NumPy")
+        from tools.check_xh1_extend import cases, observations
+        _, scan = (s for s in observations() if s[0]["run"] == "move_1")
+        args = scan, "gaussian", "normal", "raf_1x", 238024
+        parent = dict(cases(*args, after_hold=True))
+        base, extra = parent["depart", -1]
+        self.assertEqual((base[0], extra[0]), (1, 0))
+        late = dict(cases(*args, late=True))
+        self.assertEqual(late, dict(cases(*args, after_hold=True, late=True)))
+        base, extra = late["late_return", -1]
+        self.assertEqual((base[0], extra[0]), (0, 1))
+        self.assertEqual((base[-2], extra[-2]), (1, 0))
+        self.assertLess(extra[-1], base[-1])

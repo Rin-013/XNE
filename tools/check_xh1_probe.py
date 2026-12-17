@@ -7,6 +7,7 @@ from math import sqrt
 from statistics import mean
 
 from .calibrate_xh1_restart import calibration
+from .check_xh1_forecast import CONTINUING_MOTION
 from .check_xh1_loop import END, FIRST, FRAME, STOP, Trace, fixture, observations, scores
 from .xh1_chart import BAND_SIZE, defocus
 from .xh1_loop import (EARLY_RESTART, INTERMEDIATE, LAG, MAX_STEP, PROBE, PROFILE,
@@ -342,7 +343,7 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS,
         def image(i, samples):
             key = i, tuple(samples)
             if key not in cache:
-                frozen = (samples if mode in ("resume", "depart", "turnback")
+                frozen = (samples if mode in CONTINUING_MOTION
                           else [(min(t, STOP), x) for t, x in samples])
                 cache[key] = render(i, None, noise=noise[i-FIRST], exposure=frozen,
                                     flat=mode == "flat")
