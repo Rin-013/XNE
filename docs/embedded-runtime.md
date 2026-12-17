@@ -218,7 +218,7 @@ follows from this check.
 ### Freestanding ARM link
 
 The [link check](../tools/check_arm_link.py) compiles the five-slot fit,
-FocusNet kernel, observer and selector for the existing Cortex-A7 test
+contrast fit, FocusNet kernel, observer and selector for the Cortex-A7 test
 profile. It links all functions with no startup code or support libraries
 and rejects undefined symbols. The temporary ELF has no runnable entry
 point. The linker uses its own default layout. No X-H1 memory map,
@@ -332,6 +332,53 @@ and 20 million instructions. Require a clean stop at that address,
 restored SP and R0 equal to `0x584e0200`. The runner and weights stay
 local. For the trained run the generated weights header had SHA-256
 `dd56a656030e4e1867e435197a9fdf01d375ddded676d6875da8a9d1b33d9968`.
+
+### Contrast scans on ARM
+
+At `938b111` the [ARM test](../tests/arm_pipeline.c) also replayed
+the [20 archived virtual requests](../evidence/xh1-af-observer.json)
+with [their timing](../evidence/xh1-af-observer-timing.csv). The build
+commands above now generate `scans.h` alongside the synthetic cases. The
+[C fit](../runtime/peak.c) receives paired positions and contrast scores,
+including any later endpoint scores. Python supplies the comparison
+answer separately. The guest destination enters at selection. The test
+image excludes target truth and firmware.
+
+The fit requires increasing positions, a unique interior maximum and
+at least two further positive endpoint readings. The full endpoint
+spread must be at most 10% of the maximum. The caller must still
+validate frame pairing, availability and continuity. These conditions
+come from the virtual fixture.
+
+| Recorded run | Guest | C peak | Selected virtual position |
+|---|---:|---:|---:|
+| move_1, second request | 1278 | 1434 | 1434 |
+| occluded_1, second request | 1278 | 1434 | 1434 |
+| delayed-move, second request | 1014 | 1455 | 1014 |
+
+The other 17 fits abstained. All 180 [fault cases](#replay-checks)
+kept the guest position. Changing the expected peak in row four to
+1435 triggered the replay failure code `0x80000001`. Times here are
+replayed event labels. The stall case withholds completion. It does
+not interrupt a stalled selector or exercise a hardware watchdog.
+
+On the same Mac and ARM profile, adding the fit brought runtime code
+to 6,256 bytes (+536), with a 32-byte compiler-reported fit frame.
+Counting emulated instructions from function entry through return gave
+9–105 for abstentions and 336, 336 and 339 for the three accepted fits.
+The selector took 87–127 instructions under normal replay and 76–97
+with faults. The largest observed stack depth was 424 bytes including
+the expanded self-test. These observations exclude sensor acquisition
+and scheduling and cannot establish camera latency.
+
+Both C and Python now round integer scans to nearest even using exact
+arithmetic. The previous float calculation rounded 3.5 down to 3 and
+10.5 up to 11 on two [uneven scans](../tests/test_observe_focus.py).
+The native C and Python fits agreed on 50,000 generated scans (seed
+159000, 25,054 accepted) and on all 6,020 [archive and noise cases](evaluation.md#results-on-archived-virtual-scans).
+Running `python -m tools.compare_xh1_observer` gave identical output
+before and after the rounding fix. The blind reversal still increases
+error. These are repeat observations of a small set of virtual scenes.
 
 ### Guest fallback in offline replay
 

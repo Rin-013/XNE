@@ -219,6 +219,10 @@ Only offline work is currently authorized.
 - [x] [Run the observer and selector together under ARM emulation](docs/embedded-runtime.md#arm-execution-check).
   Strict alignment fixed a fault in the test profile. Both predictors
   preserved synthetic guest positions in all seven fault scenarios.
+- [x] [Compute the contrast peak on ARM](docs/embedded-runtime.md#contrast-scans-on-arm).
+  Two of 20 archived requests changed in observation-only replay. All
+  180 fault cases retained the original position. A reversal after the
+  final reading can still make a timely proposal wrong.
 - [ ] Verify available compute, memory, image inputs and deadlines.
   Measure worst-case runtime, stack, RAM, power and heat on the intended
   target under separate authorization. Mac and emulator timings cannot
