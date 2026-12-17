@@ -252,6 +252,10 @@ Only offline work is currently authorized.
   the next archived request in all 12 stalled-poller trials. The slow
   profile had little tracking motion left. Timing came from uninterrupted
   runs and does not establish the guest response to a real interruption.
+- [x] [Check short moves against sustained focus and guest timing](docs/evaluation.md#short-tracking-results).
+  Waiting for the next preview improved some final frames. It added
+  no three-frame holds. Even without a correction the slow model
+  missed the next recorded arrival time.
 - [ ] Verify available compute, memory, image inputs and deadlines.
   Measure worst-case runtime, stack, RAM, power and heat on the intended
   target under separate authorization. Mac and emulator timings cannot
@@ -262,8 +266,8 @@ Only offline work is currently authorized.
 - [ ] Test automatic return to stock on low confidence, lost input,
   overload, timeout and failure. Exercise watchdog, manual abort, lens
   limits, rate limits and recovery in the emulator. Verify the next
-  firmware-driven decision after interruption. Measure the effect of
-  short tracking moves on sustained focus and guest responsiveness.
+  firmware-driven decision after interruption. Check whether drift
+  can be caught before the first missed frame without delaying the guest.
 - [ ] After recovery proof and explicit approval, test temporary,
   observation-only execution first. Verify removal and return to stock.
   Physical lens control requires separate approval and calibrated bounds.

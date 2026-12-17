@@ -3225,3 +3225,60 @@ the new origin after the correction, with the same profile bounds as
 the first move. Busy requests are counted separately. A hold means the
 three sampled positions were each within 32 units. The flat control
 checks false drives only. It cannot demonstrate optical focus.
+
+### Short tracking results
+
+**Waiting for a preview improved some final frames without adding a
+single sustained hold.** Keep the change experimental. The
+[full table](../evidence/xh1-af-tail-focus.csv) covers 9,600 paired
+synthetic trials with four methods. Motion rows below pool moving,
+stopping and reversing targets, 2,400 trials per profile. A success
+requires three sharp positions and acceptance of the next guest
+request on time.
+
+| Profile | Method | Successes | Sharp last frame | Last error | Guest busy | Accepted but late arrival |
+|---|---|---:|---:|---:|---:|---:|
+| Ramp | Hold | 372 | 740 | 69.52 | 0 | 0 |
+| Ramp | Long | 369 | 908 | 54.10 | 684 | 0 |
+| Ramp | Short | 372 | 740 | 69.52 | 0 | 0 |
+| Ramp | Wait | 372 | 816 | 63.85 | 0 | 0 |
+| Pause | Hold | 372 | 740 | 69.52 | 0 | 0 |
+| Pause | Long | 372 | 831 | 60.39 | 312 | 0 |
+| Pause | Short or wait | 372 | 772 | 66.67 | 0 | 0 |
+| Slow | Hold | 64 | 740 | 69.52 | 0 | 2400 |
+| Slow | Long | 64 | 775 | 63.84 | 535 | 1865 |
+| Slow | Short or wait | 64 | 740 | 69.52 | 0 | 2400 |
+
+The captured frame before the ramp restart was already 0.98427
+periods old, leaving at most 0.0223 units of travel. Waiting for the
+next frame let the lens move after that exposure. Of 76 new sharp
+final frames, 75 were on reversals and one on a stop. No sharp final
+frames were lost. The gain was 3.17 percentage points (95% paired
+interval 2.13–4.33). The pause profile already had that frame, so
+waiting made no difference. Neither fast profile launched a wait
+correction while the first scored frame was sharp on these moving
+trials. The rule waits for evidence outside the tolerance, so it can
+miss the chance to prevent drift. No flat control launched tracking.
+On the stationary ramp control the long move lost 26 of 400 holds
+and the wait rule lost none.
+
+On slow, the first scored frame still showed the initial approach.
+Limited moves covered at most 0.379 units. Two started in the wrong
+direction outside tolerance. Even holding 1434, the simulated next
+drive to 2048 takes 4.524 periods, longer than the logged 3.6.
+That is a mismatch between this profile and the archived schedule.
+None of these tests measures physical AF performance.
+
+Reproduce at `5642a36` on Darwin 27.2.0 arm64 with Python 3.13.7
+and NumPy 2.5.5.
+
+```sh
+python -m tools.check_xh1_tail_focus --validation > artifacts/tail-focus.csv
+cmp artifacts/tail-focus.csv evidence/xh1-af-tail-focus.csv
+```
+
+Two reports agreed. Separate aggregation checked all 240 rows from
+38,400 paths. Local path CSV SHA-256 was
+`8f8657be8d80e9e25d2510213409a46850efd304e86b85d1a431e312d58379dd`.
+The earlier tracking interruption and window tables reproduced.
+All 269 tests passed and both 40-episode seed 42 benchmarks matched.
