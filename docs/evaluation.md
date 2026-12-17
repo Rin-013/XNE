@@ -4574,3 +4574,73 @@ subject than remaining at the launch position would have. Reject
 promotion for any additional wrong redirect, paired loss of recovery
 or hold, or new flat-control move. Do not infer real lens performance
 or firmware behavior from these host simulations.
+
+### Probe trend results
+
+Each exposure has 19,200 paired host simulations. Counts below
+include all modes. The independent units are the 100 seeds shared
+across motion branches and renderers. A wrong return points away
+from the target at launch after a probe. A redirect changes the
+original return direction. Gains and losses compare three-frame
+recovery during frames 28–35 against the local guard.
+
+| Exposure and method | Wrong returns | Wrong redirects / redirects | Farther at arrival | Recoveries gained | Lost |
+|---|---:|---:|---:|---:|---:|
+| [Short](../evidence/xh1-af-probe-trend.csv) local | 1000 | — | — | — | — |
+| Trend | 755 | 90 / 425 | 196 | 128 | 64 |
+| Corroborated | 713 | 10 / 307 | 112 | 125 | 15 |
+| Probe lead | 713 | 10 / 308 | 180 | 113 | 58 |
+| [Long](../evidence/xh1-af-probe-trend-long.csv) local | 1263 | — | — | — | — |
+| Trend | 1120 | 127 / 393 | 163 | 93 | 62 |
+| Corroborated | 1110 | 83 / 315 | 119 | 76 | 35 |
+| Probe lead | 1109 | 83 / 315 | 149 | 140 | 42 |
+
+**Keep the default.** The moving check reduced wrong launches but
+lost recoveries on variable turns. The longer exposure spans part
+of settling at the second poll. The first fully settled reading
+arrives one period later. Leading the target helped on some stops
+but made all 37 redirected short-exposure early turns end farther
+away than staying at the launch position. Every redirected move
+completed travel by frame 35. All methods preserved complete holds
+and all flat controls produced zero drives.
+
+For seed 241047, negative direction, disc optics, normal light and
+noise before rounding, the short-exposure estimates grew from 64
+to 104 before the probe. At frame 28 the moving image supported
+continued motion. At frame 29 the lens was at 1248 and either
+1192 or 1304 could explain the remaining blur. The prediction
+favored 1192. The subject had reversed and was near 1314 at launch.
+This seed accounted for all ten wrong corroborated redirects at
+short exposure. Eight seeds contributed at long exposure.
+
+Raw results at 90e89f8 used Darwin 27.2.0 arm64, Python 3.13.7
+and NumPy 2.5.5. Independent aggregation checked all 153,600 rows,
+paired flags and unchanged active errors across branches through
+frame 27. After tightening expiry for callers that omit a poll
+entirely, both summaries matched all numerical fields. The replay
+already supplied an empty observation on drops. In the tables,
+`active_mae` covers 20–27 and `rest_mae` covers 28–35, which can
+include reversal motion. Travel and errors are means. Other metrics
+are counts. Append `--raw` to reproduce the raw SHA-256 values.
+
+```sh
+.venv/bin/python -m tools.check_xh1_probe_trend --validation
+.venv/bin/python -m tools.check_xh1_probe_trend --validation --duration .5
+```
+
+```text
+0e421630da31acc988835ca4df3f5ed609cb6d14bd638d6622c8993c9143eec3
+d0ec78732e350be8452e1d65e16d00a4b4b0af42f469d76df2e300c20014f8a1
+```
+
+### Checking both parts of the probe
+
+On the previous trials, ask whether the original closest-match
+rule also supports the forecast from the trigger to the moving
+reading, then from that reading to the settled image. Require the
+same unique choice with the existing 32-unit separation each time.
+Only 153 of 307 short redirects passed both tests. They included
+50 gains, zero losses and zero wrong launches. No long redirects
+passed. Test the combined rule against local and corroborated on
+fresh seeds 242000–242099 with the same modes, exposures, metrics
+and rejection criteria. Leave the fallback unchanged.

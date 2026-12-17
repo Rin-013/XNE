@@ -45,6 +45,20 @@ class ProbeTrendTests(unittest.TestCase):
                 self.assertFalse(t.redirected)
                 self.assertEqual(step, self.run_probe(rule=None, **params)[1])
 
+    def test_omitted_poll_expires_short_but_not_long_exposure(self):
+        for width in (.125, .5):
+            t = Tracker("direct", "disc", exposure=width, return_rule="corroborated")
+            with patch.object(t, "distance", side_effect=[40, 120, 88, 144]):
+                t.observe(14, 1408, CROP)
+                step = t.observe(15, 1408, CROP)
+                t.survey_probe(16, 1312, CROP)
+                self.assertTrue(t.corroborated)
+                # No poll at 17. The long exposure would overlap settling.
+                self.assertEqual(step.ready <= 17-width, width == .125)
+                drive = t.observe(18, 1248, CROP)
+                self.assertEqual(t.redirected, width == .5)
+                self.assertEqual(drive.delta, -144 if width == .5 else 144)
+
     @patch("tools.check_xh1_probe.early_move", return_value=None)
     def test_deadline_ties_and_survey_do_not_move_the_lens(self, _):
         for delay in (None, -1, LAG*FRAME, 0):

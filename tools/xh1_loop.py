@@ -314,7 +314,7 @@ class Tracker:
                 return None
             if (trend and trend.frame == prior and len(choices) == 2
                     and (self.return_rule == "trend" or corroborated)
-                    and frame-self.exposure >= trend.step.ready
+                    and frame == ceil(trend.step.ready+self.exposure)
                     and position == trend.step.origin+trend.step.delta
                     and (target-position)*trend.velocity < 0
                     and floor+64*(LAG+self.exposure) < distance <= PROBE):
