@@ -9,7 +9,7 @@ from statistics import mean
 from .calibrate_xh1_restart import calibration
 from .check_xh1_forecast import CONTINUING_MOTION
 from .check_xh1_loop import END, FIRST, FRAME, STOP, Trace, fixture, observations, scores
-from .xh1_chart import BAND_SIZE, defocus
+from .xh1_chart import BAND_SIZE, defocus, measure
 from .xh1_loop import (EARLY_RESTART, HOLD_RULES, INTERMEDIATE, LAG, MAX_STEP, PROBE, PROFILE, RETURN_RULES,
                        Step, Tracker, candidates, match)
 from .xh1_travel import UPPER
@@ -33,6 +33,7 @@ HALF_PERIOD = ("local_guard", "matched", "half_period", "matched_half")
 UNCLIPPED = ("local_guard", "half_period", "unclipped")
 RESTART_CHECK = ("local_guard", "unclipped", "center_trim", "finish_trim")
 GUIDED = ("local_guard", "unclipped", "guided_trim", "guided32")
+TRIM_CHECKS = ("checked32", "pause32")
 
 
 def exposure(frame, duration, position, probe=None):
@@ -211,6 +212,19 @@ def weak_warning(tracker, crop):
     return distance is not None and 32 < distance <= calibration(tracker.model)[False][-1]
 
 
+def fine_band(crop):
+    if crop is None or len(crop) != 2*BAND_SIZE or crop.count(0) >= 16:
+        return None
+    bands = measure(crop)
+    return bands[0] if bands else None
+
+
+def worsened(before, pause, after):
+    """Use the pause image only to reject a reversal based on a settled reading."""
+    return (None not in (before, pause, after) and before > after
+            and 2*abs(pause-after) <= abs(pause-before))
+
+
 def guide_trim(residual, remaining, distance, *, fixed):
     """Test which side of the planned stop the in-flight chart favors."""
     if distance is None or abs(distance-remaining) <= 8:
@@ -294,7 +308,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     delayed = method in ("two", "three")
     finish = method if method in RECOVER[1:] + GUARDS[1:] else None
     return_rule = method if method in RETURN_RULES else None
-    guided = method in GUIDED[2:]
+    guided = method in GUIDED[2:] + TRIM_CHECKS
     clean_only = method in RESTART_CHECK[1:] or guided
     half_period = method in HALF_PERIOD[2:] or clean_only
     incoming = method in INCOMING[2:] or half_period
@@ -328,6 +342,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     return_image = None
     eligible = True
     residual = None
+    before_trim = pause_band = None
     for i in range(FIRST, end+1):
         current = trace.steps[-1] if trace.steps else None
         position = current.sample(i)[0] if current else initial[i-FIRST]
@@ -345,8 +360,10 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
         check_return = (incoming and eligible and current and current.probe and tracker.pending
                         and i == ceil(ready+duration)-1)
         guide = guided and residual is not None and i == int(current.start)+1
+        after_trim = method in TRIM_CHECKS and trace.trims and current is trace.trims[-1]
+        pause = after_trim and method == "pause32" and i == int(current.start)+1
         in_flight = (during_probe or during_direct) and current.start < i-duration and i < current.ready
-        moving = guide or survey or check_return or check_probe or midway or recheck or in_flight
+        moving = pause or guide or survey or check_return or check_probe or midway or recheck or in_flight
         if not early and not moving and i-duration < ready:
             continue
         delay = delays[i]
@@ -359,10 +376,13 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
             samples = exposure(i, duration, position, path)
             position = mean(x for _, x in samples)
             crop = image(i, samples)
+        if pause:
+            pause_band = fine_band(crop)
+            continue
         if guide:
             remaining = abs(current.origin+current.delta-position)
             residual = guide_trim(residual, remaining, clean_distance(tracker, crop),
-                                  fixed=method == "guided32")
+                                  fixed=method != "guided_trim")
             continue
         if clean_only:
             # A probe starts a new three-image check. Missing or clipped
@@ -422,6 +442,16 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
             trend = tracker.trend
             reading = tracker.last_reading
             step = tracker.observe(i, position, crop)
+            if after_trim and step is None and i == ceil(current.ready+duration):
+                # A weak pair prompted the small move. Test whether contrast
+                # has worsened on the very first fully settled observation.
+                distance = clean_distance(tracker, crop)
+                if (distance is not None and calibration(model)[False][-1] < distance <= 64
+                        and (method == "checked32" or worsened(before_trim, pause_band, fine_band(crop)))):
+                    delta = -distance if current.delta > 0 else distance
+                    step = Step(i+LAG, position, delta)
+                    tracker.warning = None
+                    trace.rechecks.append(step)
             if residual is not None:
                 first, delta = residual
                 if i not in (first, first+1) or not weak_warning(tracker, crop):
@@ -436,6 +466,8 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
                         step = Step(step.start, position, delta)
                         tracker.pending = None
                         trace.trims.append(step)
+                        if method == "pause32":
+                            before_trim, pause_band = fine_band(crop), None
             if (method == "matched_adaptive" and step and step.probe and current
                     and trace.redirects and current is trace.redirects[-1]
                     and i == ceil(current.ready+duration)+1 and reading

@@ -5042,3 +5042,45 @@ XNE_TEST_TK=1 .venv/bin/python -m unittest tests.test_review.ReviewTests.test_na
 .venv/bin/python -m xne.benchmark --seed 42 --episodes 40
 .venv/bin/python -m xne.benchmark --seed 42 --episodes 40 --model artifacts/focusnet.pt
 ```
+
+### Testing the gap and a correction after a crossing
+
+Extend the paired 251082 case without changing the recorded initial
+scan timing. Check whether the skipped exposure on frame 32 arrives on
+time and spans the required pause. Compare no motion after 31, the
+earlier crossing from 31 to 32.875, and a crossing starting at 32 and
+ending at 32.875. Both cross to the reflected target, at the same
+distance on the opposite side of the resting lens. Keep the gap crop
+out of the controller because it overlaps settling.
+
+Test one bounded response to a 32-unit correction that appears to have
+made focus worse. On the first fully settled image only, reverse by
+the measured distance if the estimate is above the previous weak band
+but no more than two focus tolerances. Require a clean on-time crop.
+Preserve the normal controller in all other cases. Compare with guided
+32 through frame 43. Measure the direction at launch, time out of
+tolerance on 35–43, reversals, and holds on 36–43 and 41–43.
+
+For a stress control, start an unobserved departure at 34 along the
+correction or against it at 32 and 48 units per period, stopping at 35.875.
+Keep the original scene up to each branch. Repeat each scenario with
+fresh temporal noise from frame 32 onward, seeds 253000–253199.
+Preserve delivery, phase and fixed column noise. These are repeated
+measurements of a single scene. Check for missed recoveries, lost
+holds and new wrong directions before considering a broader test.
+
+### Checking the reversal against an opposite departure
+
+On the original seven paths the early and late crossings each gained
+144 sharp final triples in 200 trials. No loss appeared on the four
+departures. The two speed choices left a gap. A further departure
+of exactly 64 units from 34 to 35.875 placed the subject opposite
+the late crossing relative to the new lens position. Every delivered
+crop through frame 36 matched, and the reversal lost 144 final triples.
+
+Add that mirror and a faster version completing at 35. The exposure
+on 35 falls inside the pause after the small move. Use it only to
+veto a proposed reversal. Require a fall in fine modulation between
+34 and 36, with 35 at least twice as close to 36 as to 34. Require
+clean on-time crops at all three positions and retain the normal
+response if any are missing. Repeat with seeds 254000–254199.
