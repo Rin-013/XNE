@@ -3591,3 +3591,43 @@ stops, first frames, false motion at rest and on flat charts, guest
 handoff and late arrivals as before. Resample whole seeds 2,000 times
 with seed 212000. Check the first eligible tick and stopping position
 by independent integration. Preserve the default on a tradeoff.
+
+### Capped braking results
+
+**Shortening the correction helped reversals but cost holds after
+stops.** Keep the cap experimental. The [paired comparison](../evidence/xh1-af-approach-cap.csv)
+uses 800 reversal trials within 2,400 motion trials per profile.
+Each pair below shows immediate braking followed by capped braking.
+
+| Profile | Reversal holds | Reversal last sharp | First sharp, all motion | Holds, all motion |
+|---|---:|---:|---:|---:|
+| Ramp | 96 / 106 | 482 / 498 | 765 / 753 | 385 / 384 |
+| Pause | 96 / 106 | 455 / 471 | 765 / 753 | 385 / 384 |
+| Slow | 89 / 112 | 430 / 464 | 474 / 522 | 108 / 119 |
+
+Each fast profile gained ten reversal holds without losing any
+(+1.25 percentage points, 95% paired interval 0.25–2.50). It also
+lost ten stops and one continuing hold. Waiting without braking had
+100 reversal holds on each fast profile and more sharp final frames
+on reversals than either brake. On slow, capped braking gained 23
+reversal holds but every accepted guest return still arrived late.
+
+Both rules braked on the same 231 motion trials per fast profile and
+126 on slow, all in normal light with positive initial motion. Neither
+braked or tracked on flat or stationary controls. Both accepted every
+archived request. A separate calculation solved the polynomial for
+the stop position, checked both sides of the chosen tick and reproduced
+the observed scores. These checks cover the virtual schedule only.
+
+Reproduce at `25c14ce` in the preceding environment.
+
+```sh
+python -m tools.check_xh1_tail_focus --cap --validation > artifacts/cap.csv
+cmp artifacts/cap.csv evidence/xh1-af-approach-cap.csv
+```
+
+Both reports matched. Separate aggregation checked 240 rows from
+38,400 paths, local CSV SHA-256
+`9f907d4136a89240b741bc69ae250f12f509aa17a76a30ef3157d3677a5fc9ae`.
+All 275 tests passed. Both seed 42 benchmarks, the previous forecast
+comparison and both interruption tables reproduced.
