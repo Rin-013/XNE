@@ -2,7 +2,7 @@
 import argparse
 import csv
 import sys
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from math import sqrt
 from statistics import mean
 
@@ -17,6 +17,7 @@ PURSUIT = ("settled", "direct", "follow")
 HANDOFF = ("follow", "margin", "handoff")
 ARRIVAL = ("handoff", "lead", "refresh")
 CONFIRM = ("handoff", "two", "three")
+RECOVER = ("handoff", "pair", "triple")
 DURATIONS = (.125, .5)
 
 
@@ -103,6 +104,12 @@ class ArrivalTrace(HandoffTrace):
     extended: bool = False
     refreshed: bool = False
     arrival_error: float | None = None
+
+
+@dataclass
+class RecoveryTrace(ArrivalTrace):
+    finishes: list[Step] = field(default_factory=list)
+    wrong_finish: int = 0
 
 
 def readings(position, crop, model):
@@ -198,10 +205,14 @@ def early_move(approach, frame, position, crop, width, model, *, choices=None):
 def replay(initial, ready, sign, model, method, delays, image, duration, approach=None):
     predict = method in ("lead", "refresh")
     delayed = method in ("two", "three")
-    handoff = method == "handoff" or predict or delayed
+    finish = method if method in ("pair", "triple") else None
+    handoff = method in RECOVER or predict or delayed
     direct = method in HANDOFF or handoff
-    tracker = Tracker("direct" if method == "direct" or direct else "guarded", model)
+    tracker = Tracker("direct" if method == "direct" or direct else "guarded", model,
+                      finish=finish)
     trace_type = ArrivalTrace if handoff else HandoffTrace if direct else Trace
+    if finish:
+        trace_type = RecoveryTrace
     trace = trace_type([], [], sign, ready)
     previous = set()
     middle = set() if method == "three" else None
@@ -273,6 +284,8 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
                 step = tracker.observe(i, position, crop)
         else:
             step = tracker.observe(i, position, crop)
+            if tracker.finished:
+                trace.finishes.append(step)
         if step:
             trace.steps.append(step)
             ready = step.ready
@@ -306,13 +319,18 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS):
                 first = trace.handoff.step
                 actual = scene(first.start + 2*first.ramp)
                 trace.arrival_error = abs(first.origin+first.delta-actual)
+            if isinstance(trace, RecoveryTrace):
+                trace.wrong_finish = sum((scene(s.start)-s.origin)*s.delta <= 0
+                                         for s in trace.finishes)
         starts = {name: [(s.start, s.origin, s.delta, scene(s.start)) for s in queued]
                   for name, (_, queued) in paths.items()}
         result[duration] = truth, traces, starts
     return result
 
 
-def report(seeds, output, *, pursuit=False, handoff=False, arrival=False, confirm=False):
+def report(seeds, output, *, pursuit=False, handoff=False, arrival=False, confirm=False,
+           recover=False):
+    confirm = confirm or recover
     arrival = arrival or confirm
     methods = HANDOFF if handoff else PURSUIT if pursuit else METHODS
     modes = ("moving", "blind_reverse", "slow", "still", "flat")
@@ -323,6 +341,9 @@ def report(seeds, output, *, pursuit=False, handoff=False, arrival=False, confir
         if confirm:
             modes += ("variable_stop", "variable_turn")
         columns += ["extended", "refreshed", "capped", "arrived", "arrival_mae"]
+    if recover:
+        methods = RECOVER
+        columns += ["finishes", "before_stop", "wrong_finish"]
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["light", "motion", "model", "exposure", "method", "n", "moving_pct",
                      "moving_mae", "stop_pct", "stop_mae", "stop_p95", "failed", "median_delay",
@@ -356,6 +377,12 @@ def report(seeds, output, *, pursuit=False, handoff=False, arrival=False, confir
                                           sum(abs(t.handoff.step.delta) == MAX_STEP for t in active),
                                           sum(e <= 32 for e in errors),
                                           round(mean(errors), 2) if errors else ""])
+                        if recover:
+                            paths = [t[method] for _, t, _ in rows
+                                     if isinstance(t[method], RecoveryTrace)]
+                            finishes = [s for path in paths for s in path.finishes]
+                            extra.extend([len(finishes), sum(s.start < STOP for s in finishes),
+                                          sum(path.wrong_finish for path in paths)])
                         writer.writerow([light, mode, model, duration, method,
                                          *scores([(y, t) for y, t, _ in rows], method),
                                          len(starts), wrong, *extra])
@@ -369,10 +396,13 @@ if __name__ == "__main__":
     studies.add_argument("--handoff", action="store_true", help="test early tracking corrections")
     studies.add_argument("--arrival", action="store_true", help="predict position at arrival")
     studies.add_argument("--confirm", action="store_true", help="confirm motion before leading")
+    studies.add_argument("--recover", action="store_true", help="finish capped probe returns")
     args = parser.parse_args()
     start = 117000 if args.handoff else 114000 if args.pursuit else 111000
     if args.arrival or args.confirm:
         start = 123000 if args.confirm else 120000
+    if args.recover:
+        start = 133000
     seeds = range(start, start+100) if args.validation else range(start-1000, start-980)
     report(seeds, sys.stdout, pursuit=args.pursuit, handoff=args.handoff,
-           arrival=args.arrival, confirm=args.confirm)
+           arrival=args.arrival, confirm=args.confirm, recover=args.recover)

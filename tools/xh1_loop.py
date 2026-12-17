@@ -63,11 +63,16 @@ def match(before, after, gap):
 class Tracker:
     """Consume one settled crop per poll. The lens state is known in this fixture."""
 
-    def __init__(self, method, model):
+    def __init__(self, method, model, *, finish=None):
         if method not in ("range", "immediate", "guarded", "calibrated", "fast", "persist", "rapid", "direct"):
             raise ValueError("Unknown chart controller")
         self.method = method
         self.model = model
+        if finish not in (None, "pair", "triple"):
+            raise ValueError("Unknown probe return rule")
+        self.finish = finish
+        self.remainder = None
+        self.finished = False
         self.pending = None
         self.warning = None
         self.direct_target = None
@@ -90,12 +95,24 @@ class Tracker:
 
     def observe(self, frame, position, crop):
         self.direct_target = None
+        previous, self.remainder = self.remainder, None
+        self.finished = False
         if self.pending and frame-self.pending[0] > 3:
             self.pending = None
         if crop is None or len(crop) != 2*BAND_SIZE:
             self.warning = None
             return None
         distance = defocus(self.model, crop)
+        if previous and distance is not None and distance > 32:
+            step, target = previous
+            sign = 1 if step.delta > 0 else -1
+            forward = position + sign*distance
+            if (step.ready <= frame <= int(step.start)+3
+                    and position == step.origin+step.delta
+                    and forward in candidates(position, distance) and abs(forward-target) <= 32):
+                self.finished = True
+                self.warning = self.close = None
+                return Step(frame+LAG, position, sign*min(distance, abs(target-position), MAX_STEP))
         clipped = crop.count(0) >= 16
         floor = 64 if clipped else 32
         if not self.pending and self.method in ("calibrated", "fast"):
@@ -109,7 +126,8 @@ class Tracker:
         if not choices:
             self.warning = self.pending = None
             return None
-        if self.pending:
+        returning = self.pending is not None
+        if returning:
             prior, before = self.pending
             self.pending = None
             target = match(before, choices, frame-prior)
@@ -129,4 +147,8 @@ class Tracker:
             target, = choices
             if direct:
                 self.direct_target = target
-        return Step(frame+LAG, position, max(-MAX_STEP, min(MAX_STEP, target-position)))
+        step = Step(frame+LAG, position, max(-MAX_STEP, min(MAX_STEP, target-position)))
+        if (returning and self.finish and abs(target-position) > MAX_STEP+32
+                and (self.finish == "pair" or min(abs(x-target) for x in before) <= 32)):
+            self.remainder = step, target
+        return step
