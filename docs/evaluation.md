@@ -1385,3 +1385,69 @@ or slow stops. Report losses as well as gains, p95 frame error, travel,
 reversals and unfinished approaches. Resample paired seeds together
 as above with seed 92000. Report off-grid changes, hidden turns and
 the other predictors separately. Keep paths offline.
+
+### Acceleration and settling results
+
+**Keep moving paths experimental.** Tracking helped when the turn was
+visible in normal light. It lost successful stops in both lights and
+had higher mean error on dim turns than holding one period ahead.
+It failed the criteria set in [the trial design](#acceleration-and-settling-trial-design).
+
+Each cell counts trials within 32 virtual units on all three frames
+out of 1,000. These are synthetic results using the turn fit with
+the clipping check and a quarter-period pause. The two holds use
+the same approach constraints as the tracking paths.
+
+| Light and motion | Arrival | One period ahead | Rate 32 | Rate 64 | Compensated 64 |
+|---|---:|---:|---:|---:|---:|
+| Normal, frame-five turn | 25 | 75 | 389 | 599 | 644 |
+| Normal, turn between frames four and six | 15 | 31 | 174 | 261 | 321 |
+| Normal, hidden turn | 0 | 0 | 0 | 0 | 0 |
+| Normal, fast stop | 893 | 893 | 891 | 891 | 891 |
+| Normal, slow stop | 951 | 946 | 934 | 934 | 929 |
+| Dim, frame-five turn | 5 | 4 | 30 | 40 | 45 |
+| Dim, turn between frames four and six | 8 | 10 | 42 | 54 | 62 |
+| Dim, hidden turn | 2 | 2 | 3 | 3 | 3 |
+| Dim, fast stop | 567 | 559 | 549 | 549 | 548 |
+| Dim, slow stop | 562 | 534 | 513 | 513 | 509 |
+
+On normal frame-five turns, rate 64 gained 580 and lost six against
+arrival. It gained 524 and lost none against the one-period hold.
+The paired differences in percentage points were +57.4 (95% interval
++53.5 to +61.5) and +52.4 (+48.4 to +56.4). Mean absolute frame
+error fell from 80.50 and 65.26 to 55.34, while p95 stayed at 276.19.
+Mean travel rose from 653.79 at arrival to 713.84. The lens reversed
+458 times across these trials. It was still approaching on the first
+render in 149 trials. The ideal path held 658, the ramp without a
+pause held 656 and the slow profile held only 55 with 991 late approaches.
+
+In dim light the corresponding gains were 35 and 36 with no losses,
+or +3.5 points (+2.3 to +4.8) and +3.6 (+2.4 to +4.9). Mean error
+was 169.33 against 178.47 and 168.93. At rate 64 the trend predictor
+held 248 normal and 86 dim turns, fixed FocusNet held 52 and 25,
+and the turn fit without a clipping check held 599 and 148.
+No predictor sees a new frame during the drive. The hidden turns
+produced identical proposals to continuing motion.
+
+The [full results](../evidence/xh1-af-travel.csv) cover 24,000 trials.
+Gains and losses compare with arrival within each profile. The
+[simulator](../tools/xh1_travel.py) sums unsigned travel from request
+through the third render. A reversal counts only once tracking in
+the opposite direction has started. Position is rounded only for
+scoring. The p95 uses nearest rank across all 3,000 frame errors per
+row. Intervals use 2,000 paired draws of 250 seeds with replacement
+from NumPy default_rng(92000), keeping both directions and blur models
+together. All motion limits are assumptions. This experiment measures
+neither firmware AF lock nor real lens performance.
+
+Reproduce with code at `fcbe6fc` on macOS arm64, Python 3.13.7,
+NumPy 2.5.5, PyTorch 2.15.0 and the preceding local checkpoint.
+
+```sh
+python -m tools.check_xh1_travel --validation --model artifacts/focusnet.pt > artifacts/travel.csv
+cmp artifacts/travel.csv evidence/xh1-af-travel.csv
+```
+
+Two runs matched byte for byte. A separate NumPy calculation integrated
+acceleration from the local forecast log and verified all 3,192 rows.
+Log SHA-256 is `c4237f4a8fbe9ade7ec04026e05845b33e2e5f030116bfe69e4ad2067ab233cd`.
