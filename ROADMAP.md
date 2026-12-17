@@ -204,6 +204,11 @@ and recovery are open feasibility questions. There is no installable build.
   The combined rule gained 319 simulated recoveries over the local
   controller but missed 17 caught by the simpler recheck. Most
   reversal trials still failed. Keep the default unchanged.
+- [x] [Estimate subject motion during a focus probe](docs/evaluation.md#probe-trend-results)
+  and [check both parts of the move](docs/evaluation.md#checking-both-parts-of-the-probe-results).
+  The stricter rule reduced wrong returns from 1,102 to 912 on short
+  exposures. It lost 13 recoveries and increased late reversals. Check
+  subsequent probes before adopting any change to the controller.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

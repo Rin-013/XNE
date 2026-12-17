@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from tools.check_xh1_probe import END, FRAME, LAG, Step, Tracker, replay
-from tools.check_xh1_probe_trend import METHODS, observations, score, trial
+from tools.check_xh1_probe_trend import MATCHED, METHODS, observations, score, trial
 
 CROP = bytes([100])*3072
 
@@ -99,3 +99,18 @@ class ProbeTrendTests(unittest.TestCase):
             self.assertEqual((lead.arrived, lead.farther), (1, int(mode == "turnback")))
             self.assertEqual((score(truth, base)[3], score(truth, lead)[3]),
                              (1, 0) if mode == "depart" else (0, 1))
+
+    def test_correct_direction_and_improved_arrival_can_lose_a_later_turn(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("requires NumPy")
+        _, scan = (s for s in observations() if s[0]["run"] == "move_1")
+        truth, traces, _ = trial(scan, "gaussian", "normal", "variable_return", 242052, 1,
+                                 methods=MATCHED, noise_profile="signal_before_rounding",
+                                 durations=(.125,))[.125]
+        base, checked = traces["local_guard"], traces["matched"]
+        self.assertEqual((base.returns[0].delta, checked.redirects[0].delta), (-72, 72))
+        self.assertEqual((base.wrong_returns, checked.wrong_returns), (1, 0))
+        self.assertEqual((checked.arrived, checked.farther), (1, 0))
+        self.assertEqual((score(truth, base)[3], score(truth, checked)[3]), (0, 1))

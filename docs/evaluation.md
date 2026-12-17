@@ -4644,3 +4644,56 @@ Only 153 of 307 short redirects passed both tests. They included
 passed. Test the combined rule against local and corroborated on
 fresh seeds 242000–242099 with the same modes, exposures, metrics
 and rejection criteria. Leave the fallback unchanged.
+
+### Checking both parts of the probe results
+
+**The extra check improved initial direction but failed the sustained
+focus test.** Keep the local guard. On seeds 242000–242099, all 183
+redirects passed the independent launch-direction replay. They
+accounted for 183 trials with fewer wrong returns. Later decisions
+brought the reduction to 190 wrong returns overall. In 49 cases the
+redirect ended farther from the subject than holding still. The
+longer exposure produced no qualifying redirects.
+
+| Exposure and method | Wrong returns | Wrong redirects / redirects | Gained | Lost | Complete holds lost | Late reversals |
+|---|---:|---:|---:|---:|---:|---:|
+| [Short](../evidence/xh1-af-probe-matched-short.csv) local | 1102 | — | — | — | — | 18484 |
+| Corroborated | 737 | 14 / 386 | 86 | 57 | 13 | 18712 |
+| Both matches | 912 | 0 / 183 | 42 | 13 | 11 | 18595 |
+| [Long](../evidence/xh1-af-probe-matched-long.csv) local | 1374 | — | — | — | — | 17002 |
+| Corroborated | 987 | 67 / 514 | 169 | 15 | 0 | 17008 |
+| Both matches | 1374 | 0 / 0 | 0 | 0 | 0 | 17002 |
+
+Each comparison used 19,200 paired simulations with the same 100
+seeds across both exposures. An exploratory paired bootstrap
+resampled whole seeds 10,000 times using NumPy default_rng(243000).
+For both matches at short exposure, the 95% percentile interval for
+avoided wrong returns was 53 to 364. Net recoveries improved by 29,
+with an interval from −16 to 78. All 11 lost complete holds came
+from early turns on one seed. Neither exposure produced flat-scene
+drives. These results do not show a reliable gain in sustained focus.
+
+In [the regression case](../tests/test_xh1_probe_trend.py), positive
+variable return 242052, Gaussian optics, normal light and noise
+before rounding, the probe ends near 1566. At 25.2 the new rule
+chooses +72 instead of −72. It reduces error on arrival. The target
+subsequently reverses at frame 28 and ends near 1563. The local
+controller stays near 1590 over the final three frames. The changed
+path reaches 1694, then starts another probe at 34.2. It ends near
+1585 but misses sustained recovery. This seed accounts for 12 of
+the 13 lost recoveries. Check the timing and direction of the
+**next probe** after a successful return before increasing the lead.
+
+Run at edc5bca in the same environment. All 672 aggregate rows were
+checked against the paired logs. Append `--raw` to reproduce the
+raw SHA-256 values in order.
+
+```sh
+.venv/bin/python -m tools.check_xh1_probe_trend --validation --matched
+.venv/bin/python -m tools.check_xh1_probe_trend --validation --matched --duration .5
+```
+
+```text
+d10bead30d2e8fee1e7257529586d38204ff939342de52038715376414e6426b
+9748a974129f46712f9421a7af0fa6c475114a3671d681176a6003e13927144a
+```
