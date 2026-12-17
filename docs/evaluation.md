@@ -170,3 +170,23 @@ over 18–35 ticks per leg. Because the chosen predictor assumes a midpoint
 of 0.5, add one final transfer control before testing. Shift the sinusoid
 to 0.29 with amplitude 0.18 so it never crosses 0.5. Score the same
 six-tick windows. No tuning on either of these two controls.
+
+### Off-center tracking
+
+The previous off-center control exposed a dependence on the midpoint
+of the simulated range. Test whether estimating the correction relative
+to recent observations improves tracking and keeps lens reversals low.
+Develop on seeds 59000–59099. Reserve 60000–60249 for one paired test
+after freezing the code. Keep the existing predictors and checkpoint
+unchanged. Use the same causal inputs, metrics, 2,000 paired bootstrap
+draws and improvement criteria as in the sustained comparison.
+
+The primary control is the existing sinusoid centered on 0.29. Compare
+with FocusNet (previously the lowest mean error) and AdaptiveTurn
+(previously the fewest reversals). Include the previous 11 scenarios.
+Add two withheld checks for generalization. Mirror the offset sinusoid
+about 0.5 and, separately, have the subject stop at its current position
+after 90 ticks of off-center motion. Measure mean error and actual lens
+reversals in the final 60 stationary ticks after a 30-tick settling
+allowance. Stop timing, motion center and target truth are never inputs.
+A win on a periodic motion alone does not justify general use.
