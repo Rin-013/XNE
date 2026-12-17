@@ -1069,3 +1069,42 @@ SHA-256 is `cba960be1b7751453e36b7eebc2486fd98ec8d581ceae06a759dc16f694112c5`.
 See the [portable replay](embedded-runtime.md#five-slot-observer-replay).
 These simulations assume evenly spaced captures and a known decision
 deadline. Neither camera timing nor stock AF performance was measured.
+
+### Limiting overshoot trial design
+
+Development seeds 83000–83049 exposed a tradeoff. A fixed cap after
+a gap suppressed fast movement and left errors on uninterrupted stops.
+Freeze this alternative before running seeds 84000–84249. Use the
+five-slot fit on the same simulated chart. Allow the full forecast
+when the last two observed changes and the extrapolation all have
+the same nonzero sign. Otherwise hold the newest reading if the
+observed span is at most 8 virtual units. In other cases limit the
+distance from the newest reading to 16 if the latest two readings
+are equal and 24 otherwise. The thresholds come from development
+trials and chart resolution. They are uncalibrated on hardware.
+
+Compare applying this rule only across interior transport gaps and
+applying it at every decision. Use the jitter and 10% loss schedule,
+the resetting and spaced fits, latest, alpha-beta, trend and fixed
+FocusNet. Retain moving, slow, matched slow stop, fast stop, early
+and hidden reversal cases. Add fast stops at capture four and six
+around the usual capture five. Use identical target onset, speed
+and pixel noise across the three stop times. Vary no decision or
+travel timing. Keep the recorded destination for first-decision
+fallback only.
+
+Poll the same stream 12 more times at one-period intervals after
+each initial stop decision. Keep the lens at the endpoint. Recompute
+from the delivered prefix on each poll. Preserve capture timestamps,
+including when no new reading arrived. Count repeats and coverage,
+within-tolerance proposals out of all 12 polls, accepted mean error
+and proposal reversals within the 12 polls. Missing output breaks
+the direction history. Compare by light, pooling the two blur models
+and signs. Resample matched seeds as above with seed 85000.
+
+Require more paired slow successes than the resetting fit in each
+light, more successes on the usual fast stop, no worse moving mean
+or p95 error, and no regression in subsequent error, reversal count,
+within-tolerance count or coverage on any stop. Report shifted stops
+and reversals separately. These are checks on proposed positions.
+No controller is driving a lens.
