@@ -1,5 +1,5 @@
 import unittest
-from xne.sim import AlphaBeta, TurnVelocity
+from xne.sim import AdaptiveTurn, AlphaBeta, TurnVelocity, features
 from xne.stress import report, SCENARIOS, paired_intervals
 
 class StressTests(unittest.TestCase):
@@ -8,7 +8,7 @@ class StressTests(unittest.TestCase):
         self.assertEqual(a,report(2000,3))
         self.assertEqual(set(a["scenarios"]),set(SCENARIOS))
         for scores in a["scenarios"].values():
-            self.assertEqual(set(scores),{"reactive","velocity","alpha_beta","window_velocity","turn_velocity"})
+            self.assertEqual(set(scores),{"reactive","velocity","alpha_beta","window_velocity","turn_velocity","adaptive_turn"})
             for row in scores.values():
                 self.assertTrue(0<=row["in_focus"]<=1)
                 self.assertTrue(0<=row["acquisition_failure_rate"]<=1)
@@ -55,3 +55,42 @@ class StressTests(unittest.TestCase):
         self.assertEqual(missing["valid_latency_draws"], 0)
         with self.assertRaises(ValueError):
             paired_intervals(base, [], 50)
+
+    def test_adaptation_uses_only_due_forecasts(self):
+        tracker = AdaptiveTurn()
+        obs = [.2, .3, .4, .25, .32]
+        for t in range(3):
+            self.assertEqual(tracker(features(obs, t, 3)), tracker.base.command)
+        self.assertEqual(tracker.energy, 0.)
+        tracker(features(obs, 3, 3))
+        self.assertAlmostEqual(tracker.energy, .3**2)
+        self.assertAlmostEqual(tracker.cross, (.2 - .5)*(.2 - .25))
+        self.assertEqual(len(tracker.pending), 3)
+        tracker(features(obs, 4, 5))
+        self.assertEqual(tracker.energy, 0.)
+        self.assertEqual(len(tracker.pending), 1)
+
+    def test_adaptation_resets_after_held_input(self):
+        tracker = AdaptiveTurn()
+        obs = [.2, .3, .4, .25, .25, .25, .25]
+        for t in range(4):
+            tracker(features(obs, t, 3))
+        evidence = tracker.energy, tracker.cross
+        self.assertGreater(tracker.energy, 0)
+        for t in (4, 5):
+            tracker(features(obs, t, 3))
+            self.assertEqual((tracker.energy, tracker.cross), evidence)
+        self.assertEqual(tracker(features(obs, 6, 3)), .25)
+        self.assertEqual(tracker.pending, [])
+        self.assertEqual((tracker.energy, tracker.cross), (0., 0.))
+
+    def test_adaptation_bounds_and_symmetry(self):
+        obs = [.2, .25, .35, .38, .4, .45, .55, .60, .58, .5, .2, 0., 1.] * 3
+        mirror = [1-x for x in obs]
+        forward, reverse = AdaptiveTurn(), AdaptiveTurn()
+        for t in range(len(obs)):
+            a = forward(features(obs, t, 3))
+            b = reverse(features(mirror, t, 3))
+            self.assertAlmostEqual(a + b, 1)
+            self.assertTrue(0 <= a <= 1)
+            self.assertLessEqual(len(forward.pending), 3)

@@ -156,3 +156,17 @@ the three controls. Identify reversals from consecutive target increments
 with opposite signs, score only complete windows and average per episode.
 Turn labels are for scoring only. No synthetic result establishes a stock
 camera improvement.
+
+Freeze the follow-up as a one-coefficient correction to `TurnVelocity`.
+Regress its forecast error against the three-reading mean displacement
+from 0.5 at forecast time. Update only at the configured delay. Discount
+older evidence by 0.97 per update, use ridge penalty 0.01, clamp the gain
+to [0, 0.6] and use a 0.018 command deadband when correcting. Skip repeated
+interior readings and reset correction after three repeats or a delay
+change. A clipped reading at 0 or 1 cannot be classified as held.
+
+The irregular control alternates between [0.12, 0.37] and [0.63, 0.88]
+over 18–35 ticks per leg. Because the chosen predictor assumes a midpoint
+of 0.5, add one final transfer control before testing. Shift the sinusoid
+to 0.29 with amplitude 0.18 so it never crosses 0.5. Score the same
+six-tick windows. No tuning on either of these two controls.

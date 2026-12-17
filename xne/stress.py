@@ -3,7 +3,7 @@ import argparse,json
 from dataclasses import replace
 from statistics import mean,median
 from random import Random
-from .sim import Config, reactive, velocity, AlphaBeta, WindowVelocity, TurnVelocity, evaluate
+from .sim import Config, reactive, velocity, AlphaBeta, WindowVelocity, TurnVelocity, AdaptiveTurn, evaluate
 
 SCENARIOS={
     "nominal":Config(),
@@ -48,13 +48,17 @@ def report(seed,episodes,extra=None,*,paired=False):
     if episodes<1 or seed<0 or (seed<10160 and seed+episodes>10000):
         raise ValueError("positive episode count and disjoint training seeds required")
     policies={"reactive":lambda:reactive,"velocity":lambda:velocity,"alpha_beta":AlphaBeta,"window_velocity":WindowVelocity,
-              "turn_velocity":TurnVelocity}
+              "turn_velocity":TurnVelocity, "adaptive_turn":AdaptiveTurn}
     if extra: policies.update(extra)
     results={}
     comparisons = {}
+    adaptive = {}
     scenarios = dict(SCENARIOS)
     if paired:
         scenarios["midrange_control"] = Config(midrange=True)
+        scenarios["midrange_noisy"] = Config(midrange=True, noise=.05, dropout=.15)
+        scenarios["midrange_irregular"] = Config(irregular=True)
+        scenarios["midrange_offset"] = Config(midrange=True, center=.29, amplitude=.18)
     for scenario,cfg in scenarios.items():
         scores={}
         runs={}
@@ -75,10 +79,15 @@ def report(seed,episodes,extra=None,*,paired=False):
                 "acquisition_failure_rate":mean(r["acquisition_failed"] for r in rows),
                 "median_acquired_ticks":median(acquired) if acquired else None,
                 "p95_acquired_ticks":percentile(acquired,.95) if acquired else None}
+            if cfg.midrange or cfg.irregular:
+                scores[name]["reversal_mae"] = mean(r["reversal_mae"] for r in rows)
         results[scenario]=scores
         if paired:
             comparisons[scenario] = paired_intervals(runs["turn_velocity"], runs["window_velocity"])
-    return {"schema":"xne.synthetic.stress.v2","synthetic_only":True,
+            adaptive[scenario] = {name: paired_intervals(runs["adaptive_turn"], runs[name])
+                                  for name in ("velocity", "window_velocity", "turn_velocity")}
+    return {"schema":"xne.synthetic.stress.v3","synthetic_only":True,
+            "adaptive_minus_baseline":adaptive,
             "turn_minus_window":comparisons,
             "seed":seed,"episodes_per_scenario":episodes,"scenarios":results}
 
@@ -88,7 +97,7 @@ def main():
     p.add_argument("--episodes",type=int,default=40)
     p.add_argument("--model")
     p.add_argument("--paired", action="store_true",
-                   help="Include midrange control and paired bootstrap for turn vs five-sample fit")
+                   help="Include midrange reversals and paired bootstrap comparisons")
     a=p.parse_args()
     extra={}
     if a.model:

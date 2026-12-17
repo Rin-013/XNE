@@ -1,6 +1,6 @@
 """Synthetic 1-D focus tracking. Not a model of proprietary Fujifilm AF."""
 from dataclasses import dataclass
-from math import sin, tau
+from math import cos, pi, sin, tau
 from random import Random
 from statistics import mean
 
@@ -19,12 +19,18 @@ class Config:
     bias: float = 0.0
     dropout: float = 0.0
     midrange: bool = False
+    irregular: bool = False
+    center: float = .5
+    amplitude: float = .3
 
 def episode(seed, cfg=Config()):
     r = Random(seed)
-    if cfg.midrange:
+    if cfg.irregular:
+        truth = _irregular_motion(r, cfg.steps + cfg.horizon)
+    elif cfg.midrange:
         phase, period = r.uniform(0, tau), r.uniform(32, 64)
-        truth = [.5 + .3 * sin(phase + tau*t/period) for t in range(cfg.steps + cfg.horizon)]
+        truth = [cfg.center + cfg.amplitude * sin(phase + tau*t/period)
+                 for t in range(cfg.steps + cfg.horizon)]
     else:
         truth = _reflecting_motion(r, cfg)
     obs = [clamp(x+cfg.bias+r.gauss(0,cfg.noise)) for x in truth]
@@ -33,6 +39,21 @@ def episode(seed, cfg=Config()):
         for t in range(1,len(obs)):
             if r.random() < cfg.dropout: obs[t] = obs[t-1]
     return truth, obs
+
+
+def _irregular_motion(r, length):
+    """Vary both the speed and distance of successive midrange turns."""
+    near = r.choice((True, False))
+    truth = [r.uniform(.12, .37) if near else r.uniform(.63, .88)]
+    while len(truth) < length:
+        near = not near
+        start = truth[-1]
+        end = r.uniform(.12, .37) if near else r.uniform(.63, .88)
+        duration = r.randint(18, 35)
+        truth.extend(start + (end - start) * (1 - cos(pi*i/duration)) / 2
+                     for i in range(1, duration + 1))
+    return truth[:length]
+
 
 def _reflecting_motion(r, cfg):
     x, v = r.uniform(.2,.8), r.uniform(-.025,.025)
@@ -138,6 +159,50 @@ class TurnVelocity:
         return self.command
 
 
+class AdaptiveTurn:
+    """Learn systematic overshoot from forecasts whose due tick has arrived."""
+    def __init__(self):
+        self.base = TurnVelocity()
+        self.delay = None
+        self._clear()
+
+    def _clear(self):
+        self.pending = []
+        self.cross = self.energy = 0.
+        self.command = None
+
+    def __call__(self, f):
+        forecast = self.base(f)
+        delay = round(f[3] * 10)
+        if delay != self.delay or self.base.repeats > 2:
+            self._clear()
+            self.delay = delay
+        if delay <= 0 or self.base.repeats > 2:
+            return forecast
+
+        # Discounted one-variable ridge fit. Skip repeated interior readings.
+        if len(self.pending) == delay:
+            past, offset = self.pending.pop(0)
+            if not self.base.repeats:
+                self.cross = .97 * self.cross + offset * (past - f[0])
+                self.energy = .97 * self.energy + offset * offset
+        # Mean of the last three readings, relative to the simulator's midpoint.
+        offset = f[0] - (2 * f[1] + f[2]) / 3 - .5
+        self.pending.append((forecast, offset))
+        gain = clamp(self.cross / (.01 + self.energy), 0., .6)
+        corrected = clamp(forecast - gain * offset)
+        if not gain or self.command is None or abs(corrected - self.command) > .018:
+            self.command = corrected
+        return self.command
+
+
+def reversal_error(truth, errors):
+    """Mean error in complete six-tick windows beginning at interior turns."""
+    windows = [mean(errors[t:t+6]) for t in range(1, len(errors)-5)
+               if (truth[t] - truth[t-1]) * (truth[t+1] - truth[t]) < 0]
+    return mean(windows) if windows else None
+
+
 def samples(seed, n, cfg=Config()):
     for i in range(n):
         truth, obs = episode(seed+i,cfg)
@@ -170,16 +235,23 @@ def evaluate(policy, seed, cfg=Config()):
                 confirmed = t
         else:
             streak = 0
-    return dict(mae=mean(errors), in_focus=mean(e<=cfg.tolerance for e in errors),
+    result = dict(mae=mean(errors), in_focus=mean(e<=cfg.tolerance for e in errors),
                 movement=movement, acquisition_ticks=cfg.steps if first is None else first,
                 acquisition_failed=int(first is None), reversals=reversals,
                 sustained_ticks=cfg.steps if confirmed is None else confirmed,
                 sustained_failed=int(confirmed is None))
+    if cfg.midrange or cfg.irregular:
+        result["reversal_mae"] = reversal_error(truth, errors)
+    return result
 
 
 def episode_means(rows):
     """Preserve legacy first-hit scores, condition sustained latency on success."""
-    scores = {k: mean(r[k] for r in rows) for k in rows[0] if k != "sustained_ticks"}
+    scores = {k: mean(r[k] for r in rows) for k in rows[0]
+              if k not in ("sustained_ticks", "reversal_mae")}
+    if "reversal_mae" in rows[0]:
+        values = [r["reversal_mae"] for r in rows if r["reversal_mae"] is not None]
+        scores["reversal_mae"] = mean(values) if values else None
     confirmed = [r["sustained_ticks"] for r in rows if not r["sustained_failed"]]
     scores["sustained_ticks"] = mean(confirmed) if confirmed else None
     return scores

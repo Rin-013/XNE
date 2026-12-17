@@ -50,3 +50,23 @@ class TestSim(unittest.TestCase):
         self.assertGreaterEqual(min(truth), .2)
         self.assertLessEqual(max(truth), .8)
         self.assertTrue(any(a < b > c for a, b, c in zip(truth, truth[1:], truth[2:])))
+
+    def test_only_complete_reversal_windows_count(self):
+        from xne.sim import reversal_error
+        truth = [1, 2, 3, 2, 1, 0, -1, -2, -1]
+        self.assertEqual(reversal_error(truth, list(range(9))), 4.5)
+        self.assertIsNone(reversal_error(truth, list(range(7))))
+        self.assertIsNone(reversal_error(list(range(9)), list(range(9))))
+
+    def test_irregular_interior_motion(self):
+        from xne.sim import episode_means
+        cfg = Config(irregular=True, noise=0)
+        truth, obs = episode(123, cfg)
+        self.assertEqual(len(truth), cfg.steps + cfg.horizon)
+        self.assertEqual(truth, obs)
+        self.assertTrue(all(.1199 <= x <= .8801 for x in truth))
+        self.assertNotEqual(truth, episode(124, cfg)[0])
+        row = evaluate(reactive, 123, cfg)
+        self.assertGreater(row["reversal_mae"], 0)
+        short = evaluate(reactive, 123, Config(steps=4, irregular=True))
+        self.assertIsNone(episode_means([short])["reversal_mae"])
