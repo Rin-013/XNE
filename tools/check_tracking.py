@@ -36,15 +36,40 @@ def generate(folder, seed, mode, *, large=False):
     radii = rng.permutation([.4, .7, 1.2, 1.5, 1.8, 2., 2.2, 2.6])
     if max(radii[3:5]) <= .7:
         radii[3], radii[6] = radii[6], radii[3]
+    # Pair the same pixels with two possible explanations, a brief switch
+    # to another subject and an actual sidestep by the original subject.
+    displaced = mode in ("cross", "hop", "nearby", "same")
+    if displaced:
+        motion = np.random.default_rng([seed, 12])
+        count = int(motion.integers(1, 4))
+        start = int(motion.integers(2, 7-count))
+        stop = start+count
+        shift = int(motion.choice([-1, 1])) * int(motion.integers(24, 49))
+        if mode == "nearby":
+            shift = int(shift/3)
+        if mode == "same":
+            shift = 0
+        # Put the sharpest patch in the test interval and the runner-up outside.
+        sharp = int(motion.integers(start, stop))
+        backup = int(motion.choice([j for j in range(8) if not start <= j < stop]))
+        for radius, index in ((.4, sharp), (.7, backup)):
+            old = int(np.argmin(abs(radii-radius)))
+            radii[old], radii[index] = radii[index], radii[old]
     for i, blur in enumerate(radii):
         image = background.copy()
         x, y = 24, 160
         if mode != "still":
             x += 55*(min(i, 8-i) if mode == "reverse" else i)
             y += (0, 9, 23, 24, 17, 0, -10, -18)[i]
+        if mode == "gentle":
+            x = 24 + 25*min(i, 8-i)
+        if displaced and start <= i < stop:
+            y += shift
         x, y = x*scale, y*scale
         truth = (x+16*scale, y+16*scale, x+128*scale, y+112*scale)
         decoy = None
+        if displaced and start <= i < stop and mode != "hop":
+            truth, decoy = None, truth
         if mode in ("hidden", "twin", "parallel") and i in (3, 4):
             truth = None
             if mode != "hidden":
@@ -69,18 +94,18 @@ def generate(folder, seed, mode, *, large=False):
     return labels
 
 
-def trial(folder, seed, mode, *, large=False):
+def trial(folder, seed, mode, *, large=False, steady=False):
     labels = generate(folder, seed, mode, large=large)
     paths = list(labels)
     first = labels[paths[0]][0]
-    methods = ("fixed", "track", "known")
+    methods = ("track", "steady", "known") if steady else ("fixed", "track", "known")
     for method in methods if seed % 2 else reversed(methods):
         start = perf_counter()
         if method == "fixed":
             rows = [(s, path, first) for s, path in rank(paths, first, low_light=True)]
-        elif method == "track":
+        elif method in ("track", "steady"):
             try:
-                rows, _ = rank_tracked(paths, first, low_light=True)
+                rows, _ = rank_tracked(paths, first, low_light=True, steady=method == "steady")
             except ValueError as error:
                 if "too little contrast" not in str(error):
                     raise
@@ -106,7 +131,9 @@ def trial(folder, seed, mode, *, large=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true", help="use held-out patterns")
-    parser.add_argument("--large", action="store_true", help="6000 × 4000 RGB moving bursts")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--large", action="store_true", help="6000 × 4000 RGB moving bursts")
+    group.add_argument("--steady", action="store_true", help="compare short detours and switches")
     args = parser.parse_args()
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(["seed", "mode", "method", "index", "blur", "visible", "scored",
@@ -116,7 +143,10 @@ if __name__ == "__main__":
     if args.large:
         modes = ("move",)
         seeds = range(153000, 153004) if args.validation else [151010]
+    if args.steady:
+        modes += ("gentle", "cross", "hop", "nearby", "same")
+        seeds = range(155000, 155040) if args.validation else range(154000, 154008)
     with TemporaryDirectory() as directory:
         for mode in modes:
             for seed in seeds:
-                writer.writerows(trial(Path(directory), seed, mode, large=args.large))
+                writer.writerows(trial(Path(directory), seed, mode, large=args.large, steady=args.steady))

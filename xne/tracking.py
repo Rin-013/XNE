@@ -75,3 +75,38 @@ class Tracker:
         self.box = new_x, new_y, new_x+self.w, new_y+self.h
         self.missed = 0
         return self.box
+
+
+def excursions(boxes):
+    """Flag short departures from a smooth path in a completed, evenly spaced burst."""
+    if not boxes:
+        return set()
+    x, y, r, b = boxes[0]
+    # Use box widths and heights as the two components of each displacement.
+    positions = [None if p is None else complex((p[0]-x)/(r-x), (p[1]-y)/(b-y))
+                 for p in boxes]
+    suspect = set()
+    # Two observations on either side establish the incoming and outgoing motion.
+    for start in range(2, len(positions)-2):
+        for end in range(start+1, min(start+4, len(positions)-1)):
+            if None in positions[start-2:end+2]:
+                break
+            left, right = positions[start-1], positions[end]
+            velocity = (right-left)/(end-start+1)
+            incoming = left-positions[start-2]
+            outgoing = positions[end+1]-right
+            if max(abs(incoming-velocity), abs(outgoing-velocity), abs(incoming-outgoing)) > .35:
+                continue
+            # A smooth bend can also deviate from a straight line. Require
+            # changes of velocity at both boundaries of the suspected switch.
+            enter = positions[start]-left
+            leave = right-positions[end-1]
+            if min(abs(enter-incoming), abs(leave-outgoing)) < .12:
+                continue
+            # Require the whole interval to lie on the same side of the path.
+            offsets = [positions[i]-left-velocity*(i-start+1) for i in range(start, end)]
+            direction = sum(offsets)
+            if all((z*direction.conjugate()).real > .2*abs(direction) for z in offsets):
+                suspect.update(range(start, end))
+                break
+    return suspect

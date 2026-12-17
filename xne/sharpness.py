@@ -69,11 +69,11 @@ def rank(paths, box=None, *, low_light=False):
     return sorted(rows, key=lambda row: row[0], reverse=True)
 
 
-def rank_tracked(paths, box, *, low_light=False):
+def rank_tracked(paths, box, *, low_light=False, steady=False):
     """Follow the first crop in input order, excluding lost or ambiguous matches."""
-    from .tracking import Tracker
+    from .tracking import Tracker, excursions
 
-    rows, skipped = [], []
+    frames = []
     tracker = None
     for path, image in _frames(paths):
         if tracker is None:
@@ -81,10 +81,15 @@ def rank_tracked(paths, box, *, low_light=False):
             tracker = Tracker(image, region)
         else:
             region = tracker.locate(image)
-        if region is None:
+        score = None if region is None else _measure(image.crop(region), low_light)[0]
+        frames.append((score, path, region))
+    suspect = excursions([region for _, _, region in frames]) if steady else set()
+    rows, skipped = [], []
+    for i, (score, path, region) in enumerate(frames):
+        if region is None or i in suspect:
             skipped.append(path)
-            continue
-        rows.append((_measure(image.crop(region), low_light)[0], path, region))
+        else:
+            rows.append((score, path, region))
     return sorted(rows, key=lambda row: row[0], reverse=True), skipped
 
 
@@ -95,14 +100,19 @@ def main():
     parser.add_argument("--preview", type=Path, help="new PNG with strong edges highlighted")
     parser.add_argument("--track", action="store_true",
                         help="follow the first frame's --box in input order (needs NumPy)")
+    parser.add_argument("--steady", action="store_true",
+                        help="with --track, skip brief detours from a smooth path")
     parser.add_argument("--low-light", action="store_true",
                         help="suppress pixel noise when ranking and highlighting edges")
     args = parser.parse_args()
+    if args.steady and not args.track:
+        parser.error("--steady requires --track")
     try:
         if args.track:
             if args.box is None:
                 parser.error("--track needs --box LEFT TOP RIGHT BOTTOM on the first frame")
-            rows, skipped = rank_tracked(args.frames, args.box, low_light=args.low_light)
+            rows, skipped = rank_tracked(args.frames, args.box, low_light=args.low_light,
+                                         steady=args.steady)
             for path in skipped:
                 print(f"Skipped uncertain match  {path}", file=sys.stderr)
             for score, path, region in rows:

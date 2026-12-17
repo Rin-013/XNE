@@ -60,6 +60,57 @@ class TrackingTests(unittest.TestCase):
         self.assertIsNone(tracker.locate(frame(10)))
         self.assertEqual(tracker.locate(frame(0)), (0, 12, 64, 76))
 
+    def test_short_detours_require_unbroken_motion_on_both_sides(self):
+        from xne.tracking import excursions
+        def boxes(offsets):
+            return [(i*30, 50+y, i*30+100, 150+y) if y is not None else None
+                    for i, y in enumerate(offsets)]
+        for length in (1, 2, 3):
+            path = boxes([0, 0]+[30]*length+[0, 0])
+            self.assertEqual(excursions(path), set(range(2, 2+length)))
+            self.assertEqual(excursions(path[:-1]), set())
+        for offsets in ([0, 0, 12, 12, 0, 0], [0, 0, 30, None, 0, 0],
+                        [0, 0, 30, -30, 0, 0], [0, 8, 24, 24, 16, -14, -10, -18]):
+            self.assertEqual(excursions(boxes(offsets)), set())
+        reverse = [(x, 0, x+100, 100) for x in (0, 25, 50, 75, 50, 25, 0)]
+        self.assertEqual(excursions(reverse), set())
+
+    def test_steady_selection_skips_a_sharp_copy_only_when_requested(self):
+        from xne.sharpness import rank_tracked
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = []
+            for i, y in enumerate((12, 12, 32, 32, 12, 12)):
+                frame = Image.new("L", (268, 112), 26)
+                radius = (2, 2, 0, 1, 2, 1.5)[i]
+                frame.paste(self.subject.filter(ImageFilter.GaussianBlur(radius)), (24+30*i, y))
+                path = Path(tmp) / f"frame{i}.png"
+                frame.save(path)
+                paths.append(path)
+            rows, skipped = rank_tracked(paths, self.box)
+            self.assertEqual(rows[0][1], paths[2])
+            self.assertFalse(skipped)
+            safe, rejected = rank_tracked(paths, self.box, steady=True)
+            self.assertEqual(rejected, paths[2:4])
+            self.assertEqual(safe, [row for row in rows if row[1] not in rejected])
+            result = subprocess.run([sys.executable, "-m", "xne.sharpness", "--track", "--steady",
+                                     "--box", *map(str, self.box), *map(str, paths)],
+                                    check=True, capture_output=True, text=True)
+            self.assertTrue(result.stdout.splitlines()[0].endswith(str(safe[0][1])))
+            for path in rejected:
+                self.assertIn(str(path), result.stderr)
+                self.assertNotIn(str(path), result.stdout)
+
+    def test_switch_and_genuine_sidestep_use_identical_pixels(self):
+        from tools.check_tracking import generate
+        with tempfile.TemporaryDirectory() as tmp:
+            switch = generate(Path(tmp), 154000, "cross")
+            images = [path.read_bytes() for path in switch]
+            hop = generate(Path(tmp), 154000, "hop")
+            self.assertEqual(images, [path.read_bytes() for path in hop])
+            self.assertTrue(any(decoy for _, decoy, _ in switch.values()))
+            for path, (truth, decoy, blur) in switch.items():
+                self.assertEqual(hop[path], (truth or decoy, None, blur))
+
     def test_rank_and_preview_after_occlusion(self):
         from xne.sharpness import rank, rank_tracked
         grid = np.indices((64, 64))//8
