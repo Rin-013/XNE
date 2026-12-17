@@ -7,12 +7,12 @@ from .check_xh1_forecast import (FRAME, LAG, TRAVEL, observations, scene, scores
                                  settled_targets, track)
 
 
-def schedules(seed):
+def schedules(seed, count=9):
     import numpy as np
 
-    delays = np.random.default_rng([seed, 2]).integers(25000, 125001, size=9).tolist()
-    missing = np.random.default_rng([seed, 3]).random(8) < .1
-    return {"constant": [LAG]*9, "jitter": delays,
+    delays = np.random.default_rng([seed, 2]).integers(25000, 125001, size=count).tolist()
+    missing = np.random.default_rng([seed, 3]).random(count-1) < .1
+    return {"constant": [LAG]*count, "jitter": delays,
             "loss": [delays[0]] + [None if drop else t for t, drop in zip(delays[1:], missing)]}
 
 
@@ -38,7 +38,25 @@ def fit5(slots, horizon, period=FRAME):
     return q + int(2*r > scale or (2*r == scale and q % 2))
 
 
-def forecast(samples, delays, start, decision, fixed=None):
+def limit_projection(slots, proposal, *, gaps_only=False):
+    """Use two agreeing changes as support for a long projection."""
+    if proposal is None:
+        return None
+    readings = [v for v in slots if v is not None]
+    if gaps_only and None not in slots[-len(readings):]:
+        return proposal
+    latest = readings[-1]
+    if len(readings) >= 3:
+        a, b, c = readings[-3:]
+        if a < b < c < proposal or a > b > c > proposal:
+            return proposal
+    if max(readings) - min(readings) <= 8:
+        return latest
+    limit = 16 if readings[-2] == latest else 24
+    return min(latest + limit, max(latest - limit, proposal))
+
+
+def forecast(samples, delays, start, decision, fixed=None, *, bounded=False):
     """Compare consecutive and gap-aware fits on the same eligible deliveries."""
     if len(samples) != len(delays) or any(d is not None and not 0 <= d < FRAME for d in delays):
         raise ValueError("Need one sub-frame delay or loss per capture")
@@ -68,35 +86,55 @@ def forecast(samples, delays, start, decision, fixed=None):
     # readings only within the most recent five capture slots.
     for row in track(history, ticks / FRAME, fixed=fixed):
         prediction = row
-    prediction["spaced"] = fit5(([None]*5 + history)[-5:], ticks)
+    slots = ([None]*5 + history)[-5:]
+    prediction["spaced"] = fit5(slots, ticks)
+    if bounded:
+        prediction["gap_only"] = limit_projection(slots, prediction["spaced"], gaps_only=True)
+        prediction["bounded"] = limit_projection(slots, prediction["spaced"])
     return last, prediction
 
 
-def trials(scan, model, light, mode, seed, sign, fixed=None):
+def trials(scan, model, light, mode, seed, sign, fixed=None, *, stops=False):
     row, start, decision, _ = scan
     target, sequence = scene(scan, model, light, sign, seed, mode)
     # Cache the optical estimates once at source. All delivery timing,
     # validity and expiry checks happen separately for each schedule.
-    samples = list(sequence(9, 0, 1))
-    runs = {}
-    for schedule, delays in schedules(seed).items():
-        last, predictions = forecast(samples, delays, start, decision, fixed)
-        runs[schedule] = last, {"guest": row["guest"], **predictions}
+    follow = 12 if stops and mode in ("stop", "slow_stop", "stop4", "stop6") else 0
+    samples = list(sequence(9 + follow, 0, 1))
+    results = {}
+    for schedule, delays in schedules(seed, len(samples)).items():
+        if stops and schedule != "loss":
+            continue
+        last, predictions = forecast(samples, delays, start, decision, fixed, bounded=stops)
+        after = []
+        previous = last
+        for i in range(1, follow + 1):
+            current, proposal = forecast(samples, delays, start, decision + i*FRAME,
+                                         fixed, bounded=True)
+            proposal["repeat"] = current == previous and proposal["latest"] is not None
+            after.append(proposal)
+            previous = current
+        results[schedule] = last, {"guest": row["guest"], **predictions}, after
     truth, frames = settled_targets(target, row["tick"])
-    return {name: (last, (truth, frames, p, [])) for name, (last, p) in runs.items()}
+    return {name: (last, (truth, frames, p, after))
+            for name, (last, p, after) in results.items()}
 
 
-def report(seeds, output, fixed=None):
+def report(seeds, output, fixed=None, *, stops=False):
     writer = csv.writer(output, lineterminator="\n")
+    extra = ["stop_reversals", "stop_accepted", "stop_mae", "stop_within", "repeated"] if stops else []
     writer.writerow(["model", "light", "motion", "schedule", "method", "n", "mae", "p95",
                      "abstained", "worse_than_guest", "three_frames", "possible",
-                     "accepted_mae", "both_slow", "slot8", "expired"])
+                     "accepted_mae", "both_slow", "slot8", "expired", *extra])
+    modes = ("moving", "stop", "reverse", "late_reverse", "slow", "slow_stop")
+    if stops:
+        modes += ("stop4", "stop6")
     for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
         _, scan = [s for s in observations() if s[0]["run"] == name]
         for light in ("normal", "dim"):
             paired = {}
-            for mode in ("moving", "stop", "reverse", "late_reverse", "slow", "slow_stop"):
-                runs = [trials(scan, model, light, mode, seed, sign, fixed)
+            for mode in modes:
+                runs = [trials(scan, model, light, mode, seed, sign, fixed, stops=stops)
                         for sign in (-1, 1) for seed in seeds]
                 for schedule in runs[0]:
                     indices, cases = zip(*(r[schedule] for r in runs))
@@ -106,13 +144,20 @@ def report(seeds, output, fixed=None):
                     for method in cases[0][2]:
                         values = scores(cases, method, paired=paired.setdefault(schedule, {}),
                                         mode=mode)
+                        metrics = [""] * len(extra)
+                        if stops and cases[0][3] and method != "guest":
+                            within = sum(p[method] is not None and abs(p[method]-truth) <= 32
+                                         for truth, _, _, after in cases for p in after)
+                            repeats = sum(p["repeat"] for _, _, _, after in cases for p in after)
+                            metrics = [*values[7:10], within, repeats]
                         writer.writerow([model, light, mode, schedule, method,
-                                         *values[:7], *values[-2:], fresh, expired])
+                                         *values[:7], *values[-2:], fresh, expired, *metrics])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
+    parser.add_argument("--stops", action="store_true", help="test limited forecasts after frame loss")
     parser.add_argument("--model", help="include fixed-point FocusNet from a local checkpoint")
     args = parser.parse_args()
     predictor = None
@@ -121,5 +166,6 @@ if __name__ == "__main__":
         from xne.fixed import predict, quantize
         weights = quantize(checkpoint_layers(args.model))
         predictor = lambda f: predict(weights, f)
-    seeds = range(81000, 81250) if args.validation else range(80000, 80050)
-    report(seeds, sys.stdout, predictor)
+    start = (83000 if args.stops else 80000) + (1000 if args.validation else 0)
+    seeds = range(start, start + (250 if args.validation else 50))
+    report(seeds, sys.stdout, predictor, stops=args.stops)

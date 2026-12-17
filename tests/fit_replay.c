@@ -7,13 +7,13 @@
 
 /* Synthetic preview stream. Negative lag means no delivery. Negative
    estimate means delivered but invalid. No output is sent to a device. */
-int replay(uint64_t start, uint64_t decision, const int32_t delays[9],
-           const int16_t samples[9]) {
+int replay_fit(uint64_t start, uint64_t decision, const int32_t *delays,
+               const int16_t *samples, int count, int bounded) {
     const uint32_t frame = 800000, travel = 2880000;
     xne_observer observer;
     xne_observer_init(&observer, 1200000, 1);
     int16_t slots[5] = {-1, -1, -1, -1, -1};
-    for (int i = 0; i < 9; ++i) {
+    for (int i = 0; i < count; ++i) {
         uint64_t capture = start + (uint64_t)i*frame;
         if (capture >= decision) break;
         uint64_t now = capture + (uint32_t)delays[i];
@@ -27,17 +27,25 @@ int replay(uint64_t start, uint64_t decision, const int32_t delays[9],
         }
         slots[4] = samples[i];
         uint16_t y = 0;
-        int error = xne_fit5(slots, frame, (uint32_t)(decision-capture)+travel, &y);
+        uint32_t horizon = (uint32_t)(decision-capture)+travel;
+        int error = bounded ? xne_fit5_bounded(slots, frame, horizon, bounded == 1, &y)
+                            : xne_fit5(slots, frame, horizon, &y);
         xne_finish(&observer, now, i+1, error, 2u*y);
     }
     xne_reading result = xne_poll(&observer, decision);
     return result.status == XNE_READY ? result.estimate/2 : -1;
 }
 
+int replay(uint64_t start, uint64_t decision, const int32_t delays[9],
+           const int16_t samples[9]) {
+    return replay_fit(start, decision, delays, samples, 9, 0);
+}
+
 int main(void) {
     int16_t x[5] = {0, -1, 0, 0, 2048};
     uint16_t y;
     assert(xne_fit5(NULL, 1, 1, &y) && xne_fit5(x, 1, 1, NULL));
+    assert(xne_fit5_bounded(NULL, 1, 1, 0, &y) && xne_fit5_bounded(x, 1, 1, 1, NULL));
     assert(xne_fit5(x, 0, 1, &y));
     x[4] = -1;
     assert(xne_fit5(x, 1, 1, &y));
@@ -49,6 +57,10 @@ int main(void) {
     int16_t samples[9] = {0, 0, 0, 90, 100, 110, 120, 130, 140};
     int32_t delays[9] = {0, 0, 0, 0, 0, 0, -1, 0, 0};
     assert(replay(0, 6720000, delays, samples) == 180);
+    assert(replay_fit(0, 6720000, delays, samples, 9, 2) == 180);
+    samples[8] = 130;
+    assert(replay_fit(0, 6720000, delays, samples, 9, 1) == 146);
+    assert(replay_fit(0, 6720000, delays, samples, 9, 2) == 146);
     samples[8] = 200;
     delays[8] = 320000;
     assert(replay(0, 6720000, delays, samples) == 180);

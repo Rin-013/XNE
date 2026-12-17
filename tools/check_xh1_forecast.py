@@ -68,12 +68,13 @@ def scene(scan, model, light, direction, seed, mode):
     rng = np.random.default_rng(seed)
     intermediate = np.random.default_rng([seed, 1])
     slow = mode in ("slow", "slow_stop")
-    early_change = mode in ("stop", "slow_stop", "reverse")
+    early_change = mode in ("stop", "stop4", "stop6", "slow_stop", "reverse")
     onset_limit = 2 if early_change or slow else 8
     start = row["read"] + rng.uniform(0, onset_limit)*FRAME
     speed = rng.uniform(2, 12) if slow else rng.uniform(16, 64)
     phases = rng.uniform(0, math.tau, size=2)
-    change = frame + 5*FRAME if early_change else math.inf
+    change_frame = {"stop4": 4, "stop6": 6}.get(mode, 5)
+    change = frame + change_frame*FRAME if early_change else math.inf
     if mode.startswith("late_"):
         change = decision
 

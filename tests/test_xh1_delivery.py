@@ -8,7 +8,8 @@ import unittest
 from fractions import Fraction
 from pathlib import Path
 
-from tools.check_xh1_delivery import FRAME, fit5, forecast, observations, trials
+from tools.check_xh1_delivery import (FRAME, fit5, forecast, limit_projection,
+                                      observations, schedules, trials)
 from tools.check_xh1_forecast import episode
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +26,59 @@ def exact_line(slots, period, horizon):
 
 
 class DeliveryTests(unittest.TestCase):
+    def test_limit_requires_two_changes_in_the_forecast_direction(self):
+        for sign in (-1, 1):
+            def value(x):
+                return None if x is None else 1000 + sign*x
+            def limited(xs, raw=100, gaps_only=False):
+                return limit_projection(list(map(value, xs)), value(raw), gaps_only=gaps_only)
+            self.assertEqual(limited([0, 10, None, 20, 30]), value(100))
+            self.assertEqual(limited([0, 10, None, 20, 30], -100), value(6))
+            self.assertEqual(limited([0, 10, None, 20, 20]), value(36))
+            self.assertEqual(limited([0, 10, None, 20, 15]), value(39))
+            self.assertEqual(limited([None, 0, None, 8, 8]), value(8))
+            self.assertEqual(limited([None, 0, None, 9, 9]), value(25))
+            self.assertEqual(limited([None, None, 0, 20, 20], gaps_only=True), value(100))
+            self.assertEqual(limited([None, 0, None, 20, 20], gaps_only=True), value(36))
+
+    def test_late_then_double_delivery_uses_each_capture_once(self):
+        samples = [800, 820, 840, 860]
+        delays = [50000, 100000, 50000, None]
+        indices = []
+        for i in range(4):
+            decision = 67744 + i*FRAME
+            k, p = forecast(samples, delays, 0, decision, bounded=True)
+            indices.append(k)
+            self.assertEqual((k, p), forecast(samples[:k+1], delays[:k+1], 0, decision, bounded=True))
+            if i == 1:
+                self.assertEqual(p["bounded"], 800)
+            if i == 2:
+                self.assertEqual(p["bounded"], 914)
+        self.assertEqual(indices, [0, 0, 2, 2])
+
+    def test_stop_schedules_and_shifted_endpoints(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("noise generation requires numpy")
+        for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
+            _, scan = [s for s in observations() if s[0]["run"] == name]
+            for seed in (83000, 83001):
+                self.assertEqual(schedules(seed, 21)["loss"][:9], schedules(seed)["loss"])
+                endpoints = []
+                for mode in ("stop4", "stop", "stop6"):
+                    args = scan, model, "normal", mode, seed, 1
+                    i, (truth, frames, p, after) = trials(*args, stops=True)["loss"]
+                    j, (_, _, original, _) = trials(*args)["loss"]
+                    self.assertEqual(i, j)
+                    self.assertEqual({key: p[key] for key in original}, original)
+                    self.assertEqual(len(after), 12)
+                    self.assertEqual(frames, (truth,)*3)
+                    endpoints.append(truth)
+                a, b, c = endpoints
+                self.assertTrue(16 <= b-a <= 64)
+                self.assertAlmostEqual(b-a, c-b)
+
     def test_last_deadline_and_gaps(self):
         samples = [0]*4 + [100, 110, 120, 130, 140]
         delays = [125000]*8 + [67744]

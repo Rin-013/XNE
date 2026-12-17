@@ -10,4 +10,8 @@
    Returns 0 on success. Output is a virtual position, not a motor command. */
 int xne_fit5(const int16_t slots[5], uint32_t period, uint32_t horizon,
              uint16_t *position);
+/* Same contract. Limit unsupported projections, optionally only when
+   a missing transmission separates observations in the five slots. */
+int xne_fit5_bounded(const int16_t slots[5], uint32_t period, uint32_t horizon,
+                     int gaps_only, uint16_t *position);
 #endif

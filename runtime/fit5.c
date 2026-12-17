@@ -34,3 +34,29 @@ int xne_fit5(const int16_t slots[5], uint32_t period, uint32_t horizon,
     *position = (uint16_t)q;
     return 0;
 }
+
+int xne_fit5_bounded(const int16_t slots[5], uint32_t period, uint32_t horizon,
+                     int gaps_only, uint16_t *position) {
+    uint16_t raw;
+    if (!position || xne_fit5(slots, period, horizon, &raw)) return -1;
+    int latest = slots[4], low = latest, high = latest;
+    int previous = -1, earlier = -1, gap = 0;
+    for (int i = 3; i >= 0; --i) {
+        int v = slots[i];
+        if (v < 0) continue;
+        if (slots[i+1] < 0) gap = 1;
+        if (previous < 0) previous = v;
+        else if (earlier < 0) earlier = v;
+        if (v < low) low = v;
+        if (v > high) high = v;
+    }
+    *position = raw;
+    if (gaps_only && !gap) return 0;
+    if (earlier >= 0 && ((earlier < previous && previous < latest && latest < raw) ||
+                         (earlier > previous && previous > latest && latest > raw))) return 0;
+    int limit = previous == latest ? 16 : 24;
+    if (high - low <= 8) *position = (uint16_t)latest;
+    else if (raw > latest + limit) *position = (uint16_t)(latest + limit);
+    else if (raw < latest - limit) *position = (uint16_t)(latest - limit);
+    return 0;
+}
