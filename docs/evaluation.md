@@ -3463,3 +3463,68 @@ flat controls. Resample paired seeds 2,000 times with seed 206000.
 Check the best possible gain from choosing between braking and wait
 with hindsight on delivered previews, for diagnosis only. Keep the
 default unchanged on any tradeoff.
+
+### Early braking results
+
+**Aiming for arrival helped after stops but added no holds on continuing
+motion.** The [approach comparison](../evidence/xh1-af-approach.csv)
+counts 2,400 moving cases per profile. Project uses the last measured
+change when both estimates are unambiguous. The endpoint offset is the
+absolute difference from 1434 at the last render. A brake shortens the
+approach. Tracking counts and wrong directions cover later moves only.
+
+| Profile | Method | Brakes | Sharp first | Held and ready | Sharp last | Last error |
+|---|---|---:|---:|---:|---:|---:|
+| Ramp | Wait | 0 | 780 | 464 | 847 | 60.03 |
+| Ramp | Brake | 90 | 798 | 469 | 842 | 59.59 |
+| Ramp | Project | 144 | 852 | 484 | 839 | 59.27 |
+| Pause | Wait | 0 | 780 | 464 | 805 | 63.06 |
+| Pause | Brake | 90 | 798 | 469 | 800 | 62.34 |
+| Pause | Project | 144 | 852 | 484 | 797 | 62.02 |
+| Slow | Wait | 0 | 348 | 48 | 764 | 65.94 |
+| Slow | Brake | 24 | 372 | 56 | 770 | 65.33 |
+| Slow | Project | 102 | 336 | 65 | 764 | 64.46 |
+
+Project gained 16 stops and four reversals without losing a hold on
+each fast profile (0.83 percentage points, 95% paired interval
+0.33–1.33). Those profiles shared the same initial motion. The gains
+are paired observations. Project also lost 24 sharp final frames on
+reversals and gained 16 after stops. On slow it gained 20 stops but
+lost three reversal holds. Only positive motion in normal light
+triggered a brake. No stationary or flat case braked. One slow
+stationary trial still launched ordinary tracking. All guest requests
+were accepted, with late returns on slow throughout.
+
+For diagnosis, independently integrate the cubic approach to the
+decision tick, then brake at constant maximum deceleration on every
+delivered preview, even on an unusable image. Choosing between that
+stop and wait with knowledge of all three future positions could add
+48 continuing, 68 stopping and eight reversing holds on each fast
+profile. Slow had 44 possible gains after stops. These are upper bounds
+for this single braking opportunity. The controller has no such
+knowledge. The independent calculation also reproduced each actual
+brake position and score.
+
+Reproduce at `445ed7f` in the preceding environment.
+
+```sh
+python -m tools.check_xh1_tail_focus --approach --validation > artifacts/approach.csv
+cmp artifacts/approach.csv evidence/xh1-af-approach.csv
+```
+
+Two runs matched. All 240 rows were checked from 38,400 paths with
+local CSV SHA-256
+`84900fb795584d9a38835ce90d149c6aa4b1ba3896020689298633b0026c6055`.
+All 274 tests passed. The seed 42 benchmarks, three prior focus
+reports and two interruption tables reproduced.
+
+### Choosing the forecast time
+
+Keep the braking rules and thresholds fixed. Compare projection to
+nominal arrival with projection one period further ahead, near the
+middle render. Include hold and wait. Use validation seeds
+208000–208099, development seeds 207000–207009 and whole-seed
+resampling with seed 209000. Check continuing holds against both
+wait and arrival, and report losses on every mode. Preserve the same
+checks on first and last frames, timing, stationary and flat controls.
+No forecast is available on a clipped or missing current crop.

@@ -263,6 +263,9 @@ Only offline work is currently authorized.
 - [x] [Check predictions against a later preview](docs/evaluation.md#later-preview-results).
   On ramp, checking for growing blur avoided six losses on reversals.
   Most misses had already happened by the first scored frame.
+- [x] [Brake before arrival on a fresh preview](docs/evaluation.md#early-braking-results).
+  Forecasting to arrival helped on stops but added no sustained
+  holds during continuous motion. Slow reversals regressed.
 - [ ] Verify available compute, memory, image inputs and deadlines.
   Measure worst-case runtime, stack, RAM, power and heat on the intended
   target under separate authorization. Mac and emulator timings cannot
