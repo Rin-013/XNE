@@ -2659,3 +2659,34 @@ separate calculation verified 21,600 paths and 144 rows. The local
 log SHA-256 is
 `c43541534de92cfb52f54ef99dac680a15df2ea636ae6eaa726a66c55aac10e7`.
 All 205 tests and both seed 42 benchmark comparisons passed.
+
+### Brightness-dependent clipping trial design
+
+On seeds 141000–141099, generate one dim crop per seed and distance
+at 0, 32, 64, 96, 160, 240, 320 and 416 units. Use stationary phases
+and the same first post-approach noise array across distances. The
+original Gaussian estimator returned 800 of 800 readings with constant
+noise and just 201 with signal-dependent noise. At zero offset the
+mean corrected coarse modulation rose to 0.943 against calibration
+near 0.874. Estimating the noise of dark pixels from bright ones
+can overcorrect black clipping. Estimating it instead from repeats
+of each individual chart phase restored 800 valid estimates in the
+diagnostic. This does not establish correct closed-loop behavior.
+
+Keep the resume trial, lights, noise profiles and decision windows.
+Give all arms the exact same initial approach and handoff decisions.
+At ordinary settled polls, compare the original handoff with a local
+variance estimate for clipped crops. Also compare local estimation
+combined with intermediate direction checks, using local estimates
+for those checks. Keep the original validity thresholds, probe sizes,
+motion caps and the existing independent direct-drive continuation.
+Do not use the simulated noise profile as an input to estimation.
+
+Use development seeds 142000–142019 and validation seeds 143000–143099,
+with 2,000 paired resamples using seed 144000. Require fewer failures
+and lower post-stop mean error in both frozen and resumed dim trials
+with signal-dependent noise. Check column offsets separately. Require
+no extra stationary failures or late reversals, no lost stationary
+holds, no wrong-direction finishes or flat-scene moves, and no
+regression in recovery with constant noise. Compare the original
+and local estimators directly. Treat the combined rule as secondary.
