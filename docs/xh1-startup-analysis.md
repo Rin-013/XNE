@@ -2443,3 +2443,59 @@ destination 87. Trace the callers of these candidate producers before
 inferring any sensor format. The probes establish task startup only.
 No live phase measurement, message payload semantics or hardware
 wiring has been established.
+
+## Delayed motion and phase message dispatch
+
+Use the local dispatch fixture for the following experiment. Repeat with
+`delayed-fixed` and `delayed-reverse` in place of `delayed-move`.
+
+```sh
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late \
+  --contrast 1c0 --scan --sample frame --virtual-limit --travel near \
+  --scan-limit --scan-factor 3 --selector c --disc --phase-trace \
+  --track delayed-move
+```
+
+These [three strict replays](../evidence/xh1-af-dispatch.json) delay motion
+and scoring by five 800,000-tick frames while holding S1 for the same
+1.2 guest seconds. At tick 3,000,000,000 the lens reached 1014 for
+target 1024. The rendered positions, contrast trace and moves matched
+through tick 3,000,800,000 when the motion schedule began. The shared
+scoring window starts at 3,013,600,000 and ends before 3,034,800,000.
+It has 27 frames. The earlier 32-frame scores use a different window.
+
+| Scene | Misses | Mean absolute error | Error before release |
+| --- | ---: | ---: | ---: |
+| Fixed | 21 | 572.07 | 486 |
+| Moving | 27 | 441.41 | 102 |
+| Reversing | 24 | 520.30 | 486 |
+
+All three requested the same destinations, alternating between 1014
+and 2048 after the initial scan. The reversing trial briefly met the
+three-frame criterion 4,800,000 ticks after the return ramp ended.
+The fixed control made the same movements. This is insufficient
+evidence of a response to the reversal.
+
+### Which handlers ran
+
+The 2.15 dispatcher at 0x192dbf0 indexes two tables at 0x1bdc7e8
+and 0x1bdc640 with the same group number. At 0x192dc7c it loads a
+handler pointer from the second table's selected array. The checker
+compares the sequences of indices at 0x192dc10 and 0x192dc1c.
+There were 4,574 paired reads per run. All three hold intervals
+had identical group counts.
+
+Offline analysis traced seven direct call sites for the 0x1725 and
+0x1726 producers back to candidate handlers in groups 27, 32 and
+38. None of those groups was selected during the hold. Group 27
+appeared once after release, group 32 once before and once after
+the hold, and group 38 never appeared. The selected slots in those
+groups led to 0x194a630 and 0x194c450. The instruction probes saw
+no hits at the candidate phase handlers, their seven intermediate
+routines or the message constructors. This covers the traced paths
+only. Nothing was written to the dispatcher or phase tasks.
+
+Group 28 was selected 92 times during each hold. Two frequent
+handler loads used slots 0x1bdb338 and 0x1bdb340 (31 and 28 reads).
+Trace the selection of groups 27 and 28 upstream before assigning
+either a hardware meaning. The phase-data format remains unknown.

@@ -291,8 +291,14 @@ RETURN = MOVE + 24 * FRAME
 RELEASE = 3_034_800_000
 
 
+def track_delay(profile):
+    return 5 * FRAME if profile.startswith("delayed-") else 0
+
+
 def track_target(profile, tick):
     """Independent target trajectory in virtual lens units."""
+    tick -= track_delay(profile)
+    profile = profile.removeprefix("delayed-")
     if profile == "fixed":
         return 1024
     advance = min(8 * FRAME, max(0, tick - MOVE))
@@ -307,15 +313,16 @@ def measure_tracking(log, profile):
     check_selector(log, "c", RELEASE)
     rows = [(int(t), int(x)) for t, x in re.findall(
         r"^XH1 target tick=(\d+) position=(\d+)$", log, re.MULTILINE)]
-    held = [(t, x) for t, x in rows if MOVE - FRAME <= t < RELEASE]
-    if [t for t, _ in held] != list(range(MOVE - FRAME, RELEASE, FRAME)):
+    delay = track_delay(profile)
+    held = [(t, x) for t, x in rows if MOVE + delay - FRAME <= t < RELEASE]
+    if [t for t, _ in held] != list(range(MOVE + delay - FRAME, RELEASE, FRAME)):
         raise ValueError("Missing or reordered tracking frames")
     if abs(held[0][1] - 1024) > 32:
         raise ValueError("Initial target missed before motion")
-    errors = [(t, abs(x - track_target(profile, t))) for t, x in held if t >= VISIBLE]
+    errors = [(t, abs(x - track_target(profile, t))) for t, x in held if t >= VISIBLE + delay]
     # Count changes in actual travel direction, ignoring repeated positions.
     directions = [b > a for (_, a), (_, b) in zip(held, held[1:]) if a != b]
-    start = RETURN + 8 * FRAME if profile == "reverse" else VISIBLE
+    start = delay + (RETURN + 8 * FRAME if profile.endswith("reverse") else VISIBLE)
     settled = next((t - start for i, (t, _) in enumerate(errors[:-2])
                     if t >= start and all(e <= 32 for _, e in errors[i:i+3])), None)
     return dict(initial_position=held[0][1], visible_frames=len(errors),
@@ -568,6 +575,32 @@ def phase_activity(log):
     return {name: dict(counts) for name, counts in events.items()}
 
 
+def phase_dispatch(log):
+    """Check the two indexed table loads in the X-H1 2.15 dispatcher."""
+    tables = {0x192dc10: (0x1bdc7e8, []), 0x192dc1c: (0x1bdc640, [])}
+    selected = Counter()
+    for line in log.splitlines():
+        if not line.startswith("XH1 table "):
+            continue
+        event = re.fullmatch(r"XH1 table tick=(\d+) pc=(0x[0-9a-f]+) addr=(0x[0-9a-f]+)", line)
+        if not event:
+            raise ValueError("Invalid dispatch trace")
+        tick, pc, addr = (int(x, 0) for x in event.groups())
+        if pc in tables:
+            base, groups = tables[pc]
+            group, offset = divmod(addr - base, 4)
+            if offset or not 0 <= group < 42:
+                raise ValueError("Invalid dispatch group")
+            groups.append(group)
+            if pc == 0x192dc1c and 2970000000 <= tick < RELEASE:
+                selected[group] += 1
+    (_, first), (_, second) = tables.values()
+    if not first or first != second or not selected:
+        raise ValueError("Missing or mismatched dispatch tables")
+    return {"paired_reads": len(first), "during_hold": dict(sorted(selected.items())),
+            "path_hits": sum(line.startswith("XH1 path ") for line in log.splitlines())}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-press", action="store_true", help="run the startup control")
@@ -590,8 +623,9 @@ def main():
                         help="reply to 0x21 selector 0x10 with frame or instantaneous position")
     parser.add_argument("--phase-trace", action="store_true", help="observe phase AF task entries and message IDs")
     parser.add_argument("--disc", action="store_true", help="use FujiMod disc blur on the virtual grating")
-    parser.add_argument("--track", choices=("fixed", "move", "reverse", "occluded"),
-                        help="hold S1 for 1200 ms and test motion after initial acquisition")
+    parser.add_argument("--track", choices=("fixed", "move", "reverse", "occluded",
+                                            "delayed-fixed", "delayed-move", "delayed-reverse"),
+                        help="hold S1 for 1200 ms. Delayed profiles shift motion and scoring by five frames")
     parser.add_argument("--scene", choices=("flat", "unreachable", "early", "late"),
                         help="choose a fixed grating distance or a flat scene with --scan")
     parser.add_argument("--virtual-limit", action="store_true",
@@ -645,7 +679,9 @@ def main():
     if args.disc:
         env["XNE_XH1_DISC"] = "1"
     if args.track:
-        env["XNE_XH1_TRACK"] = args.track
+        env["XNE_XH1_TRACK"] = args.track.removeprefix("delayed-")
+        if track_delay(args.track):
+            env["XNE_XH1_DELAY"] = "1"
         env["XNE_XH1_RESCAN_FACTOR"] = str(args.rescan_factor)
     if args.selector:
         env["XNE_XH1_SELECTOR"] = args.selector
@@ -707,6 +743,8 @@ def main():
             raise SystemExit(str(error)) from error
     if args.phase_trace:
         print("Phase task observations:", phase_activity(receipt["stderr"]))
+        if args.track and "XH1 table " in receipt["stderr"]:
+            print("AF dispatch:", phase_dispatch(receipt["stderr"]))
     if args.disc:
         print("Disc observations and negative amplitudes:",
               check_disc(receipt["stderr"], args.track, args.scene, args.sweep))

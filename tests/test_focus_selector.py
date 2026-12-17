@@ -57,6 +57,22 @@ class TrackingTests(unittest.TestCase):
         self.assertEqual(metrics["missed_frames"], 0)
         self.assertEqual(metrics["first_three_in_tolerance_ticks"], 0)
 
+    def test_delayed_profiles_keep_release_and_shift_both_ramps(self):
+        from tools.xh1_live_view import FRAME, MOVE, measure_tracking, track_target
+
+        for profile in ("move", "reverse", "fixed"):
+            delayed = "delayed-" + profile
+            for t in range(MOVE - FRAME, MOVE + 40 * FRAME, FRAME):
+                self.assertEqual(track_target(delayed, t + 5 * FRAME), track_target(profile, t))
+            log = self.trial(delayed)
+            result = measure_tracking(log, delayed)
+            self.assertEqual(result["visible_frames"], 27)
+            self.assertEqual(result["missed_frames"], 0)
+            self.assertEqual(result["first_three_in_tolerance_ticks"], 0)
+            missed = log.replace("tick=3000000000 position=1024", "tick=3000000000 position=768")
+            with self.assertRaisesRegex(ValueError, "Initial target missed"):
+                measure_tracking(missed, delayed)
+
     def test_missed_target_and_incomplete_hold(self):
         from tools.xh1_live_view import measure_tracking
 

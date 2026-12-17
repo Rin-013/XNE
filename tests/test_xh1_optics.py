@@ -31,3 +31,15 @@ class DiscTests(unittest.TestCase):
                         start + event.replace("0x1ab2e5c", "0xdead")):
             with self.assertRaises(ValueError):
                 phase_activity(invalid)
+
+    def test_dispatch_pairs_and_hold_boundary(self):
+        from tools.xh1_live_view import phase_dispatch
+
+        event = ("XH1 table tick=2970000000 pc=0x192dc10 addr=0x1bdc858\n"
+                 "XH1 table tick=2970000000 pc=0x192dc1c addr=0x1bdc6b0\n")
+        log = event + event.replace("2970000000", "3034800000") + "XH1 path tick=1\n"
+        self.assertEqual(phase_dispatch(log), {"paired_reads": 2, "during_hold": {28: 1},
+                                               "path_hits": 1})
+        for bad in ("", event.replace("6b0", "6b4"), event.replace("858", "859")):
+            with self.assertRaises(ValueError):
+                phase_dispatch(bad)

@@ -1,0 +1,113 @@
+{
+  "base_commit": "471c22f",
+  "host": "Darwin 27.2.0 arm64, Python 3.13.7",
+  "seed": null,
+  "instructions_per_run": 950000000,
+  "fixture_sha256": {
+    "xh1-lens-dispatch-fixture.patch": "eea1350aacac5b0c70f64f9ec96ebf312ca9a3ef93839fda98a53d25e0e5758b"
+  },
+  "runs": {
+    "delayed-fixed": {
+      "initial_position": 1014,
+      "visible_frames": 27,
+      "mean_absolute_error": 572.07,
+      "missed_frames": 21,
+      "first_three_in_tolerance_ticks": 1600000,
+      "reversals": 4,
+      "release_position": 1510,
+      "release_error": 486,
+      "destinations": [
+        0,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014
+      ],
+      "disc_observations": 394,
+      "sample_count": 33,
+      "green_frames": 10,
+      "final_contrast": 78.24
+    },
+    "delayed-move": {
+      "initial_position": 1014,
+      "visible_frames": 27,
+      "mean_absolute_error": 441.41,
+      "missed_frames": 27,
+      "first_three_in_tolerance_ticks": null,
+      "reversals": 4,
+      "release_position": 1510,
+      "release_error": 102,
+      "destinations": [
+        0,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014
+      ],
+      "disc_observations": 394,
+      "sample_count": 33,
+      "green_frames": 10,
+      "final_contrast": 10.56
+    },
+    "delayed-reverse": {
+      "initial_position": 1014,
+      "visible_frames": 27,
+      "mean_absolute_error": 520.3,
+      "missed_frames": 24,
+      "first_three_in_tolerance_ticks": 4800000,
+      "reversals": 4,
+      "release_position": 1510,
+      "release_error": 486,
+      "destinations": [
+        0,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014
+      ],
+      "disc_observations": 394,
+      "sample_count": 33,
+      "green_frames": 10,
+      "final_contrast": 78.24
+    }
+  },
+  "dispatch": {
+    "paired_reads": 4574,
+    "during_hold": {
+      "0": 109,
+      "1": 6,
+      "3": 194,
+      "5": 100,
+      "6": 6,
+      "7": 8,
+      "8": 4,
+      "9": 1,
+      "10": 1,
+      "11": 6,
+      "12": 6,
+      "13": 4,
+      "14": 1,
+      "20": 92,
+      "21": 8,
+      "24": 4,
+      "26": 2,
+      "28": 92,
+      "29": 1,
+      "30": 1,
+      "33": 1
+    },
+    "path_hits": 0
+  }
+}
