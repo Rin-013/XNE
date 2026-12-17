@@ -4426,3 +4426,59 @@ separately, since motion can now last until frame 33. Count gains
 and losses against both baselines. Keep the candidate experimental
 if any wrong extra drive or lost recovery occurs. These tests use
 archived scan timing and simulated optics only.
+
+### Settled recheck results
+
+**Keep the local controller as default.** On 239000–239099 the
+recheck improved all three totals, but lost 16 previously successful
+variable reversals. Each row has 3,200 trials sharing 100 seeds
+across noise, lens model, lighting and direction. A recovery requires
+three consecutive frames within 32 units during frames 28–35.
+
+| Failed recoveries | Local | Prior hold | Recheck | Gained vs local | Lost vs local |
+|---|---:|---:|---:|---:|---:|
+| [Stopped departure](../evidence/xh1-af-recheck.csv) | 1744 | 1488 | 1488 | 256 | 0 |
+| [Three-period reversal](../evidence/xh1-af-recheck-late.csv) | 1921 | 1922 | 1879 | 42 | 0 |
+| Variable reversal | 1990 | 2006 | 1982 | 24 | 16 |
+
+The recheck gained 43 fixed and 24 variable recoveries against prior
+hold without losing any. All 93 earlier reverse launches and all 568
+extensions pointed toward the simulated subject. The fixed reversal
+ended with three sharp frames in 1,242 trials versus 1,200 locally,
+but mean final error increased from 38.43 to 38.78. For variable
+reversals those counts were 1,013 versus 1,005 and mean error rose
+from 40.81 to 40.86. Still, flat, resumed motion and early turnback
+controls were unchanged. This does not establish guest AF-C lock.
+
+All 16 variable losses involved two seeds and no earlier reverse.
+After extending at 29.2 the first settled observation was ambiguous
+on 239019 and unavailable on 239069. The preceding two images
+already suggested a turn. Restricting the extension to positions
+with a single plausible sign at 116.8 units of defocus would have
+excluded all 16 but also 152 of the 256 departure gains.
+
+Run at 96dcd54 on Darwin 27.2.0 arm64, Python 3.13.7 and NumPy
+2.5.5. Both summaries matched independent aggregation of the raw
+rows. Append `--raw` to reproduce the raw SHA-256 values in order.
+
+```sh
+.venv/bin/python -m tools.check_xh1_extend --validation --recheck
+.venv/bin/python -m tools.check_xh1_extend --validation --recheck --late
+```
+
+```text
+5610df67109df998c63fda5853cb1ca85bf81b098851ce4a9cf1f613e23d99b9
+bbce92a119e27125b8b04c7b0f27601a9992d645daa413af3fae83c519848b73
+```
+
+### Withholding an extension when the target retreats
+
+Test a veto on fresh seeds 240000–240099 using the same controls
+and recovery criteria. If the immediately preceding in-flight
+estimate has one feasible target and the new estimate has retreated
+by at least 16 units (two distance bins), withhold the extension.
+Use the ordinary local fallback. This threshold is experimental.
+On the 239000 development replay this would have skipped all 16
+losses, 29 fixed gains and 12 variable gains, while preserving all
+256 departure gains. Compare to local and recheck. Report paired
+losses, retained gains, wrong directions and any control changes.
