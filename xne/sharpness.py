@@ -69,7 +69,7 @@ def rank(paths, box=None, *, low_light=False):
     return sorted(rows, key=lambda row: row[0], reverse=True)
 
 
-def rank_tracked(paths, box, *, low_light=False, steady=False):
+def rank_tracked(paths, box, *, low_light=False, steady=False, reacquire=False):
     """Follow the first crop in input order, excluding lost or ambiguous matches."""
     from .tracking import Tracker, excursions
 
@@ -78,7 +78,7 @@ def rank_tracked(paths, box, *, low_light=False, steady=False):
     for path, image in _frames(paths):
         if tracker is None:
             region = _region(image, box)
-            tracker = Tracker(image, region)
+            tracker = Tracker(image, region, reacquire=reacquire)
         else:
             region = tracker.locate(image)
         score = None if region is None else _measure(image.crop(region), low_light)[0]
@@ -102,17 +102,24 @@ def main():
                         help="follow the first frame's --box in input order (needs NumPy)")
     parser.add_argument("--steady", action="store_true",
                         help="with --track, skip brief detours from a smooth path")
+    parser.add_argument("--reacquire", action="store_true",
+                        help="with --track, widen the search after two missed frames")
     parser.add_argument("--low-light", action="store_true",
                         help="suppress pixel noise when ranking and highlighting edges")
     args = parser.parse_args()
     if args.steady and not args.track:
         parser.error("--steady requires --track")
+    if args.reacquire and not args.track:
+        parser.error("--reacquire requires --track")
     try:
         if args.track:
             if args.box is None:
                 parser.error("--track needs --box LEFT TOP RIGHT BOTTOM on the first frame")
             rows, skipped = rank_tracked(args.frames, args.box, low_light=args.low_light,
-                                         steady=args.steady)
+                                         steady=args.steady, reacquire=args.reacquire)
+            if args.reacquire and skipped:
+                print("Check the subject after gaps. A wider search can pick a look-alike.",
+                      file=sys.stderr)
             for path in skipped:
                 print(f"Skipped uncertain match  {path}", file=sys.stderr)
             for score, path, region in rows:

@@ -48,6 +48,51 @@ class TrackingTests(unittest.TestCase):
         pair.paste(26, (0, 0, 64, 88))
         self.assertEqual(tracker.locate(pair), (128, 12, 192, 76))
 
+    def test_wider_search_reacquires_and_resets_after_a_gap(self):
+        from xne.tracking import Tracker
+        def frame(*positions):
+            image = Image.new("L", (400, 100), 26)
+            for x in positions:
+                image.paste(self.subject, (x, 12))
+            return image
+
+        def lost(wide):
+            tracker = Tracker(frame(24), self.box, reacquire=wide)
+            self.assertEqual(tracker.locate(frame(72)), (72, 12, 136, 76))
+            self.assertIsNone(tracker.locate(frame()))
+            self.assertIsNone(tracker.locate(frame()))
+            return tracker
+
+        self.assertIsNone(lost(False).locate(frame(216)))
+        wide = lost(True)
+        self.assertEqual(wide.locate(frame(216)), (216, 12, 280, 76))
+        self.assertIsNone(wide.locate(frame(72)))
+        wide = lost(True)
+        self.assertIsNone(wide.locate(frame(0, 216)))
+        self.assertEqual(wide.locate(frame(264)), (264, 12, 328, 76))
+
+    def test_reacquire_cli_and_indistinguishable_replacement(self):
+        from tools.check_tracking import generate
+        with tempfile.TemporaryDirectory() as tmp:
+            labels = generate(Path(tmp), 213000, "gap")
+            paths = list(labels)
+            original = [path.read_bytes() for path in paths]
+            command = [sys.executable, "-m", "xne.sharpness", "--reacquire",
+                       "--box", *map(str, labels[paths[0]][0]), *map(str, paths)]
+            bad = subprocess.run(command, capture_output=True, text=True)
+            self.assertIn("--reacquire requires --track", bad.stderr)
+            run = subprocess.run([*command, "--track", "--low-light"],
+                                 check=True, capture_output=True, text=True)
+            self.assertIn("look-alike", run.stderr)
+            for path in paths[2:6]:
+                self.assertNotIn(str(path), run.stdout)
+            self.assertIn(str(paths[6]), run.stdout)
+            self.assertEqual(original, [path.read_bytes() for path in paths])
+            replacement = generate(Path(tmp), 213000, "replacement")
+            self.assertEqual(original, [path.read_bytes() for path in paths])
+            for path in paths[6:]:
+                self.assertEqual(replacement[path][:2], (None, labels[path][0]))
+
     def test_reversal_waits_then_recovers_without_updating_the_template(self):
         from xne.tracking import Tracker
         def frame(x):

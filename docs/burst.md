@@ -315,3 +315,25 @@ without timing had SHA-256
 `3f1f80c3559c737f3e93391ff0e2748d49b84265f3b80cad46d7a69c85cb743f`.
 All 320 pairs of switch and sidestep JPEGs matched byte for byte.
 The previous 6,720 ordinary tracking rows reproduced excluding timing.
+
+## Reacquiring a detail after a gap
+
+Compare the ordinary tracker with a wider search after two or more
+consecutive missed matches. Search up to one box length per elapsed
+frame, capped at four in each direction. Keep the original template,
+competitor check and ranking. Keep the wider search opt-in.
+
+Use development seeds 213000–213007, validation seeds 214000–214039
+and 2,000 paired resamples with seed 215000. Compare the seven
+ordinary scenarios with three four-frame gaps. Use the existing
+640 × 480 noisy JPEG scenes. In the gap tests frames 3–6 have no
+subject. Randomly assign the two sharpest blur classes to two of
+frames 1, 2, 7 and 8. Test a clean return and an identical copy near
+the old location alongside the returning subject on frame 7. Also
+relabel the clean return as a look-alike in both final frames. This
+last case tests an identity ambiguity with exactly the same pixels.
+
+Count matches on return, skipped visible frames, matches during the
+gap, wrong winners, keepers and median time per file. Include a
+separate full-resolution clean return. The known-box reference sees
+only the intended subject. No camera input or personal images.

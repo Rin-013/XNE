@@ -32,10 +32,16 @@ def generate(folder, seed, mode, *, large=False):
         background = background.resize((6000, 4000))
         target = target.resize((144*scale, 128*scale))
     labels = {}
-    # At least one of the two sharpest frames stays visible in every sequence.
+    # In ordinary trials keep at least one sharp frame outside the short gap.
     radii = rng.permutation([.4, .7, 1.2, 1.5, 1.8, 2., 2.2, 2.6])
     if max(radii[3:5]) <= .7:
         radii[3], radii[6] = radii[6], radii[3]
+    gap = mode in ("gap", "copies", "replacement")
+    if gap:
+        slots = rng.choice([0, 1, 6, 7], size=2, replace=False)
+        for radius, index in zip((.4, .7), slots):
+            old = int(np.argmin(abs(radii-radius)))
+            radii[old], radii[index] = radii[index], radii[old]
     # Pair the same pixels with two possible explanations, a brief switch
     # to another subject and an actual sidestep by the original subject.
     displaced = mode in ("cross", "hop", "nearby", "same")
@@ -70,7 +76,9 @@ def generate(folder, seed, mode, *, large=False):
         decoy = None
         if displaced and start <= i < stop and mode != "hop":
             truth, decoy = None, truth
-        if mode in ("hidden", "twin", "parallel") and i in (3, 4):
+        if gap and 2 <= i < 6:
+            truth = None
+        elif mode in ("hidden", "twin", "parallel") and i in (3, 4):
             truth = None
             if mode != "hidden":
                 # The decoy either turns back or continues on a similar path.
@@ -84,6 +92,11 @@ def generate(folder, seed, mode, *, large=False):
             if mode == "turn":
                 patch = patch.rotate(4*i, resample=Image.Resampling.BICUBIC, fillcolor=128)
             image.paste(patch, (x, y))
+            if mode == "copies" and i == 6:
+                image.paste(patch, (79*scale, 169*scale))
+                decoy = (95*scale, 185*scale, 207*scale, 281*scale)
+            if mode == "replacement" and i >= 6:
+                truth, decoy = None, truth
         pixels = np.asarray(image, dtype=np.float32)*.25
         sigma = rng.uniform(10, 14)
         pixels += rng.standard_normal(pixels.shape, dtype=np.float32)*sigma
@@ -94,18 +107,21 @@ def generate(folder, seed, mode, *, large=False):
     return labels
 
 
-def trial(folder, seed, mode, *, large=False, steady=False):
+def trial(folder, seed, mode, *, large=False, steady=False, reacquire=False):
     labels = generate(folder, seed, mode, large=large)
     paths = list(labels)
     first = labels[paths[0]][0]
     methods = ("track", "steady", "known") if steady else ("fixed", "track", "known")
+    if reacquire:
+        methods = ("track", "reacquire", "known")
     for method in methods if seed % 2 else reversed(methods):
         start = perf_counter()
         if method == "fixed":
             rows = [(s, path, first) for s, path in rank(paths, first, low_light=True)]
-        elif method in ("track", "steady"):
+        elif method in ("track", "steady", "reacquire"):
             try:
-                rows, _ = rank_tracked(paths, first, low_light=True, steady=method == "steady")
+                rows, _ = rank_tracked(paths, first, low_light=True, steady=method == "steady",
+                                       reacquire=method == "reacquire")
             except ValueError as error:
                 if "too little contrast" not in str(error):
                     raise
@@ -134,7 +150,10 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--large", action="store_true", help="6000 × 4000 RGB moving bursts")
     group.add_argument("--steady", action="store_true", help="compare short detours and switches")
+    parser.add_argument("--reacquire", action="store_true", help="compare searches after a long gap")
     args = parser.parse_args()
+    if args.steady and args.reacquire:
+        parser.error("select one tracking comparison at a time")
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(["seed", "mode", "method", "index", "blur", "visible", "scored",
                      "matched", "decoy", "selected", "keeper", "ms_per_image"])
@@ -146,7 +165,13 @@ if __name__ == "__main__":
     if args.steady:
         modes += ("gentle", "cross", "hop", "nearby", "same")
         seeds = range(155000, 155040) if args.validation else range(154000, 154008)
+    if args.reacquire:
+        modes = ("gap",) if args.large else (*modes, "gap", "copies", "replacement")
+        seeds = range(214000, 214040) if args.validation else range(213000, 213008)
+        if args.large:
+            seeds = range(216000, 216004) if args.validation else [213010]
     with TemporaryDirectory() as directory:
         for mode in modes:
             for seed in seeds:
-                writer.writerows(trial(Path(directory), seed, mode, large=args.large, steady=args.steady))
+                writer.writerows(trial(Path(directory), seed, mode, large=args.large,
+                                       steady=args.steady, reacquire=args.reacquire))

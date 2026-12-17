@@ -31,7 +31,7 @@ def _correlation(scene, template):
 class Tracker:
     """Keep the initial appearance fixed and search near the last good match."""
 
-    def __init__(self, image, box):
+    def __init__(self, image, box, *, reacquire=False):
         x, y, r, b = box
         self.w, self.h = r-x, b-y
         step = max(1, ceil(max(self.w, self.h)/64))
@@ -43,13 +43,16 @@ class Tracker:
             raise ValueError("too little contrast to track in the first frame")
         self.template = patch - patch.mean()
         self.box = box
+        self.reacquire = reacquire
         self.missed = 0
         self.velocity = (0., 0.)
 
     def locate(self, image):
         x, y, r, b = self.box
         w, h = self.size
-        radius = 2 if self.missed else 1
+        # Search once across the whole area so distant look-alikes compete
+        # with nearby matches. A successful match restores the normal radius.
+        radius = min(4 if self.reacquire else 2, self.missed+1)
         left, top = max(0, x-radius*self.w), max(0, y-radius*self.h)
         right = min(image.width, r+radius*self.w)
         bottom = min(image.height, b+radius*self.h)
