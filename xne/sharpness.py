@@ -1,10 +1,12 @@
-"""Rank exported burst frames by local contrast and preview fine edges."""
+"""Rank photos or X-H1 RAF previews by local contrast and preview fine edges."""
 import argparse
 from math import sqrt
 from pathlib import Path
 import sys
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
+from PIL import ImageChops, ImageDraw, ImageFilter, ImageStat
+
+from .photos import check_sources, is_raf, read_frame
 
 
 def edge_map(image, *, low_light=False):
@@ -48,14 +50,15 @@ def highlight_mask(edges, *, low_light=False):
 
 
 def _frames(paths):
+    paths = tuple(paths)
+    check_sources(paths)
     size = None
     for path in paths:
-        with Image.open(path) as source:
-            image = ImageOps.exif_transpose(source)
-            if size is not None and image.size != size:
-                raise ValueError("use frames of equal dimensions")
-            size = image.size
-            yield path, image
+        image = read_frame(path)
+        if size is not None and image.size != size:
+            raise ValueError("use frames of equal dimensions")
+        size = image.size
+        yield path, image
 
 
 def regions(paths, box=None):
@@ -118,6 +121,8 @@ def main():
     if args.reacquire and not args.track:
         parser.error("--reacquire requires --track")
     try:
+        if is_raf(args.frames[0]):
+            print("Using embedded X-H1 JPEG previews. Boxes refer to preview pixels.", file=sys.stderr)
         if args.track:
             if args.box is None:
                 parser.error("--track needs --box LEFT TOP RIGHT BOTTOM on the first frame")
@@ -137,8 +142,7 @@ def main():
                 print(f"{score:7.3f}  {path}")
             winner_box = args.box
         if args.preview:
-            with Image.open(rows[0][1]) as source:
-                image = ImageOps.exif_transpose(source).convert("RGB")
+            image = read_frame(rows[0][1]).convert("RGB")
             _, box, edges = detail(image, winner_box, low_light=args.low_light)
             image.paste((0, 255, 128), box, highlight_mask(edges, low_light=args.low_light))
             if args.track:

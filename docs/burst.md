@@ -1,6 +1,6 @@
-# Check sustained detail in an exported burst
+# Check sustained detail in a burst
 
-Use an existing fixed-composition series of JPEGs or 8-bit PNGs on your
+Use a fixed-composition series of JPEGs, 8-bit PNGs or X-H1 RAFs on your
 Mac. Put only the test burst in `burst/`. Keep its original sequential
 numbering, for example `DSCF0123.JPG` through `DSCF0150.JPG`. Use one
 common prefix and split any numbering rollover into separate runs.
@@ -35,6 +35,35 @@ This measures detail in saved images. There is no AF trigger timestamp,
 lens position or independent optical ground truth. It cannot establish
 AF lock, acquisition latency or a stock comparison. Camera motion, subject
 motion, texture changes, crop drift and mismatched noise can invalidate it.
+
+## X-H1 RAF previews
+
+Open a burst of X-H1 RAF files directly in [Burst Review](#visual-burst-review)
+or pass them to `xne.sharpness` or `xne.burst`. Use only RAFs for the whole
+run, including references. Keep matching JPEGs out of the selection to
+avoid scoring two versions of the same shot.
+
+```sh
+.venv/bin/python -m xne.sharpness burst/*.RAF --track --box 800 480 1120 800
+```
+
+The example follows a central detail in a 1920 × 1280 preview. The window
+title gives the oriented preview dimensions. All coordinates, scores and
+**100% crop** refer to the embedded JPEG. The JSON reports include
+`"source": "raf_preview"`. Small focus differences can disappear during
+resizing or sharpening. Check your finalists with full-resolution exports.
+Stacking and denoising still require exported files.
+
+XNE reads the [RAF header offsets documented by ExifTool](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm#L1229-L1248)
+and decodes only the declared JPEG. It leaves the sensor data untouched.
+Use a JPEG export if the preview is missing or unsupported.
+
+On 2026-12-17 the Mac reviewer opened, ranked and zoomed two public
+CC0 [raw.pixls.us](https://raw.pixls.us/) X-H1 samples, one compressed
+and one uncompressed. Both original SHA-256 hashes were unchanged.
+The [sample records](../evidence/hardware.json) give the sources and
+measurements. Both files report firmware 1.01. They establish compatibility
+with those files only. They lack focus labels and do not test AF on 2.15.
 
 ## Scoring and checks
 
@@ -154,7 +183,7 @@ and NumPy 2.5.5.
 ## Following a moving detail
 
 Use [the tracked picker](../README.md#follow-a-moving-subject-in-a-burst)
-on equal-sized JPEGs or 8-bit PNGs. Pass the files in capture order.
+on equal-sized JPEGs, 8-bit PNGs or X-H1 RAF previews. Pass the files in capture order.
 Select a textured area on the subject in the first image. Keep as much
 background as possible outside the box. Coordinates are left, top, right
 and bottom after orientation. Right and bottom are exclusive. Avoid
@@ -408,9 +437,9 @@ launcher uses this checkout's venv. It needs Python with Tk, Pillow
 and NumPy. Close the review window to exit. There is no connection
 to a camera, background service, upload or automatic file export.
 
-1. Choose **Open burst** and select at least two local JPEGs or PNGs
-   from the same folder. Use equal dimensions after orientation.
-   Export RAF files first. Files sort by name with numbers in numeric
+1. Choose **Open burst** and select at least two local X-H1 RAFs or
+   JPEG/PNG exports from the same folder. Use equal dimensions after
+   orientation. Files sort by name with numbers in numeric
    order. Split rollovers and mixed sequences before opening.
 2. Drag across the subject in the first photo. Choose a distinctive
    detail with contrast and some surrounding texture. Avoid thin
@@ -513,7 +542,7 @@ Use separate sessions to try settings and to evaluate them. For
 independent assessment, use a reviewer who has not seen the suggested
 picks. The app cannot tell if someone previously viewed the same files.
 
-1. Open the exports in [Burst Review](#visual-burst-review). Choose
+1. Open the burst in [Burst Review](#visual-burst-review). Choose
    **Low light** if needed. Pick one identifiable detail and decide
    how sharp it must look at full size before viewing the remaining
    frames. Draw its box on frame one. Start with a visible subject.

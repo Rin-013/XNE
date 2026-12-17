@@ -37,8 +37,11 @@ compares off-center tracking accuracy and lens hunting after a stop.
 ### Review a burst on your Mac
 
 Double-click [XNE Burst Review.command](XNE%20Burst%20Review.command)
-in this checkout. Choose **Open burst** and select numbered JPEG or PNG
-exports from one folder. Check the filename order, drag a box around a
+in this checkout. Choose **Open burst** and select numbered X-H1 RAF
+files or JPEG/PNG exports from one folder. For RAF files, XNE reads
+the [embedded JPEG previews](docs/burst.md#x-h1-raf-previews).
+Even at **100% crop** you see preview pixels. Use full-size exports
+for fine focus decisions. Check the filename order, drag a box around a
 distinctive detail in the first frame and choose **Rank burst**.
 
 Choose **Suggested pick** to see the highest-scoring match. Compare it

@@ -3,9 +3,10 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 
-from PIL import Image, ImageOps
+from PIL import Image
 
 from .burst_check import snapshot
+from .photos import check_sources, is_raf, read_frame
 from .sharpness import track_frames
 
 
@@ -50,9 +51,10 @@ def detours(matches):
 
 
 def ordered(paths):
-    """Sort numbered exports within a single folder. Never infer capture times."""
+    """Sort numbered images within a single folder. Never infer capture times."""
     if len(paths) < 2 or len(set(paths)) != len(paths) or len({p.parent for p in paths}) != 1:
         raise ValueError("Select at least two distinct images from the same folder.")
+    check_sources(paths)
     def key(path):
         return [int(s) if i % 2 else s.casefold()
                 for i, s in enumerate(re.split(r"([0-9]+)", path.name))]
@@ -60,8 +62,8 @@ def ordered(paths):
 
 
 def oriented(path):
-    with Image.open(path, formats=("JPEG", "PNG")) as image:
-        return ImageOps.exif_transpose(image).convert("RGB")
+    image = read_frame(path, formats=("JPEG", "PNG"))
+    return image if image.mode == "RGB" else image.convert("RGB")
 
 
 def image_point(point, display, size):
@@ -229,7 +231,7 @@ class Review:
         self.exclude.configure(text="Restore" if self.index in self.excluded else "Exclude")
         if not message:
             if not self.paths:
-                message = "Open JPEG or PNG exports from one burst. Originals stay untouched."
+                message = "Open one burst of X-H1 RAF previews or JPEG/PNG exports. Originals stay untouched."
             elif self.fixing:
                 message = "Click the subject center. This replaces tracking from this frame onward and keeps your exclusions."
             elif not reviewed:
@@ -247,7 +249,8 @@ class Review:
     def open(self):
         from tkinter import filedialog
         paths = filedialog.askopenfilenames(parent=self.root, title="Choose one numbered burst",
-                                            filetypes=[("Photos", "*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG")])
+                                            filetypes=[("Photos", "*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG *.RAF *.raf"),
+                                                       ("X-H1 RAF previews", "*.RAF *.raf")])
         if paths:
             self.load([Path(p) for p in paths])
 
@@ -260,6 +263,10 @@ class Review:
             self.controls(str(error))
             return
         self.paths = paths
+        title = "XNE  •  Burst Review"
+        if is_raf(paths[0]):
+            title += f"  •  RAF previews  {image.width} × {image.height}"
+        self.root.title(title)
         self.sources = sources
         self.revealed = False
         self.reset(image)

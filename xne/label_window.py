@@ -3,6 +3,7 @@ from tkinter import Canvas, Toplevel, filedialog, ttk
 from pathlib import Path
 
 from .burst_check import Label, compare, save_report
+from .photos import is_raf
 from .review import draw_photo, image_point, oriented, recenter
 
 
@@ -15,7 +16,7 @@ class LabelWindow:
         self.labels = [None]*len(paths)
         self.job = self.report = self.timer = None
         self.window = win = Toplevel(owner.root)
-        win.title("XNE  •  Check automatic picks")
+        win.title("XNE  •  Check automatic picks" + ("  •  RAF previews" if is_raf(paths[0]) else ""))
         win.transient(owner.root)
         win.geometry("960x680")
         win.minsize(790, 520)
@@ -53,7 +54,7 @@ class LabelWindow:
         try:
             image = oriented(self.paths[index])
             if image.size != self.image.size:
-                raise ValueError("Use exports with equal dimensions after orientation.")
+                raise ValueError("Use images with equal dimensions after orientation.")
         except (ValueError, OSError) as error:
             self.note.configure(text=str(error))
             return

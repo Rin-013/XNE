@@ -6,6 +6,7 @@ import re
 
 from PIL import ImageStat
 
+from .photos import is_raf
 from .sharpness import edge_map, regions
 
 
@@ -64,10 +65,13 @@ def measure(frames, sharp, soft, box=None):
         if streak == 3 and confirmed is None:
             confirmed = index
         rows.append(dict(frame=index, detail=score, passed=passed))
-    return dict(metric="blur_difference_rms_2_4", threshold=threshold, sharp_min=high, soft_max=low,
-                observed=len(rows), missing=max(numbered)-first+1-len(rows),
-                fraction_passing=count/len(rows), longest_run=longest,
-                first_confirmed_frame=confirmed, frames=rows)
+    report = dict(metric="blur_difference_rms_2_4", threshold=threshold, sharp_min=high, soft_max=low,
+                  observed=len(rows), missing=max(numbered)-first+1-len(rows),
+                  fraction_passing=count/len(rows), longest_run=longest,
+                  first_confirmed_frame=confirmed, frames=rows)
+    if is_raf(paths[0]):
+        report["source"] = "raf_preview"
+    return report
 
 
 def main():

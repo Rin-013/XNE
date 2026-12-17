@@ -317,6 +317,9 @@ Only offline work is currently authorized.
 - [x] [Score sustained detail in numbered bursts](docs/burst.md) on the Mac.
   Test noise and missing frames with synthetic exports. Real performance
   and a calibrated optical threshold remain open.
+- [x] [Review X-H1 RAF previews directly](docs/burst.md#x-h1-raf-previews).
+  Tested two public files reporting 1.01. Preview compatibility with
+  2.15 and full-resolution focus accuracy remain unverified.
 - [x] Test [low-light ranking and edge previews](docs/burst.md#low-light-frame-selection)
   on held-out synthetic JPEG bursts. Noise correction improved selection
   when noise varied, with additional processing time on the Mac.

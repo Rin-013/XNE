@@ -1,0 +1,132 @@
+"""Exercise preview-only review with synthetic RAF containers, no camera files."""
+from io import BytesIO
+from pathlib import Path
+import struct
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
+
+
+def container(jpeg):
+    header = bytearray(148)
+    header[:16] = b"FUJIFILMCCD-RAW "
+    header[28:32] = b"X-H1"
+    struct.pack_into(">II", header, 84, len(header), len(jpeg))
+    return header + jpeg + b"unused raw bytes"
+
+
+@unittest.skipUnless(Image, "requires Pillow")
+class RafTests(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        image = Image.new("RGB", (120, 80), "gray")
+        image.paste("white", (20, 10, 60, 50))
+        exif = Image.Exif()
+        exif[274] = 6
+        exif[315] = "private"
+        data = BytesIO()
+        image.save(data, "JPEG", exif=exif)
+        self.jpeg = self.folder/"a.jpg"
+        self.jpeg.write_bytes(data.getvalue())
+        self.original = container(data.getvalue())
+        self.raf = self.folder/"a.RaF"
+        self.raf.write_bytes(self.original)
+
+    def test_orientation_and_private_overlay(self):
+        from xne.review import oriented
+        from xne.sharpness import rank
+        image = oriented(self.raf)
+        self.assertEqual(image.size, (80, 120))
+        self.assertEqual(image.tobytes(), oriented(self.jpeg).tobytes())
+        self.assertFalse(image.info)
+        self.assertEqual(rank([self.raf])[0][0], rank([self.jpeg])[0][0])
+        output = self.folder/"overlay.png"
+        result = subprocess.run([sys.executable, "-m", "xne.sharpness", self.raf,
+                                 "--preview", output], check=True, capture_output=True)
+        self.assertIn(b"embedded", result.stderr)
+        with Image.open(output) as preview:
+            self.assertEqual(preview.size, (80, 120))
+            self.assertFalse(preview.getexif())
+        self.assertNotIn(b"private", output.read_bytes())
+        self.assertEqual(self.raf.read_bytes(), self.original)
+
+    def test_malformed_and_mixed_sources(self):
+        from xne.review import ordered, oriented
+        from xne.sharpness import rank
+        for fn in (ordered, rank):
+            with self.assertRaisesRegex(ValueError, "only X-H1 RAF"):
+                fn([self.jpeg, self.raf])
+        other = self.folder/"b.raf"
+        for offset, data in ((0, b"bad"), (28, b"X-T2"), (84, struct.pack(">I", 8)),
+                             (88, struct.pack(">I", 2**32-1)), (148, b"bad")):
+            content = self.original.copy()
+            content[offset:offset+len(data)] = data
+            other.write_bytes(content)
+            with self.assertRaises(ValueError):
+                oriented(other)
+        for data in (self.original[:16], self.original[:-40], container(b"abc")):
+            other.write_bytes(data)
+            with self.assertRaises(ValueError):
+                oriented(other)
+
+    def test_sustained_detail_requires_preview_references(self):
+        from xne.burst import measure
+
+        sharp = [self.folder/f"sharp{i}.RAF" for i in range(2)]
+        soft = [self.folder/f"soft{i}.RAF" for i in range(2)]
+        frame = self.folder/"DSCF001.RAF"
+        for path in [*sharp, frame]:
+            path.write_bytes(self.original)
+        buf = BytesIO()
+        Image.new("RGB", (80, 120), "gray").save(buf, "JPEG")
+        for path in soft:
+            path.write_bytes(container(buf.getvalue()))
+        report = measure([frame], sharp, soft)
+        self.assertEqual(report["source"], "raf_preview")
+        self.assertEqual(report["fraction_passing"], 1)
+        with self.assertRaisesRegex(ValueError, "only X-H1 RAF"):
+            measure([frame], [sharp[0], self.jpeg], soft)
+
+    def test_identical_tracking_and_labels(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("requires NumPy")
+        from tools.check_tracking import generate
+        from xne.burst_check import Label, compare
+        from xne.review import follow
+
+        labels = generate(self.folder, 213000, "gap")
+        paths = list(labels)
+        previews = [p.with_suffix(".RAF") for p in paths]
+        for p, preview in zip(paths, previews):
+            with Image.open(p) as source:
+                rgb = source.convert("RGB")
+            rgb.save(p, quality=92)
+            preview.write_bytes(container(p.read_bytes()))
+        grades = [Label("sharp" if blur <= .7 else "soft", box) if box else Label("absent")
+                  for box, _, blur in labels.values()]
+
+        def results(inputs):
+            job = compare(inputs, grades, low_light=True)
+            with self.assertRaises(StopIteration) as done:
+                while True:
+                    next(job)
+            report = done.exception.value
+            for method in report["methods"].values():
+                del method["ms_per_file"]
+            return report
+
+        first = grades[0].box
+        self.assertEqual(list(follow(paths, first)), list(follow(previews, first)))
+        report = results(previews)
+        self.assertEqual(report.pop("source"), "raf_preview")
+        self.assertEqual(report, results(paths))

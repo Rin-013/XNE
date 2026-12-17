@@ -26,6 +26,28 @@
     "description": "24.3 MP X-Trans CMOS III",
     "status": "public specification"
   },
+  "public_raf_previews": {
+    "checked": "2026-12-17",
+    "source": "https://raw.pixls.us/",
+    "license": "CC0",
+    "reported_firmware": "1.01",
+    "measurement": "Both embedded JPEGs decoded as 1920 x 1280 RGB with orientation 1. Input SHA-256 unchanged after offline Mac review.",
+    "confidence": "Direct file measurements. Firmware from EXIF only. No physical verification, AF labels or 2.15 measurements.",
+    "samples": [
+      {
+        "source": "https://raw.pixls.us/getfile.php/2537/nice/Fujifilm%20-%20X-H1%20-%2014bit%2014bit%20compressed%20(3:2).RAF",
+        "sha256": "5210bf896d2757cecda88bab0a87ef0b534d4b36c31dc08d5db7cd8f5bbf9b4e",
+        "jpeg_offset": 148,
+        "jpeg_length": 918228
+      },
+      {
+        "source": "https://raw.pixls.us/getfile.php/2538/nice/Fujifilm%20-%20X-H1%20-%2014bit%2014bit%20uncompressed%20(3:2).RAF",
+        "sha256": "e45d6da859a614537588ea7d9a2f8d16141719b6545dac1f994b832787750e3c",
+        "jpeg_offset": 148,
+        "jpeg_length": 913494
+      }
+    ]
+  },
   "firmware": {
     "installed_version": "2.15",
     "installed_version_source": "Owner report, 2026-12-14. No device query or verification of installed bytes.",

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import json
 from time import perf_counter
 
+from .photos import is_raf
 from .sharpness import _measure, regions, track_frames
 
 METHODS = ("fixed", "track", "wider")
@@ -82,13 +83,15 @@ def compare(paths, labels, *, low_light=False, original=None):
         raise ValueError("Label every frame, starting with a visible subject")
     before = snapshot(paths)
     if original is not None and original != before:
-        raise ValueError("The burst changed during labeling. Reopen the exports.")
+        raise ValueError("The burst changed during labeling. Reopen the images.")
     if len({s[:2] for s in before}) != len(paths):
         raise ValueError("Each frame must be a separate file")
     report = dict(schema="xne.burst.check.v1", low_light=low_light,
                   labels=[label.grade for label in labels],
                   visible_after_first=sum(label.box is not None for label in labels[1:]),
                   methods={})
+    if is_raf(paths[0]):
+        report["source"] = "raf_preview"
     total = len(paths)*len(METHODS)
     for index, name in enumerate(METHODS):
         frames = predictions(paths, labels[0].box, name, low_light)
@@ -105,7 +108,7 @@ def compare(paths, labels, *, low_light=False, original=None):
         result["ms_per_file"] = round(1000*elapsed/len(paths), 3)
         report["methods"][name] = result
     if snapshot(paths) != before:
-        raise ValueError("The burst changed during comparison. Reopen the exports.")
+        raise ValueError("The burst changed during comparison. Reopen the images.")
     return report
 
 
