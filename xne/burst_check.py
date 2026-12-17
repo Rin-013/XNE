@@ -1,0 +1,110 @@
+"""Compare automatic picks with labels collected before showing any prediction."""
+from collections import Counter
+from dataclasses import dataclass
+import json
+from time import perf_counter
+
+from .sharpness import _measure, regions, track_frames
+
+METHODS = ("fixed", "track", "wider")
+
+
+@dataclass(frozen=True)
+class Label:
+    grade: str
+    box: tuple | None = None
+
+    def __post_init__(self):
+        if self.grade not in ("sharp", "soft", "absent", "unsure"):
+            raise ValueError("Unknown label")
+        if (self.grade in ("sharp", "soft")) != (self.box is not None):
+            raise ValueError("Only visible subjects need a box")
+
+
+def overlap(a, b):
+    """Intersection over union of two oriented pixel boxes."""
+    if a is None or b is None:
+        return 0.
+    def area(box):
+        l, t, r, d = box
+        return max(0, r-l)*max(0, d-t)
+    shared = area((max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])))
+    return shared / (area(a) + area(b) - shared)
+
+
+def predictions(paths, box, method, low_light):
+    """The initial selection is the only human input to any automatic method."""
+    if method == "fixed":
+        for path, crop in regions(paths, box):
+            yield _measure(crop, low_light)[0], path, box
+    elif method in ("track", "wider"):
+        yield from track_frames(paths, box, low_light=low_light, reacquire=method == "wider")
+    else:
+        raise ValueError("Unknown method")
+
+
+def score(labels, rows):
+    """Keep every frame in the ranking, including absent and uncertain ones."""
+    scores, boxes = zip(*rows)
+    best = max((i for i, v in enumerate(scores) if v is not None), key=scores.__getitem__)
+    results = []
+    for label, box in zip(labels, boxes, strict=True):
+        if label.grade == "unsure":
+            result = "unknown"
+        elif label.grade == "absent":
+            result = "clear" if box is None else "false_match"
+        elif box is None:
+            result = "missed"
+        elif overlap(label.box, box) >= .75:
+            result = "matched"
+        else:
+            result = "off_target"
+        results.append(result)
+
+    # A supplied template is always a hit. It remains eligible to win.
+    counts = Counter(results[1:])
+    outcome = labels[best].grade if results[best] == "matched" else results[best]
+    return dict(pick=best+1, outcome=outcome, matched=counts["matched"],
+                missed=counts["missed"], off_target=counts["off_target"],
+                false_matches=counts["false_match"], results=results)
+
+
+def compare(paths, labels, *, low_light=False):
+    """Yield progress per file, then one report. Never accept an edited tracking run."""
+    paths, labels = tuple(paths), tuple(labels)
+    if (len(paths) < 2 or len(labels) != len(paths) or not all(isinstance(x, Label) for x in labels)
+            or labels[0].box is None):
+        raise ValueError("Label every frame, starting with a visible subject")
+    seen = set()
+    for path in paths:
+        info = path.stat()
+        seen.add((info.st_dev, info.st_ino))
+    if len(seen) != len(paths):
+        raise ValueError("Each frame must be a separate file")
+    report = dict(schema="xne.burst.check.v1", low_light=low_light,
+                  labels=[label.grade for label in labels],
+                  visible_after_first=sum(label.box is not None for label in labels[1:]),
+                  methods={})
+    total = len(paths)*len(METHODS)
+    for index, name in enumerate(METHODS):
+        frames = predictions(paths, labels[0].box, name, low_light)
+        rows = []
+        elapsed = 0.
+        for i in range(len(paths)):
+            start = perf_counter()
+            value, _, box = next(frames)
+            elapsed += perf_counter()-start
+            rows.append((value, box))
+            yield index*len(paths)+i+1, total
+        frames.close()
+        result = score(labels, rows)
+        result["ms_per_file"] = round(1000*elapsed/len(paths), 3)
+        report["methods"][name] = result
+    return report
+
+
+def save_report(path, report):
+    """Create a new local summary without file names, metadata or pixels."""
+    with path.open("x", encoding="utf-8") as out:
+        json.dump(report, out, indent=2, allow_nan=False)
+        out.write("\n")

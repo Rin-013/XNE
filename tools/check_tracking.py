@@ -10,17 +10,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 from .check_low_light import scene
+from xne.burst_check import overlap
 from xne.sharpness import detail, rank, rank_tracked
-
-
-def overlap(a, b):
-    if a is None or b is None:
-        return 0.
-    def area(box):
-        l, t, r, d = box
-        return max(0, r-l)*max(0, d-t)
-    shared = area((max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])))
-    return shared / (area(a) + area(b) - shared)
 
 
 def generate(folder, seed, mode, *, large=False):
