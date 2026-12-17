@@ -49,3 +49,17 @@ class FixedTests(unittest.TestCase):
                             "-I",str(ROOT/"runtime"),str(p/"check.c"),
                             str(ROOT/"runtime/focusnet.c"),"-o",str(exe)],check=True)
             subprocess.run(shlex.split(os.environ.get("XNE_RUNNER",""))+[str(exe)],check=True)
+
+    def test_observation_deadlines(self):
+        cc = shutil.which(os.environ.get("CC", "cc"))
+        if not cc:
+            self.skipTest("no C compiler")
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            save_header(quantize(fixture()), folder / "weights.h")
+            exe = folder / ("observer.exe" if os.name == "nt" else "observer")
+            subprocess.run([cc, "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
+                            "-I", tmp, "-I", str(ROOT / "runtime"),
+                            str(ROOT / "tests/observer.c"), str(ROOT / "runtime/observer.c"),
+                            str(ROOT / "runtime/focusnet.c"), "-o", str(exe)], check=True)
+            subprocess.run(shlex.split(os.environ.get("XNE_RUNNER", "")) + [str(exe)], check=True)
