@@ -152,3 +152,34 @@ above to exercise the wrapper. Output sums were 202815029 and 203040957,
 matching independent Python calculations. The Cortex-A7 compile check
 reported a 32-byte wrapper stack frame in addition to the predictor's
 188-byte frame. No target code was executed.
+
+### Five-slot observer replay
+
+[The portable line fit](../runtime/fit5.h) uses up to five evenly
+spaced capture slots, including the newest. Mark missing transport
+slots with −1. Clear the entire history on a delivered invalid input.
+With just one valid point the estimate is that position. Otherwise the
+fit extrapolates to the requested horizon from capture, reflects at the
+virtual bounds and rounds to the nearest integer with ties to even.
+Positions are in virtual units from 0 to 2048. The function alone
+does not enforce freshness or confidence.
+
+[The C replay](../tests/fit_replay.c) passes the estimate multiplied
+by two to the Q12 observer. It assumes immediate processing after
+delivery, no reordering, a known deadline and a 1,200,000 tick expiry.
+An absent transmission leaves the previous result eligible only until
+expiry. A delivered invalid reading clears it immediately. No output
+goes to a virtual or physical motor.
+
+At revision `ea4a51e` the C observer and Python replay agreed on all
+36,000 schedule decisions including abstentions. The separate fixed
+neural control matched on 283,877 inputs. On the Mac, AddressSanitizer
+and UndefinedBehaviorSanitizer passed 25,000 fits checked against
+exact fractions (seed 80019). The unit test covers all 16 masks for
+the earlier four slots and half-way rounding at both boundaries.
+
+The Cortex-A7 compile check with the flags above reported a 72-byte
+stack frame for the fit. Its assembly calls `__aeabi_ldivmod` twice.
+A compatible integer division runtime is required to link this object.
+The stack estimate excludes the helper. There is no verified target
+build, runtime cost or camera ABI.

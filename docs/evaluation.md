@@ -1012,3 +1012,60 @@ or p95 error or coverage. Report timing effects on the disc scan
 separately, with paired bootstrap intervals as above using seed 82000.
 Replay the portable fit through the observation deadline checks.
 These are hypothetical deliveries on the host. No lens actuation.
+
+### Missing preview results
+
+**Reset after a gap by default.** The five-slot fit improved normal-light
+slow motion but retained movement from before a fast stop. It failed
+the stop criterion in both lights. The portable fit remains an offline
+experiment.
+
+The [delivery results](../evidence/xh1-af-delivery.csv) cover 12,000
+synthetic cases on three schedules each. The table uses jitter with
+10% loss after calibration. Each light has 1,000 pairs of slow trials
+and 1,000 separate faster stops. A pair succeeds when both the moving
+and stopped paths independently pass the three-render check. Moving
+error includes the recorded destination for missing proposals.
+
+| Method | Normal pairs | Dim pairs | Normal fast stops | Dim fast stops | Moving MAE / p95 normal | Moving MAE / p95 dim |
+|---|---:|---:|---:|---:|---:|---:|
+| Latest only | 339 | 219 | 956 | 639 | 150.42 / 264.64 | 176.48 / 514.00 |
+| Five readings, reset | 706 | 204 | 465 | 334 | 95.71 / 249.82 | 143.31 / 521.79 |
+| Five slots, preserve spacing | 778 | 213 | 312 | 291 | 95.12 / 251.64 | 137.01 / 514.00 |
+| Alpha-beta | 675 | 261 | 419 | 382 | 109.87 / 252.27 | 143.19 / 514.00 |
+| Trend | 212 | 175 | 956 | 603 | 107.19 / 280.64 | 153.58 / 514.00 |
+| Fixed FocusNet | 151 | 121 | 766 | 380 | 97.49 / 247.67 | 141.12 / 514.00 |
+
+Bridging losses improved paired success by 7.2 percentage points
+in normal light (paired 95% interval +4.9 to +9.8). In dim light the
+difference was +0.9 points (−1.0 to +3.0). Coverage matched. Normal
+moving trials produced 956 estimates and dim moving trials 874.
+After a hidden reversal, neither line held a single normal-light case.
+The spaced fit was worse than the recorded destination in 416 of
+those cases, compared with 403 for the resetting fit.
+
+**Faster delivery was fragile.** In 500 normal-light disc pairs, the
+resetting line passed 350 at constant delay and 390 with jitter
+(+8.0 points, +4.8 to +11.0). The ninth capture arrived in time in
+230 of the 500 pairs. With jitter and loss, 206 received it and 40
+had no fresh input. Success fell to 323 (−5.4 points against constant,
+−10.4 to −0.4). Dim disc counts were 61, 79 and 74 respectively.
+Gaussian results were unchanged by jitter alone. Both fits agreed on
+every trial without transport gaps.
+
+Run from the checkout with the same environment and checkpoint as
+the longer history trials. Omit the model for classical methods only.
+
+```sh
+python -m tools.check_xh1_delivery --validation --model artifacts/focusnet.pt > artifacts/delivery.csv
+cmp artifacts/delivery.csv evidence/xh1-af-delivery.csv
+```
+
+The protocol is in `4bc5bd7` and implementation in `ea4a51e`. A second
+run reproduced the CSV byte for byte. Independent calculations checked
+all 504 rows, the timing masks and matched seeds. The previous 100,000
+tick history comparison also reproduced exactly. The raw local JSONL
+SHA-256 is `cba960be1b7751453e36b7eebc2486fd98ec8d581ceae06a759dc16f694112c5`.
+See the [portable replay](embedded-runtime.md#five-slot-observer-replay).
+These simulations assume evenly spaced captures and a known decision
+deadline. Neither camera timing nor stock AF performance was measured.

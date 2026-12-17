@@ -97,8 +97,12 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Compare five and eight readings on slow drift and stops](docs/evaluation.md#longer-history-and-preview-timing-results).
   Eight helped in dim light but missed more stops in normal light.
   One fresher reading improved paired results on the normal-light disc scan.
-- [ ] Check the benefit of fresher readings across different preview
-  timings and dropped frames. Keep decision and travel times fixed.
+- [x] [Compare preview jitter and lost frames](docs/evaluation.md#missing-preview-results).
+  One newer frame helped on the disc scan. Retaining history across
+  gaps improved slow drift but overshot fast stops. Keep resetting.
+- [ ] Test whether limiting extrapolation after gaps can preserve slow
+  tracking without overshooting on stops. Check repeated proposals
+  after stopping as well as the initial error.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
