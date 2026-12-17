@@ -199,6 +199,11 @@ and recovery are open feasibility questions. There is no installable build.
   The simulated correction recovered 197 extra departures after the
   target stopped. A [late reversal](docs/evaluation.md#late-reversal-results)
   cost 44 sustained recoveries. Keep the correction experimental.
+- [x] [Recheck focus as soon as the virtual lens settles](docs/evaluation.md#settled-recheck-results)
+  and [test whether a visible turn justifies skipping a move](docs/evaluation.md#retreat-results).
+  The combined rule gained 319 simulated recoveries over the local
+  controller but missed 17 caught by the simpler recheck. Most
+  reversal trials still failed. Keep the default unchanged.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

@@ -4476,9 +4476,55 @@ bbce92a119e27125b8b04c7b0f27601a9992d645daa413af3fae83c519848b73
 Test a veto on fresh seeds 240000–240099 using the same controls
 and recovery criteria. If the immediately preceding in-flight
 estimate has one feasible target and the new estimate has retreated
-by at least 16 units (two distance bins), withhold the extension.
+by at least 16 units (one calibration interval), withhold the extension.
 Use the ordinary local fallback. This threshold is experimental.
 On the 239000 development replay this would have skipped all 16
 losses, 29 fixed gains and 12 variable gains, while preserving all
 256 departure gains. Compare to local and recheck. Report paired
 losses, retained gains, wrong directions and any control changes.
+
+### Retreat results
+
+**Leave both changes opt-in.** On 240000–240099 the rule recovered
+319 more cases than the local controller without losing a successful
+case. The simpler recheck recovered 17 more than the veto on these
+same trials. The extra recheck losses seen on the previous set did
+not recur here. The reversal gains against local came from just one
+seed on fixed turns and two seeds on variable turns.
+
+| Failed recoveries out of 3,200 | Local | Recheck | Recheck with veto | Gained vs local | Lost vs recheck |
+|---|---:|---:|---:|---:|---:|
+| [Stopped departure](../evidence/xh1-af-retreat.csv) | 1662 | 1382 | 1382 | 280 | 0 |
+| [Three-period reversal](../evidence/xh1-af-retreat-late.csv) | 1764 | 1744 | 1750 | 14 | 6 |
+| Variable reversal | 2024 | 1988 | 1999 | 25 | 11 |
+
+An independent replay of all 124 vetoes found that the target
+had turned in every case. Each decision at frame 29 used a unique
+estimate from frame 28 and restored the local trajectory. The same
+eight seeds produced the vetoes in both reversal groups. A real
+change of direction alone was insufficient reason to skip a move.
+Both variants still failed more than half the reversal trials.
+
+The 504 extensions and 71 early reverse drives remaining with the
+veto all pointed toward the simulated target at launch. Each
+reversal group still had 298 drives in the wrong direction on the
+return from a probe. Stopped departures took 9,090 moves
+versus 9,403 locally, with one more probe while already close.
+Neither variant changed the 9,600 stationary, flat, resumed motion
+and early turnback controls. The 19,200 trials reuse 100 seeds.
+These are simulated lens outcomes. There is no measured gain over
+stock X-H1 autofocus or validated deployment path.
+
+Run at eed2e2c with the same environment as the settled recheck.
+Separate summaries matched aggregation of all raw rows. Add
+`--raw` to reproduce these SHA-256 values in order.
+
+```sh
+.venv/bin/python -m tools.check_xh1_extend --validation --retreat
+.venv/bin/python -m tools.check_xh1_extend --validation --retreat --late
+```
+
+```text
+82ed2b1997cba3e475738cbe91c97bdee63a72b337eee56524a38fb2813b4be5
+fe215027f8c18118d99d7bf0779a6acf43022ec8926607ab6ed2bf176b7e48ed
+```
