@@ -303,7 +303,8 @@ def early_move(approach, frame, position, crop, width, model, *, choices=None, e
     return Handoff(decision, x, v, sign, step)
 
 
-def replay(initial, ready, sign, model, method, delays, image, duration, approach=None, *, end=END):
+def replay(initial, ready, sign, model, method, delays, image, duration, approach=None, *,
+           end=END, probe_sign=None):
     predict = method in ("lead", "refresh")
     delayed = method in ("two", "three")
     finish = method if method in RECOVER[1:] + GUARDS[1:] else None
@@ -449,6 +450,11 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
                 if (distance is not None and calibration(model)[False][-1] < distance <= 64
                         and (method != "pause32" or worsened(before_trim, pause_band, fine_band(crop)))):
                     delta = -distance if current.delta > 0 else distance
+                    if method == "verify_return" and probe_sign is not None:
+                        # Only the sign of this already eligible probe can change.
+                        direction = probe_sign(i, samples)
+                        if direction in (-1, 1):
+                            delta = direction * distance
                     step = Step(i+LAG, position, delta, probe=method == "verify_return")
                     if step.probe:
                         # Match the next settled view against both possible

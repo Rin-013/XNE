@@ -1,0 +1,125 @@
+"""Ask whether simulated split-pupil pixels could disambiguate a virtual probe."""
+import argparse
+import csv
+from math import floor
+from pathlib import Path
+import sys
+
+from .check_xh1_bracket import textures
+from .check_xh1_crossing import CASES, Crossing, shift
+
+
+def direction(pair):
+    """Require an unambiguous horizontal shift in both halves of a pair of views."""
+    import numpy as np
+
+    if not isinstance(pair, np.ndarray) or pair.shape != (2, 48, 64) or pair.dtype != np.uint8:
+        return None
+    # Compare changes across four pixels to suppress large uniform regions.
+    changes = pair[:, :, 4:].astype(float) - pair[:, :, :-4]
+    a, b = changes.reshape(2, 2, 24, 60)
+    scores = []
+    for lag in range(-8, 9):
+        # Equal support at all lags. Positive means features moved right.
+        x = a[:, :, 8:-8]
+        y = b[:, :, 8+lag:52+lag]
+        power = (x*x).sum((1, 2)) * (y*y).sum((1, 2))
+        scores.append((x*y).sum((1, 2)) / np.sqrt(np.maximum(power, 1)))
+    signs = []
+    for row in np.array(scores).T:
+        peak = int(row.argmax())
+        others = [v for j, v in enumerate(row) if abs(j-peak) >= 2 or j == 8]
+        if peak in (0, 8, 16) or row[peak] < .55 or row[peak]-max(others) < .12:
+            return None
+        signs.append(1 if peak > 8 else -1)
+    return signs[0] if signs[0] == signs[1] else None
+
+
+def render(texture, errors):
+    """Average two half discs over the exposure. Geometry is entirely synthetic."""
+    import numpy as np
+
+    # A quadrature grid over the right half of a unit disc. Reflect
+    # horizontally for the left. Use linear interpolation on both axes.
+    rays = [(x/6, y/6) for x in (1, 3, 5) for y in range(-5, 6, 2) if x*x+y*y <= 36]
+    weights = {}
+    for error in errors:
+        radius = error/16
+        for u, v in rays:
+            dx, dy = radius*u, radius*v
+            for x in (floor(dx), floor(dx)+1):
+                for y in (floor(dy), floor(dy)+1):
+                    w = (1-abs(x-dx)) * (1-abs(y-dy))
+                    weights[x, y] = weights.get((x, y), 0.) + w
+    if texture.shape != (192, 192) or not weights or any(abs(x) > 64 or abs(y) > 72 for x, y in weights):
+        raise ValueError("Invalid pupil simulation geometry")
+    pair = np.zeros((2, 48, 64))
+    for (x, y), weight in weights.items():
+        for view, offset in zip(pair, (x, -x)):
+            view += weight * texture[72-y:120-y, 64+offset:128+offset]
+    return pair / (len(errors)*len(rays))
+
+
+def digitize(pair, seed, frame, gain=1.):
+    import numpy as np
+
+    noise = np.random.default_rng([seed, frame]).normal(0, 3, pair.shape)
+    return np.clip(np.rint(gain*pair+noise), 0, 255).astype(np.uint8)
+
+
+def trial(experiment, case, texture, seed):
+    """Hold the chart and its delivery fixed. Add a co-focused textured patch."""
+    signs = {}
+    cache = {}
+
+    def sensor(name):
+        def read(frame, samples):
+            key = frame, tuple(samples)
+            if key not in cache:
+                errors = [experiment.scene(t)+shift(case, experiment.offset, t)-x for t, x in samples]
+                views = render(texture, errors)
+                normal = digitize(views, seed, frame)
+                cache[key] = {"paired": normal, "dim": digitize(views, seed, frame, .125),
+                              "swapped": normal[::-1]}
+            signs[name] = direction(cache[key][name])
+            return signs[name]
+        return read
+
+    checks = {name: sensor(name) for name in ("paired", "dim", "swapped")}
+    traces, _, _ = experiment.run(case, seed, methods=("guided32", "verify_return"), sign_checks=checks)
+    reference = traces["verify_return"]
+    for name, trace in traces.items():
+        if name in checks:
+            if len(reference.rechecks) != len(trace.rechecks) or len(trace.rechecks) > 1:
+                raise ValueError("Probe eligibility changed")
+            if trace.rechecks:
+                a, b = reference.rechecks[0], trace.rechecks[0]
+                if (a.start, a.origin, abs(a.delta)) != (b.start, b.origin, abs(b.delta)):
+                    raise ValueError("Changed probe timing or length")
+            if signs.get(name) is None and trace.steps != reference.steps:
+                raise ValueError("Missing sign changed the path")
+        yield (name, signs.get(name), *experiment.score(case, trace))
+
+
+def report(folder, output):
+    import numpy as np
+
+    experiment = Crossing()
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(("sample", "patch", "seed", "case", "method", "sign", "trims", "probes",
+                     "wrong", "turns", "returns", "wrong_returns", "misses", "mae", "held", "final_three"))
+    for index, (sample, pair) in enumerate(textures(folder)):
+        for part, image in enumerate(pair):
+            texture = np.asarray(image.convert("L"), dtype=float)
+            patch = index*2+part
+            for repeat in range(4):
+                seed = 258000+4*patch+repeat
+                for case in CASES:
+                    for row in trial(experiment, case, texture, seed):
+                        writer.writerow((sample, patch, seed, case, *row))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path, help="public X-H1 sample folder")
+    report(parser.parse_args().folder, sys.stdout)

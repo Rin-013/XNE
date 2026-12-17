@@ -55,7 +55,7 @@ class Crossing:
             raise ValueError("Unexpected reference trajectory")
         self.offset = scene(31)-trim.origin
 
-    def run(self, case, seed=None, *, methods=METHODS):
+    def run(self, case, seed=None, *, methods=METHODS, sign_checks=None):
         import numpy as np
 
         noise = self.noise.copy()
@@ -71,13 +71,15 @@ class Crossing:
             return cache[key]
 
         traces, inputs = {}, {}
-        for method in methods:
+        checks = sign_checks or {}
+        for method in (*methods, *checks):
             received = {}
             def delivered(i, samples):
                 received[i] = image(i, samples)
                 return received[i]
-            traces[method], _ = replay(*self.initial, method, self.delays, delivered,
-                                       WIDTH, self.approach, end=FOLLOW)
+            controller = "verify_return" if method in checks else method
+            traces[method], _ = replay(*self.initial, controller, self.delays, delivered,
+                                       WIDTH, self.approach, end=FOLLOW, probe_sign=checks.get(method))
             inputs[method] = received
         # Render the skipped exposure separately, after the controllers finish.
         gap = None
