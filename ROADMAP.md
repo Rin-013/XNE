@@ -75,6 +75,9 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Check for stale AF-C proposals](docs/evaluation.md#results-on-archived-virtual-scans)
   using archived virtual contrast readings. The check missed motion
   during the final gap and lost to the raw fit at 10% added noise.
+- [x] [Separate contrast production from consumption](docs/evaluation.md#how-late-can-a-reversal-be-seen).
+  Each archived decision had a newer output without an observed read.
+  Its timing still left a gap for late motion.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

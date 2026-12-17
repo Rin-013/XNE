@@ -224,3 +224,63 @@ the recorded guest destination and mean absolute error with guest fallback.
 Also keep the stationary endpoint after motion as a no-change control.
 The synthetic trajectory is used to render the extra observation and
 to score results, never to decide whether to keep an estimate.
+
+### How late can a reversal be seen?
+
+Run `python -m tools.check_xh1_contrast_age` at commit `086b0bd`.
+The original replay used Python 3.13.7 on Darwin 27.2.0 arm64.
+It needs only the reduced synthetic observations in this checkout.
+
+All 20 saved windows contained exactly one [extra contrast output](../evidence/xh1-af-contrast-output.csv)
+after the [last frame read](../evidence/xh1-af-observer-timing.csv)
+and before the approach decision. No matching read of that output
+appeared in the saved observations. Its age at the request was
+2.065–2.384 simulated frame periods, compared with 8.129–16.065 for
+the last frame read. This distinction matters for any freshness check.
+The virtual producer's record does not establish firmware consumption,
+a preview timestamp or host access on a physical X-H1.
+
+The extra output changed **none of the 20 recorded decisions** in
+the offline comparison. The original check had already rejected both
+visible reversals. The same three proposals survived. Their older
+timestamps still apply, so all three still expire at an eight-frame
+deadline. No proposal was sent back to the virtual lens.
+
+#### Reversal timing controls
+
+For each of the two moving scans, the virtual lens remained at 2048 for
+nine consecutive render ticks beginning with the last frame read. The
+extra contrast output came six periods later. Simulate nine retreats per
+scan beginning at offsets 0–8. Compare that timing with two idealized
+alternatives that compute a contrast score on every rendered frame.
+Only scores available strictly before the decision can veto the fit.
+
+| Last observation used for the check | Reversals rejected / 18 | Retained estimates worse than guest | Gaussian mean error | Disc mean error |
+|---|---:|---:|---:|---:|
+| Recorded guest request alone | — | — | 120.67 | 195.78 |
+| Original checked fit | 0 | 13 | 234.00 | 245.22 |
+| Extra output at recorded timing | 12 | 2 | 130.00 | 116.78 |
+| Every frame, one period of delay | 14 | 1 | 116.22 | 132.44 |
+| Every frame, zero delay | 16 | 0 | 113.11 | 158.78 |
+
+Errors are in simulated lens units at the original request time,
+substituting the guest destination when the fit abstains. This table
+isolates the veto before applying a runtime deadline. The unmodified
+moving controls kept both estimates. The 18 cases reuse two histories
+and provide no independent performance estimate. Some reversals leave
+the original estimate closer than the guest destination. Rejecting
+such an estimate increased the disc error even with a fresher sample.
+
+In the last two frames before the decision, an idealized new sample
+can still miss motion that starts at or after its capture. The final
+render preceded the decision by only 254,119 ticks (0.318 periods) in
+the Gaussian case and 67,744 ticks (0.085 periods) in the disc case.
+Neither figure measures a physical camera deadline.
+
+The central 64 × 48 grating in the four saved preview sequences visibly
+differed in contrast between moving and reversing trials. For example,
+the luminance standard deviation on Gaussian frame 146 was 11.7 versus
+0.5. On disc frame 147 it was 9.5 versus 1.2. The saved PNGs lack
+per-frame capture or delivery timestamps. File numbers cannot prove
+availability before a decision. A future replay needs synchronized
+capture, delivery and decision times before testing preview feedback.

@@ -74,7 +74,9 @@ These are replay assumptions. No estimates go back to the guest.
 | 10 | 7 | 3 |
 | 17 | 8 | 3 |
 
-The newest frames were already 8.13–16.07 periods old at request time.
+The newest frames read by the guest were already 8.13–16.07 periods old
+at request time. The simulator produced a [later output](evaluation.md#how-late-can-a-reversal-be-seen)
+without an observed guest read. It cannot refresh an old fit.
 A wider deadline permits older proposals and cannot reveal motion during
 the [blind interval](evaluation.md#results-on-archived-virtual-scans).
 There is no evidence that nine frames is an acceptable age. Establish
