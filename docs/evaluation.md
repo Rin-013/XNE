@@ -4528,3 +4528,49 @@ Separate summaries matched aggregation of all raw rows. Add
 82ed2b1997cba3e475738cbe91c97bdee63a72b337eee56524a38fb2813b4be5
 fe215027f8c18118d99d7bf0779a6acf43022ec8926607ab6ed2bf176b7e48ed
 ```
+
+### Choosing the return direction after a virtual probe
+
+Of 298 wrong local returns on the fixed reversal trials above,
+297 reversed the probe. Both directions fit the latest image in all
+298 cases. The closest match to the previous target can be the wrong
+choice when the subject continues to move in the probe direction.
+
+Test three alternatives against the same local guard. Use only
+consecutive warnings at the same position. If unsigned distance grew
+by 32–96, project the subject along the probe direction at that
+growth rate capped at 64 units per period. A change requires two
+possible targets, a baseline move back, and a unique match within
+32 units of the projected location on the far side. Limit changes
+to measured distances no greater than 160 and above the existing
+noise floor plus maximum subject travel during exposure and delivery.
+A missed settled poll expires this estimate. Keep the original probe
+return logic available as fallback.
+
+- Trend changes only the sign of a settled return.
+- Corroborated also requires the first in-flight image to agree with
+  the projection at the mean lens position during its exposure.
+- Probe lead uses that same check and aims ahead with the existing
+  triangular travel model, estimating speed from the probe launch
+  and settled images. Keep the 256-unit travel cap.
+
+On development seeds 240000–240019, the trend alone launched five
+wrong redirects in 640 stopped departures and 17 in 640 early turns.
+The moving check removed these wrong redirects. On 240000 with
+negative departure, Gaussian optics, normal light and noise added
+before rounding, unsigned readings were 40, 120, 80 and 80.
+The first two were at the same position and the third was during
+the probe. At 24.2 the local rule moved +80. With corroboration it
+moved −80. Aiming ahead moved about −181 and recovered on departure
+but overshot on an early turn. See the [paired test](../tests/test_xh1_probe_trend.py).
+
+Freeze these rules for 241000–241099. Repeat all seven modes with
+the same two blur models, four noise profiles and two light levels
+at exposures of 0.125 and 0.5 periods. Compare paired three-frame
+recoveries on 28–35, complete holds, sharp final triples, errors,
+travel and wrong directions. Count separately how many redirected
+moves finish travel by frame 35 and how many end farther from the
+subject than remaining at the launch position would have. Reject
+promotion for any additional wrong redirect, paired loss of recovery
+or hold, or new flat-control move. Do not infer real lens performance
+or firmware behavior from these host simulations.

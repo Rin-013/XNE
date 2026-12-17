@@ -13,6 +13,7 @@ LAG = .2
 EARLY_RESTART = ("early", "confirmed")
 HOLD_RULES = ("after_hold", "recheck", "retreat")
 INTERMEDIATE = ("interim", "extend") + HOLD_RULES
+RETURN_RULES = ("trend", "corroborated")
 
 
 @dataclass(frozen=True)
@@ -77,11 +78,25 @@ class Reachable:
         return Reachable(frame, feasible, uncertainty)
 
 
+@dataclass(frozen=True)
+class ProbeTrend:
+    """Test the hypothesis that the subject is moving in the probe direction."""
+    step: Step
+    frame: int
+    target: float
+    velocity: float
+
+    def agrees(self, frame, position, distance):
+        predicted = self.target + (frame-self.frame)*self.velocity
+        compatible = [x for x in candidates(position, distance) if abs(x-predicted) <= 32]
+        return compatible[0] if len(compatible) == 1 else None
+
+
 class Tracker:
     """Consume one settled crop per poll. The lens state is known in this fixture."""
 
     def __init__(self, method, model, *, finish=None, exposure=None, local=False, restart=None,
-                 probe_rule=None, columns=None):
+                 probe_rule=None, columns=None, return_rule=None):
         if method not in ("range", "immediate", "guarded", "calibrated", "fast", "persist", "rapid", "direct"):
             raise ValueError("Unknown chart controller")
         self.method = method
@@ -97,6 +112,11 @@ class Tracker:
         if probe_rule not in (None, "fixed128", "distance", "margin32"):
             raise ValueError("Unknown virtual probe length")
         self.probe_rule = probe_rule
+        if return_rule is not None and (return_rule not in RETURN_RULES or exposure not in (.125, .5)):
+            raise ValueError("Probe trend needs a known rule and exposure")
+        self.return_rule = return_rule
+        self.last_reading = self.trend = None
+        self.corroborated = self.redirected = False
         self.anchor = None
         if finish not in (None, "pair", "triple", "endpoints") + INTERMEDIATE:
             raise ValueError("Unknown probe return rule")
@@ -138,6 +158,16 @@ class Tracker:
             choices = candidates(position, distance)
             floor = 64 if crop.count(0) >= 16 else 32
             self.reachable = self.reachable.advance(frame, choices, floor)
+
+    def survey_probe(self, frame, position, crop):
+        """Use the in-flight image only as a check. Never drive from it."""
+        trend = self.trend
+        if (trend and frame == trend.frame+1
+                and trend.step.start <= frame-self.exposure < frame < trend.step.ready
+                and crop is not None and len(crop) == 2*BAND_SIZE):
+            distance = self.distance(crop)
+            self.corroborated = (distance is not None
+                                 and trend.agrees(frame, position, distance) is not None)
 
     def wait_for_third(self, frame, position, crop, distance, clipped):
         """Defer a weak restart by at most one consecutive reading."""
@@ -210,6 +240,10 @@ class Tracker:
 
     def observe(self, frame, position, crop):
         self.direct_target = None
+        reading, self.last_reading = self.last_reading, None
+        trend, self.trend = self.trend, None
+        corroborated, self.corroborated = self.corroborated, False
+        self.redirected = False
         extension, self.extension = self.extension, None
         self.rechecked = False
         self.retreated = False
@@ -224,6 +258,8 @@ class Tracker:
             self.held_at = self.last_sharp = None
             return None
         distance = self.distance(crop)
+        if self.return_rule and distance is not None:
+            self.last_reading = frame, position, distance
         if self.finish in HOLD_RULES:
             self.record_hold(frame, position, distance)
         clipped = crop.count(0) >= 16
@@ -276,6 +312,18 @@ class Tracker:
             target = match(before, choices, frame-prior)
             if target is None:
                 return None
+            if (trend and trend.frame == prior and len(choices) == 2
+                    and (self.return_rule == "trend" or corroborated)
+                    and frame-self.exposure >= trend.step.ready
+                    and position == trend.step.origin+trend.step.delta
+                    and (target-position)*trend.velocity < 0
+                    and floor+64*(LAG+self.exposure) < distance <= PROBE):
+                # Keep the settled magnitude. Change only the sign of a
+                # short return if the moving estimate supports the far side.
+                forward = trend.agrees(frame, position, distance)
+                if forward is not None and forward != target:
+                    self.redirected = True
+                    target = forward
         else:
             direct = self.method == "direct" and len(choices) == 1 and distance > PROBE
             # One chance to reverse on the first fully settled exposure.
@@ -305,7 +353,14 @@ class Tracker:
                 if self.probe_rule and clipped and 64 < distance <= 112:
                     length = {"fixed128": 128, "distance": distance,
                               "margin32": distance+32}[self.probe_rule]
-                return Step(frame+LAG, position, length if position < 1408 else -length, True)
+                step = Step(frame+LAG, position, length if position < 1408 else -length, True)
+                if reading and reading[:2] == (frame-1, position):
+                    growth = distance-reading[2]
+                    if 32 <= growth <= 96:
+                        sign = 1 if step.delta > 0 else -1
+                        self.trend = ProbeTrend(step, frame, position+sign*distance,
+                                                sign*min(64, growth))
+                return step
             target, = choices
             if direct:
                 self.direct_target = target

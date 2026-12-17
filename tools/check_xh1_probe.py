@@ -10,7 +10,7 @@ from .calibrate_xh1_restart import calibration
 from .check_xh1_forecast import CONTINUING_MOTION
 from .check_xh1_loop import END, FIRST, FRAME, STOP, Trace, fixture, observations, scores
 from .xh1_chart import BAND_SIZE, defocus
-from .xh1_loop import (EARLY_RESTART, HOLD_RULES, INTERMEDIATE, LAG, MAX_STEP, PROBE, PROFILE,
+from .xh1_loop import (EARLY_RESTART, HOLD_RULES, INTERMEDIATE, LAG, MAX_STEP, PROBE, PROFILE, RETURN_RULES,
                        Step, Tracker, candidates, match)
 from .xh1_travel import UPPER
 
@@ -125,6 +125,10 @@ class RecoveryTrace(ArrivalTrace):
     wrong_starts: list[float] = field(default_factory=list)
     returns: list[Step] = field(default_factory=list)
     wrong_returns: int = 0
+    redirects: list[Step] = field(default_factory=list)
+    wrong_redirects: int = 0
+    arrived: int = 0
+    farther: int = 0
     withheld: list[Step] = field(default_factory=list)
     wrong_withheld: int = 0
 
@@ -223,7 +227,10 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     predict = method in ("lead", "refresh")
     delayed = method in ("two", "three")
     finish = method if method in RECOVER[1:] + GUARDS[1:] else None
-    local_guard = method in ANCHOR + LENGTHS + VETO + COLUMNS + EARLY_RESTART
+    return_rule = method if method in RETURN_RULES else None
+    if method == "probe_lead":
+        return_rule = "corroborated"
+    local_guard = method in ANCHOR + LENGTHS + VETO + COLUMNS + EARLY_RESTART or return_rule is not None
     if local_guard:
         finish = "interim"
     if method in ("extend",) + HOLD_RULES:
@@ -236,6 +243,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
                       finish=finish, exposure=duration, local=method == "local" or local_guard,
                       restart=method if method in ANCHOR[1:] + EARLY_RESTART else None,
                       probe_rule=method if method in LENGTHS[1:] else None,
+                      return_rule=return_rule,
                       columns=columns if columns in COLUMNS[1:] else None)
     trace_type = ArrivalTrace if handoff else HandoffTrace if direct else Trace
     if finish:
@@ -258,7 +266,8 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
                          and current and abs(current.delta) == MAX_STEP)
         recheck = i == refresh_frame and len(trace.steps) == 1 and (delayed or i-duration < ready)
         survey = finish in INTERMEDIATE and tracker.remainder is not None and i < ready
-        moving = survey or midway or recheck or ((during_probe or during_direct)
+        check_probe = return_rule == "corroborated" and tracker.trend is not None and i < ready
+        moving = survey or check_probe or midway or recheck or ((during_probe or during_direct)
                                                  and current.start < i-duration and i < current.ready)
         if not early and not moving and i-duration < ready:
             continue
@@ -274,6 +283,9 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
             crop = image(i, samples)
         if survey:
             tracker.survey(i, position, crop)
+            continue
+        if check_probe:
+            tracker.survey_probe(i, position, crop)
             continue
         if midway:
             middle = readings(position, crop, model)
@@ -315,13 +327,19 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
                 step = tracker.observe(i, position, crop)
         else:
             pending = tracker.pending
+            trend = tracker.trend
             step = tracker.observe(i, position, crop)
+            if tracker.redirected and method == "probe_lead":
+                velocity = (step.origin+step.delta-trend.target)/(i-trend.frame)
+                step = intercept(step, velocity, i-duration/2)
             if tracker.rechecked:
                 trace.rechecks.append(step)
             if tracker.retreated:
                 trace.retreats.append(i)
             if finish and pending and i - pending[0] <= 3 and step and not step.probe:
                 trace.returns.append(step)
+                if tracker.redirected:
+                    trace.redirects.append(step)
             if tracker.finished:
                 # Only reconsider a proposed final move. The tracker has already
                 # cleared the pending return, so a veto cannot queue a retry.
@@ -375,6 +393,14 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS,
                                       if (scene(s.start)-s.origin)*s.delta <= 0]
                 trace.wrong_returns = sum((scene(s.start)-s.origin)*s.delta <= 0
                                           for s in trace.returns)
+                trace.wrong_redirects = sum((scene(s.start)-s.origin)*s.delta <= 0
+                                            for s in trace.redirects)
+                for step in trace.redirects:
+                    arrival = step.start + 2*step.ramp
+                    if arrival <= END:
+                        gap = scene(arrival)-step.origin
+                        trace.arrived += 1
+                        trace.farther += int(abs(gap-step.delta) > abs(gap))
                 trace.wrong_withheld = sum((scene(s.start)-s.origin)*s.delta <= 0
                                            for s in trace.withheld)
         starts = {name: [(s.start, s.origin, s.delta, scene(s.start)) for s in queued]
