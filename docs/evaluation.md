@@ -190,3 +190,13 @@ after 90 ticks of off-center motion. Measure mean error and actual lens
 reversals in the final 60 stationary ticks after a 30-tick settling
 allowance. Stop timing, motion center and target truth are never inputs.
 A win on a periodic motion alone does not justify general use.
+
+Freeze the local correction using exponentially weighted means of the
+three-sample position and the forecast residual, both at their matching
+forecast times. Center the regression on those means. Discount earlier
+evidence by 0.98, retain ridge penalty 0.01 and the [0, 0.6] gain limit.
+Scale the mean residual term by the smaller of one and four times the
+gain. Use a 0.020 command deadband when correcting. The mirror control
+inverts observations as well as targets. Both sides start from 0.5 and
+the mirrored run adds no independent episodes. In the stop control hold
+the last moving position from tick 90 and continue sampling new noise.

@@ -70,3 +70,25 @@ class TestSim(unittest.TestCase):
         self.assertGreater(row["reversal_mae"], 0)
         short = evaluate(reactive, 123, Config(steps=4, irregular=True))
         self.assertIsNone(episode_means([short])["reversal_mae"])
+
+    def test_mirrored_motion_inverts_observations_too(self):
+        from dataclasses import replace
+        cfg = Config(midrange=True, center=.3, amplitude=.17)
+        reference = episode(234, cfg)
+        mirror = episode(234, replace(cfg, mirror=True))
+        for values, reflected in zip(reference, mirror):
+            self.assertEqual([1-x for x in values], reflected)
+
+    def test_stationary_window_ignores_settling_and_prior_direction(self):
+        from unittest.mock import patch
+        cfg = Config(steps=100, horizon=0, lens_step=1, stop_tick=10)
+        truth, obs = episode(42, cfg)
+        self.assertEqual(len(set(truth[9:])), 1)
+        self.assertGreater(len(set(obs[10:])), 1)
+        with self.assertRaises(ValueError):
+            episode(42, Config(steps=99, stop_tick=10))
+        trace = [.5]*38 + [.25, .75] + [.5]*58 + [.25, .75]
+        with patch("xne.sim.episode", return_value=([.5]*100, trace)):
+            result = evaluate(reactive, 42, cfg)
+        self.assertEqual(result["stationary_reversals"], 1)
+        self.assertAlmostEqual(result["stationary_mae"], .5/60)

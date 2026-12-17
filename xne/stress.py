@@ -48,17 +48,21 @@ def report(seed,episodes,extra=None,*,paired=False):
     if episodes<1 or seed<0 or (seed<10160 and seed+episodes>10000):
         raise ValueError("positive episode count and disjoint training seeds required")
     policies={"reactive":lambda:reactive,"velocity":lambda:velocity,"alpha_beta":AlphaBeta,"window_velocity":WindowVelocity,
-              "turn_velocity":TurnVelocity, "adaptive_turn":AdaptiveTurn}
+              "turn_velocity":TurnVelocity, "adaptive_turn":AdaptiveTurn,
+              "local_turn":lambda: AdaptiveTurn(learn_center=True)}
     if extra: policies.update(extra)
     results={}
     comparisons = {}
     adaptive = {}
+    local = {}
     scenarios = dict(SCENARIOS)
     if paired:
         scenarios["midrange_control"] = Config(midrange=True)
         scenarios["midrange_noisy"] = Config(midrange=True, noise=.05, dropout=.15)
         scenarios["midrange_irregular"] = Config(irregular=True)
         scenarios["midrange_offset"] = Config(midrange=True, center=.29, amplitude=.18)
+        scenarios["midrange_mirror"] = replace(scenarios["midrange_offset"], mirror=True)
+        scenarios["midrange_stop"] = replace(scenarios["midrange_offset"], stop_tick=90)
     for scenario,cfg in scenarios.items():
         scores={}
         runs={}
@@ -81,12 +85,18 @@ def report(seed,episodes,extra=None,*,paired=False):
                 "p95_acquired_ticks":percentile(acquired,.95) if acquired else None}
             if cfg.midrange or cfg.irregular:
                 scores[name]["reversal_mae"] = mean(r["reversal_mae"] for r in rows)
+            if cfg.stop_tick is not None:
+                for key in ("stationary_mae", "stationary_reversals"):
+                    scores[name][key] = mean(r[key] for r in rows)
         results[scenario]=scores
         if paired:
             comparisons[scenario] = paired_intervals(runs["turn_velocity"], runs["window_velocity"])
             adaptive[scenario] = {name: paired_intervals(runs["adaptive_turn"], runs[name])
                                   for name in ("velocity", "window_velocity", "turn_velocity")}
-    return {"schema":"xne.synthetic.stress.v3","synthetic_only":True,
+            local[scenario] = {name: paired_intervals(runs["local_turn"], runs[name])
+                               for name in ("adaptive_turn", "neural") if name in runs}
+    return {"schema":"xne.synthetic.stress.v4","synthetic_only":True,
+            "local_minus_baseline":local,
             "adaptive_minus_baseline":adaptive,
             "turn_minus_window":comparisons,
             "seed":seed,"episodes_per_scenario":episodes,"scenarios":results}

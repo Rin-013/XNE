@@ -8,7 +8,7 @@ class StressTests(unittest.TestCase):
         self.assertEqual(a,report(2000,3))
         self.assertEqual(set(a["scenarios"]),set(SCENARIOS))
         for scores in a["scenarios"].values():
-            self.assertEqual(set(scores),{"reactive","velocity","alpha_beta","window_velocity","turn_velocity","adaptive_turn"})
+            self.assertEqual(set(scores),{"reactive","velocity","alpha_beta","window_velocity","turn_velocity","adaptive_turn","local_turn"})
             for row in scores.values():
                 self.assertTrue(0<=row["in_focus"]<=1)
                 self.assertTrue(0<=row["acquisition_failure_rate"]<=1)
@@ -94,3 +94,34 @@ class StressTests(unittest.TestCase):
             self.assertAlmostEqual(a + b, 1)
             self.assertTrue(0 <= a <= 1)
             self.assertLessEqual(len(forward.pending), 3)
+
+    def test_local_correction_uses_only_due_observations(self):
+        tracker = AdaptiveTurn(learn_center=True)
+        obs = [.2, .3, .4, .25, .25, .25, .25]
+        for t in range(3):
+            tracker(features(obs, t, 3))
+        self.assertEqual(tracker.weight, 0.)
+        tracker(features(obs, 3, 3))
+        self.assertEqual(tracker.weight, 1.)
+        self.assertAlmostEqual(tracker.positions, -.3)
+        self.assertAlmostEqual(tracker.residuals, -.05)
+        for t in (4, 5):
+            tracker(features(obs, t, 3))
+            self.assertEqual(tracker.weight, 1.)
+        tracker(features(obs, 6, 3))
+        self.assertEqual((tracker.positions, tracker.residuals, tracker.weight), (0., 0., 0.))
+        self.assertFalse(tracker.pending)
+
+    def test_local_slope_and_offset_invariance(self):
+        left, right = (AdaptiveTurn(learn_center=True) for _ in range(2))
+        for x in (-.3, -.25, -.1, -.35):
+            left._update(x, .4*x + .1)
+            right._update(x+.4, .4*x + .1)
+        gain, correction = left._correction(-.1)
+        self.assertTrue(0 < gain < .4)
+        self.assertGreater(correction, 0)
+        self.assertAlmostEqual(right._correction(.3)[1], correction)
+        # A new delay invalidates all previous evidence.
+        left.delay = 3
+        left((.4, 0., 0., .5))
+        self.assertEqual(left.weight, 0.)
