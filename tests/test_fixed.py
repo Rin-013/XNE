@@ -9,7 +9,50 @@ def fixture():
     return [([[r.uniform(-.7,.7) for _ in range(ni)] for _ in range(no)],
              [r.uniform(-.2,.2) for _ in range(no)]) for ni,no in DIMS]
 
+def pipeline_headers(folder, model):
+    """Generate independent integer answers for the freestanding ARM test."""
+    from tools.check_xh1_delivery import FRAME, fit5, limit_projection, turn_projection
+
+    save_header(model, folder / "weights.h")
+    rng = random.Random(158000)
+    with (folder / "cases.h").open("w") as output:
+        for i in range(512):
+            history = [rng.randrange(2049) for _ in range(5)]
+            if i % 4 == 0:
+                history[4] = max(0, min(2048, history[2] + rng.randint(-20, 20)))
+            if i % 4 == 1:
+                history[1] = None
+            if i < 2:
+                history = [0, 2048, 0, 2048, 0] if i else [2048]*5
+            horizon = (3134119, 3747744)[i % 2]
+            lead = round(4096 * horizon / (10 * FRAME))
+            a, b, c = history[-3:]
+            x = [2*c, 2*(c-b), 2*(b-a), lead]
+            fit = fit5(history, horizon)
+            turn = turn_projection(history, horizon, limit_projection(history, fit))
+            raw = predict_q(model, x)
+            slots = ",".join(str(-1 if v is None else v) for v in history)
+            print(f"{{{{{slots}}},{horizon},{lead},{fit},{turn},{raw},{motion_q(x, raw)}}},",
+                  file=output)
+
+
 class FixedTests(unittest.TestCase):
+    def test_freestanding_pipeline(self):
+        cc = shutil.which(os.environ.get("CC", "cc"))
+        if not cc:
+            self.skipTest("no C compiler")
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            pipeline_headers(folder, quantize(fixture()))
+            exe = folder / ("pipeline.exe" if os.name == "nt" else "pipeline")
+            units = [ROOT / "runtime" / (unit + ".c")
+                     for unit in ("fit5", "focusnet", "observer", "selection")]
+            subprocess.run([cc, "-std=c99", "-O2", "-ffreestanding", "-DXNE_TEST_MAIN",
+                            "-Wall", "-Wextra", "-Werror", "-I", tmp, "-I", ROOT / "runtime",
+                            ROOT / "tests/arm_pipeline.c", *units, "-o", exe], check=True)
+            subprocess.run(shlex.split(os.environ.get("XNE_RUNNER", "")) + [str(exe)],
+                           check=True, timeout=30)
+
     def test_shapes_and_ranges(self):
         m=quantize(fixture())
         self.assertEqual(sum(len(l["w"]) for l in m),336)
