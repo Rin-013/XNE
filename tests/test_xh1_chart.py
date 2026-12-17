@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from tools.xh1_chart import BAND_SIZE, calibration, consistent, estimate, measure
+from tools.xh1_chart import BAND_SIZE, _recover, calibration, consistent, estimate, estimate_chart, measure
 from tools.xh1_live_view import FRAME, disc_amplitude
 
 
@@ -57,6 +57,48 @@ class ChartTests(unittest.TestCase):
         self.assertFalse(consistent("gaussian", scores, 2048, None))
         self.assertFalse(consistent("gaussian", scores, 2047, 1408))
         self.assertFalse(consistent("gaussian", None, 2048, 1408))
+
+    def test_correct_mean_after_black_clipping(self):
+        # With noise sigma 12 a signal one sigma above black averages 13.00 after clipping.
+        self.assertAlmostEqual(_recover([12.99978565], 12)[0], 12, delta=.01)
+        self.assertEqual(_recover([23, 45], 0), [23, 45])
+
+    def test_flat_missing_and_stale_charts(self):
+        reference = grating(8, disc_amplitude(640)) + grating(32, disc_amplitude(640, 32))
+        def predict(crop, peak=1455, position=2048, display=10, decision=11):
+            return estimate_chart("disc", reference, peak, crop, position, 0, display, decision)
+        self.assertEqual(predict(reference), 1408)
+        for level in (0, 1, 127, 255):
+            flat = bytes([level]) * (2 * BAND_SIZE)
+            self.assertIsNone(predict(flat))
+            self.assertIsNone(estimate("disc", measure(flat), 2048, 0, 1, 2))
+        self.assertIsNone(predict(reference, position=2047))
+        self.assertIsNone(predict(reference, peak=None))
+        self.assertIsNone(predict(reference, peak=1200))
+        self.assertIsNone(predict(reference, display=11))
+        self.assertIsNone(predict(reference, decision=2*FRAME))
+        with self.assertRaises(ValueError):
+            predict(reference[:-1])
+
+    def test_noise_control_pairs_and_rejections(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("noise generation requires numpy")
+        from tools.check_xh1_chart import chart, observations, trial
+        _, scan = [s for s in observations() if s[0]["run"] == "move_1"]
+        for condition in ("normal", "dim", "mismatch"):
+            target, old = trial(scan, "gaussian", condition, -1, 68000)
+            truth, new = trial(scan, "gaussian", condition, -1, 68000, noise_test=True)
+            self.assertEqual((target, old[0], *old[-2:]), (truth, *new[:3]))
+            if condition != "dim":
+                self.assertEqual(new[2:], (old[-1],) * 3)
+        rng = numpy.random.default_rng(68000)
+        phases = rng.uniform(0, math.tau, size=2)
+        reference = chart(640, False, phases, rng.normal(size=(48, 64)), "dim")
+        noisy_flat = numpy.clip(32 + 12*rng.normal(size=(48, 64)), 0, 255).astype("uint8")
+        self.assertIsNone(estimate_chart("gaussian", reference, 1434, noisy_flat.tobytes(),
+                                         2048, 0, 1, 2))
 
     def test_trial_is_paired_and_causal(self):
         try:

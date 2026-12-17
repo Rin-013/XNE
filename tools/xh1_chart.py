@@ -26,17 +26,46 @@ def calibration(model):
     return tuple(rows)
 
 
-def measure(crop):
-    """Return fine and coarse modulation from 64 x 48 grayscale bytes."""
+def _recover(means, sigma):
+    """Invert the mean of max(0, signal + Gaussian noise) in each phase bin."""
+    if not sigma:
+        return means
+    corrected = []
+    for observed in means:
+        z = observed / sigma
+        # E[max(0, X)] - E[X] = sigma * (phi(z) - z * Phi(-z)).
+        for _ in range(3):
+            bias = math.exp(-.5 * z*z) / math.sqrt(math.tau) - z * .5 * math.erfc(z / math.sqrt(2))
+            z = max(0, observed / sigma - bias)
+        corrected.append(z * sigma)
+    return corrected
+
+
+def measure(crop, *, noisy=False, correct=False):
+    """Measure two stripes in a 64 x 48 grayscale crop. Optionally correct black clipping."""
     if len(crop) != 2 * BAND_SIZE:
         raise ValueError("Expected two complete 64 x 24 bands")
     result = []
     for index, period in enumerate(PERIODS):
         band = crop[index * BAND_SIZE:(index + 1) * BAND_SIZE]
-        bins = [sum(band[i::period]) for i in range(period)]
+        groups = [band[i::period] for i in range(period)]
+        bins = [sum(group) for group in groups]
         dc = sum(bins)
         if not dc:
             return None
+        if noisy or correct:
+            # Use the bright half of the pattern to limit bias from black clipping.
+            n = BAND_SIZE // period
+            bright = [sum(y*y for y in group) - total**2 / n
+                      for group, total in zip(groups, bins) if total * period >= dc]
+            sigma = math.sqrt(sum(bright) / ((n-1) * len(bright)))
+            if sigma > .6 * dc / BAND_SIZE:
+                return None
+            if correct:
+                bins = _recover([v/n for v in bins], sigma)
+                dc = sum(bins)
+                if not dc:
+                    return None
         harmonic = sum(v * cmath.exp(-1j * math.tau * i / period) for i, v in enumerate(bins))
         result.append(2 * abs(harmonic) / dc)
     return tuple(result)
@@ -48,6 +77,9 @@ def _lookup(model, modulation, bands):
     if modulation is None:
         return None
     fine, coarse = modulation
+    # A flat patch can otherwise match a joint minimum of the disc response.
+    if bands == "both" and max(fine, coarse) < .06:
+        return None
     matches = [d for d, a, b in calibration(model)
                if (bands == "coarse" or abs(a - fine) <= .02)
                and (bands == "fine" or abs(b - coarse) <= .02)]
@@ -64,9 +96,38 @@ def consistent(model, baseline, position, peak):
     return anchor is not None and abs(peak - anchor) <= 64
 
 
+def _fit_crop(model, crop, correct):
+    if crop.count(0) < 16:
+        return _lookup(model, measure(crop), "both")
+    modulation = measure(crop, noisy=True, correct=correct)
+    if modulation is None or max(modulation) < .06:
+        return None
+    fine, coarse = modulation
+    scores = [(math.hypot(a - fine, b - coarse), d) for d, a, b in calibration(model)]
+    best, distance = min(scores)
+    if best > .06 or any(abs(d - distance) > 128 and score < best + .01 for score, d in scores):
+        return None
+    return 2048 - distance
+
+
+def _eligible(position, captured, displayed, decision):
+    return (position == 2048 and 0 <= captured <= displayed < decision
+            and 2 * (decision - captured) <= 3 * FRAME)
+
+
+def estimate_chart(model, reference, peak, crop, position, captured, displayed, decision,
+                   *, correct=True):
+    """Experimental estimate for a chart held at the virtual upper stop throughout."""
+    if peak is None or not _eligible(position, captured, displayed, decision):
+        return None
+    anchor = _fit_crop(model, reference, correct)
+    if anchor is None or not abs(peak - anchor) <= 64:
+        return None
+    return _fit_crop(model, crop, correct)
+
+
 def estimate(model, modulation, position, captured, displayed, decision, *, bands="both"):
     """Only the upper stop resolves the direction of defocus in this fixture."""
-    if (position != 2048 or not 0 <= captured <= displayed < decision
-            or 2 * (decision - captured) > 3 * FRAME):
+    if not _eligible(position, captured, displayed, decision):
         return None
     return _lookup(model, modulation, bands)

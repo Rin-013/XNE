@@ -7,19 +7,20 @@ from statistics import mean
 
 from .check_xh1_contrast_age import observations
 from .observe_xh1_focus import checked_peak, check_new_output
-from .xh1_chart import BAND_SIZE, PERIODS, consistent, estimate, measure
+from .xh1_chart import BAND_SIZE, PERIODS, consistent, estimate, estimate_chart, measure
 from .xh1_live_view import FRAME, disc_amplitude, grating_score
 
 
 CONDITIONS = {"normal": (1, 4, 1), "dim": (.25, 12, 1), "mismatch": (1, 4, .8)}
 METHODS = ("guest", "fit", "veto", "fine", "coarse", "both", "guarded")
+NOISE_METHODS = ("both", "guarded", "nearest", "corrected")
 
 
 def chart(error, disc, phases, noise, condition):
     """Independent pixel generation at arbitrary offsets and spatial phases."""
     import numpy as np
 
-    light, sigma, contrast = CONDITIONS[condition]
+    light, sigma, contrast = (.25, 12, .8) if condition == "dim_mismatch" else CONDITIONS[condition]
     rows = []
     for period, phase in zip(PERIODS, phases, strict=True):
         w = math.tau / period
@@ -38,7 +39,7 @@ def stripe_range(crop):
     return max(bins) - min(bins)
 
 
-def trial(scan, model, condition, direction, seed):
+def trial(scan, model, condition, direction, seed, *, noise_test=False):
     import numpy as np
 
     row, frame, decision, (produced, position, _) = scan
@@ -62,12 +63,16 @@ def trial(scan, model, condition, direction, seed):
     lag = 100000
 
     def render(tick):
-        return chart(position - target(tick), disc, phases, rng.normal(size=(48, 64)), condition)
+        lighting = condition
+        if condition == "dim_shift":
+            lighting = "dim" if tick == frame else "dim_mismatch"
+        return chart(position - target(tick), disc, phases, rng.normal(size=(48, 64)), lighting)
 
     reference = render(frame)
     baseline = stripe_range(reference)
     calibrated = consistent(model, measure(reference), points[-1][0], original)
     estimates = [None] * 3
+    noisy = [None, None]
     samples = range(produced + FRAME, decision - lag, FRAME)
     for tick in samples:
         crop = render(tick)
@@ -78,22 +83,35 @@ def trial(scan, model, condition, direction, seed):
             evidence = measure(crop)
             estimates = [estimate(model, evidence, position, tick, tick + lag, decision, bands=b)
                          for b in ("fine", "coarse", "both")]
+            if noise_test:
+                noisy = [estimate_chart(model, reference, original, crop, position, tick,
+                                        tick + lag, decision, correct=correct)
+                         for correct in (False, True)]
     guarded = estimates[-1] if calibrated else None
+    if noise_test:
+        return target(row["tick"]), (row["guest"], estimates[-1], guarded, *noisy)
     return target(row["tick"]), (row["guest"], original, veto, *estimates, guarded)
 
 
-def report(seeds, output, *, guard=False):
+def report(seeds, output, *, guard=False, noise_test=False):
     writer = csv.writer(output, lineterminator="\n")
     methods = ("both", "guarded") if guard else METHODS[:-1]
+    columns = METHODS
+    conditions = list(CONDITIONS)
+    if noise_test:
+        methods = NOISE_METHODS
+        columns = ("guest", *methods)
+        conditions.extend(("dim_mismatch", "dim_shift"))
     writer.writerow(["model", "condition", "direction", "method", "n", "mae", "p95",
                      "abstained", "worse_than_guest"])
     for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
         _, scan = [s for s in observations() if s[0]["run"] == name]
-        for condition in CONDITIONS:
+        for condition in conditions:
             for direction, label in ((-1, "retreat"), (1, "advance"), (0, "still")):
-                trials = [trial(scan, model, condition, direction, seed) for seed in seeds]
+                trials = [trial(scan, model, condition, direction, seed, noise_test=noise_test)
+                          for seed in seeds]
                 for method in methods:
-                    i = METHODS.index(method)
+                    i = columns.index(method)
                     errors, abstained, worse = [], 0, 0
                     for target, choices in trials:
                         value = choices[i]
@@ -111,8 +129,11 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--validation", action="store_true")
     mode.add_argument("--guard", action="store_true", help="run the calibration check on fresh trials")
+    mode.add_argument("--noise", action="store_true", help="test the black-clipping correction")
     args = parser.parse_args()
-    if args.guard:
+    if args.noise:
+        report(range(69000, 69250), sys.stdout, noise_test=True)
+    elif args.guard:
         report(range(67000, 67250), sys.stdout, guard=True)
     else:
         report(range(66000, 66250) if args.validation else range(65000, 65050), sys.stdout)
