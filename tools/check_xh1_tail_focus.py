@@ -1,0 +1,159 @@
+"""Paired synthetic focus scores up to the next archived guest command."""
+import argparse
+import csv
+from math import ceil, tau
+import socket
+from statistics import mean
+import sys
+
+from .check_xh1_chart import chart
+from .check_xh1_delivery import schedules as delivery
+from .check_xh1_forecast import TRAVEL
+from .check_xh1_interrupt import FRAME, PROFILES, launch
+from .check_xh1_tail import replay_guest, schedules
+from .xh1_chart import defocus
+from .xh1_loop import Reachable, candidates
+
+METHODS = ("hold", "long", "short", "wait")
+MODES = ("still", "moving", "stop", "reverse", "flat")
+
+
+def target(time, velocity, onset, mode):
+    if mode in ("still", "flat"):
+        return 1408.
+    end = time if mode == "moving" else min(time, 3.75)
+    back = max(0., time-3.75) if mode == "reverse" else 0.
+    return 1408 + velocity * (max(0., end-onset) - back)
+
+
+def rate_for(history, endpoint):
+    """Require the entire reachable range to lie beyond the same side of focus."""
+    if history is None or not history.choices:
+        return 0
+    lower, upper = min(history.choices)-endpoint, max(history.choices)-endpoint
+    if lower > history.uncertainty:
+        return min(64, round(lower))
+    if upper < -history.uncertainty:
+        return max(-64, round(upper))
+    return 0
+
+
+def updates(motion, times, seed, truth, model, light, flat):
+    """Render only through the first arrival frame. Reuse the same crops in every arm."""
+    import numpy as np
+
+    rng = np.random.default_rng([seed, 9])
+    phases = rng.uniform(0, tau, size=2)
+    columns = np.random.default_rng([seed, 8]).normal(size=64)
+    delays = delivery(seed, len(times))["loss"]
+    history = None
+    for i, t in enumerate(times):
+        delay = delays[i]
+        noise = rng.normal(size=(48, 64))
+        if delay is None:
+            yield None
+            continue
+        exposure = [t - (k+.5)/64 for k in range(8)]
+        positions = [motion.sample(u)[0] for u in exposure]
+        error = tuple(x-truth(u) for x, u in zip(positions, exposure))
+        crop = chart(error, model == "disc", phases, noise, light, flat=flat,
+                     signal_noise=True, columns=columns)
+        distance = defocus(model, crop, local=True, columns="shared")
+        if distance is None:
+            yield None
+            continue
+        floor = 64 if crop.count(0) >= 16 else 32
+        possible = candidates(mean(positions), distance)
+        history = (Reachable(i, possible, floor) if history is None
+                   else history.advance(i, possible, floor))
+        yield t, t + delay/FRAME, rate_for(history, motion.endpoint)
+
+
+def decision(motion, times, readings, wait):
+    """Use the last scheduled capture, without substituting an older lost frame."""
+    start = motion.restart
+    if wait:
+        index = next(i for i, t in enumerate(times) if t >= motion.duration)
+    else:
+        index = max(i for i, t in enumerate(times) if t < start)
+    update = readings[index]
+    if update is None:
+        return None
+    capture, arrival, rate = update
+    if wait:
+        start = max(start, arrival + 1/FRAME)
+    if not rate or not start-1 < capture <= arrival < start:
+        return None
+    return capture, arrival, rate, start
+
+
+def trial(record, row, profile, model, light, mode, seed, sign):
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    onset, speed = rng.uniform(.25, 3), rng.uniform(8, 48)
+
+    def truth(t):
+        return target(t, sign*speed, onset, mode)
+
+    request = record[0]["tick"]
+    offset = (-request % FRAME)/FRAME
+    first = ceil(TRAVEL/FRAME - offset)
+    renders = [offset+i for i in range(first, first+3)]
+    results = {}
+    for method in METHODS:
+        channel, peer = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+        with channel, peer:
+            drive = launch(channel, peer, record, profile)
+            if not drive.substituted:
+                raise ValueError("Expected an independently verified approach")
+            if method == "hold":
+                last = ceil(drive.motion.duration - offset)
+                times = [offset+i for i in range(last+1)]
+                readings = list(updates(drive.motion, times, seed, truth, model, light, mode == "flat"))
+            else:
+                update = decision(drive.motion, times, readings, method == "wait")
+                if update is not None:
+                    capture, arrival, rate, start = update
+                    drive.start_tracking(rate, capture=capture, arrival=arrival,
+                                         limit_to_feedback=method != "long", start=start)
+            m = drive.motion
+            # Passive observation cannot trigger an expiry poll.
+            if renders[-1] >= (int(row["next_tick"])-request)/FRAME:
+                raise ValueError("Scoring window crosses a guest command")
+            errors = [abs(round(m.sample(t)[0])-truth(t)) for t in renders]
+            held = max(errors) <= 32
+            delta = truth(m.restart)-m.endpoint
+            wrong = m.velocity*delta < 0 and abs(delta) > 32
+            moved = abs(m.sample(renders[-1])[0]-m.endpoint)
+            busy = replay_guest(drive, row) != "next"
+            late = not busy and drive.returned.duration*FRAME > TRAVEL
+            results[method] = (held and not busy, held, errors[-1] <= 32, errors[-1],
+                               bool(m.velocity), wrong, busy, moved, late)
+    return results
+
+
+def report(seeds, output):
+    record, row = next(pair for pair in schedules() if pair[1]["run"] == "move_1")
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["profile", "model", "light", "mode", "method", "n", "held_and_ready",
+                     "held", "last_sharp", "last_mae", "launched", "wrong", "busy", "travel", "late"])
+    for name, profile in PROFILES.items():
+        for model in ("gaussian", "disc"):
+            for light in ("normal", "dim"):
+                for mode in MODES:
+                    signs = (0,) if mode in ("still", "flat") else (-1, 1)
+                    cases = [trial(record, row, profile, model, light, mode, seed, sign)
+                             for sign in signs for seed in seeds]
+                    for method in METHODS:
+                        metrics = zip(*(case[method] for case in cases), strict=True)
+                        writer.writerow([name, model, light, mode, method, len(cases),
+                                         *(round(mean(c), 5) if i in (3, 7) else sum(c)
+                                           for i, c in enumerate(metrics))])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--validation", action="store_true")
+    args = parser.parse_args()
+    report(range(196000, 196100) if args.validation else range(195000, 195010), sys.stdout)

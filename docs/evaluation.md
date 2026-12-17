@@ -3218,3 +3218,10 @@ error and sharpness, three-frame holds without the handoff condition,
 additional travel, wrong-direction launches and guest conflicts as
 separate checks. Resample whole seeds 2,000 times with seed 197000.
 Do not promote a method that trades away guest availability.
+
+A secondary timing check counts accepted next drives that take longer
+than the archived 2,880,000 ticks to reach 2048. The timing check uses
+the new origin after the correction, with the same profile bounds as
+the first move. Busy requests are counted separately. A hold means the
+three sampled positions were each within 32 units. The flat control
+checks false drives only. It cannot demonstrate optical focus.

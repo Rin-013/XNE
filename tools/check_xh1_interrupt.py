@@ -1,5 +1,6 @@
 """Interrupt verified virtual approaches. Archived ARM returns only, no device I/O."""
 import csv
+from dataclasses import replace
 import json
 from math import ceil, isfinite
 from pathlib import Path
@@ -45,13 +46,16 @@ class VirtualDrive:
             return self.halt.sample(elapsed)
         return self.motion.sample(elapsed)
 
-    def start_tracking(self, rate, *, capture, arrival, limit_to_feedback=True):
+    def start_tracking(self, rate, *, capture, arrival, limit_to_feedback=True, start=None):
         """At the scheduled restart, check a single synthetic tracking update.
 
         Times are relative to launch, in frame periods. A missed update leaves
         the lens stopped. No queued correction survives a failed check.
         """
-        start = self.motion.restart
+        if start is None:
+            start = self.motion.restart
+        if not isfinite(start) or start < self.motion.restart:
+            raise ValueError("Tracking cannot shorten the required dwell")
         if (not self.substituted or self.halt is not None or self.motion.velocity
                 or self.elapsed > start):
             return False
@@ -66,7 +70,8 @@ class VirtualDrive:
             self.poll(start)
             return False
         window = capture + 1 - start if limit_to_feedback else None
-        self.motion = tracking(x, self.motion.duration, rate, self.profile, window=window)
+        tail = tracking(x, self.motion.duration, rate, self.profile, window=window)
+        self.motion = replace(tail, restart=start)
         if not self.motion.velocity:
             self.owner.abort()
             self.poll(start)
