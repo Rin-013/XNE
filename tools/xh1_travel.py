@@ -76,6 +76,12 @@ def plan(first, second, profile, limit, *, compensate=False):
     distance = UPPER - endpoint
     # Peak cubic smoothstep speed and acceleration are 1.5D/T and 6D/T².
     duration = max(NOMINAL, 1.5*distance/v, sqrt(6*distance/a))
+    return tracking(endpoint, duration, requested, profile)
+
+
+def tracking(endpoint, duration, requested, profile):
+    """Finish a monotone approach with a pause and bounded tracking."""
+    v, a, pause = profile.speed, profile.acceleration, profile.pause
     room = UPPER - endpoint if requested > 0 else endpoint
     # Symmetric acceleration and braking require speed² / a of total room.
     speed = min(abs(requested), v, sqrt(room*a), 3*a)

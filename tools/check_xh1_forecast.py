@@ -58,7 +58,11 @@ def target_at(tick, start, speed, direction, change, mode):
 
 
 def scene(scan, model, light, direction, seed, mode):
-    """Build the synthetic target and its single-use stream of chart estimates."""
+    return chart_scene(scan, model, light, direction, seed, mode)[:2]
+
+
+def chart_scene(scan, model, light, direction, seed, mode):
+    """Return the target, endpoint sequence and renderer sharing one noise stream."""
     import numpy as np
 
     row, frame, decision, (produced, position, _) = scan
@@ -80,17 +84,22 @@ def scene(scan, model, light, direction, seed, mode):
     change = frame + change_frame*FRAME if early_change else math.inf
     if mode.startswith("late_"):
         change = decision
+    elif mode == "blind_reverse":
+        change = frame + 11*FRAME
 
     def target(tick):
         return target_at(tick, start, speed, direction, change, mode)
 
+    def render(i, lens):
+        source = intermediate if 0 < i <= 6 else rng
+        condition = "dim_mismatch" if mode == "shift" and i else light
+        return chart(lens - target(frame + i*FRAME), model == "disc", phases,
+                     source.normal(size=(48, 64)), condition)
+
     def sequence(end, lag, age, clipped=None):
         for i in range(end):
             tick = frame + i*FRAME
-            source = intermediate if 0 < i <= 6 else rng
-            condition = "dim_mismatch" if mode == "shift" and i else light
-            crop = chart(position - target(tick), model == "disc", phases,
-                         source.normal(size=(48, 64)), condition)
+            crop = render(i, position)
             if i == 0:
                 reference = crop
             if clipped is not None:
@@ -98,7 +107,7 @@ def scene(scan, model, light, direction, seed, mode):
             yield estimate_chart(model, reference, peak, crop, position, tick,
                                  tick + lag, tick + age)
 
-    return target, sequence
+    return target, sequence, render
 
 
 def episode(scan, model, light, direction, seed, mode, neural=None, fixed=None, *,

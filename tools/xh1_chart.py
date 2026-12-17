@@ -116,6 +116,12 @@ def _fit_crop(model, crop, correct):
     return 2048 - distance
 
 
+def defocus(model, crop):
+    """Unsigned virtual distance. The chart alone cannot resolve its sign."""
+    estimate = _fit_crop(model, crop, True)
+    return None if estimate is None else 2048 - estimate
+
+
 def _eligible(position, captured, displayed, decision):
     return (position == 2048 and 0 <= captured <= displayed < decision
             and 2 * (decision - captured) <= 3 * FRAME)
