@@ -77,11 +77,12 @@ class Reachable:
 class Tracker:
     """Consume one settled crop per poll. The lens state is known in this fixture."""
 
-    def __init__(self, method, model, *, finish=None, exposure=None):
+    def __init__(self, method, model, *, finish=None, exposure=None, local=False):
         if method not in ("range", "immediate", "guarded", "calibrated", "fast", "persist", "rapid", "direct"):
             raise ValueError("Unknown chart controller")
         self.method = method
         self.model = model
+        self.local = local
         if finish not in (None, "pair", "triple", "endpoints", "interim"):
             raise ValueError("Unknown probe return rule")
         if finish in ("endpoints", "interim") and exposure not in (.125, .5):
@@ -97,6 +98,11 @@ class Tracker:
         self.count = 0
         self.close = None
 
+    def distance(self, crop):
+        if self.local:
+            return defocus(self.model, crop, local=True)
+        return defocus(self.model, crop)
+
     def survey(self, frame, position, crop):
         """Narrow the possible directions without triggering a drive."""
         if self.finish != "interim" or not self.remainder:
@@ -105,7 +111,7 @@ class Tracker:
         if (not step.start <= frame-self.exposure < frame < step.ready
                 or crop is None or len(crop) != 2*BAND_SIZE):
             return
-        distance = defocus(self.model, crop)
+        distance = self.distance(crop)
         if distance is not None:
             choices = candidates(position, distance)
             floor = 64 if crop.count(0) >= 16 else 32
@@ -135,7 +141,7 @@ class Tracker:
         if crop is None or len(crop) != 2*BAND_SIZE:
             self.warning = None
             return None
-        distance = defocus(self.model, crop)
+        distance = self.distance(crop)
         clipped = crop.count(0) >= 16
         floor = 64 if clipped else 32
         if previous and distance is not None and distance > 32:

@@ -41,10 +41,29 @@ def _recover(means, sigma):
     return corrected
 
 
-def measure(crop, *, noisy=False, correct=False):
+def recover_local(mean, deviation):
+    """Fit the unclipped mean from both moments of a zero-clipped Gaussian."""
+    if not mean or not deviation:
+        return mean
+    z = mean/deviation
+    for _ in range(5):
+        # For Y = max(0, Z+z), Z standard normal, E[Y] = z + bias
+        # and E[Y²] = (1+z²)*(1-tail) + z*density.
+        tail = .5*math.erfc(z/math.sqrt(2))
+        density = math.exp(-.5*z*z)/math.sqrt(math.tau)
+        bias = density-z*tail
+        variance = 1-(1+z*z)*tail+z*density-bias*(2*z+bias)
+        sigma = deviation/math.sqrt(variance)
+        z = max(0., mean/sigma-bias)
+    return z*sigma
+
+
+def measure(crop, *, noisy=False, correct=False, local=False):
     """Measure two stripes in a 64 x 48 grayscale crop. Optionally correct black clipping."""
     if len(crop) != 2 * BAND_SIZE:
         raise ValueError("Expected two complete 64 x 24 bands")
+    if local and not correct:
+        raise ValueError("Local estimation requires clipping correction")
     result = []
     detectable = False
     for index, period in enumerate(PERIODS):
@@ -58,13 +77,18 @@ def measure(crop, *, noisy=False, correct=False):
         if noisy or correct:
             # Use the bright half of the pattern to limit bias from black clipping.
             n = BAND_SIZE // period
-            bright = [sum(y*y for y in group) - total**2 / n
-                      for group, total in zip(groups, bins) if total * period >= dc]
+            residuals = [sum(y*y for y in group) - total**2/n
+                         for group, total in zip(groups, bins, strict=True)]
+            bright = [v for v, total in zip(residuals, bins, strict=True) if total*period >= dc]
             sigma = math.sqrt(sum(bright) / ((n-1) * len(bright)))
             if sigma > .6 * dc / BAND_SIZE:
                 return None
             if correct:
-                bins = _recover([v/n for v in bins], sigma)
+                if local:
+                    bins = [recover_local(total/n, math.sqrt(max(0., v)/(n-1)))
+                            for v, total in zip(residuals, bins, strict=True)]
+                else:
+                    bins = _recover([v/n for v in bins], sigma)
                 dc = sum(bins)
                 if not dc:
                     return None
@@ -102,10 +126,10 @@ def consistent(model, baseline, position, peak):
     return anchor is not None and abs(peak - anchor) <= 64
 
 
-def _fit_crop(model, crop, correct):
+def _fit_crop(model, crop, correct, *, local=False):
     if crop.count(0) < 16:
         return _lookup(model, measure(crop), "both")
-    modulation = measure(crop, noisy=True, correct=correct)
+    modulation = measure(crop, noisy=True, correct=correct, local=local)
     if modulation is None or max(modulation) < .06:
         return None
     fine, coarse = modulation
@@ -116,9 +140,9 @@ def _fit_crop(model, crop, correct):
     return 2048 - distance
 
 
-def defocus(model, crop):
+def defocus(model, crop, *, local=False):
     """Unsigned virtual distance. The chart alone cannot resolve its sign."""
-    estimate = _fit_crop(model, crop, True)
+    estimate = _fit_crop(model, crop, True, local=local)
     return None if estimate is None else 2048 - estimate
 
 

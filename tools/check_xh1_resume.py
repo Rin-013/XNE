@@ -6,7 +6,7 @@ import sys
 
 from .check_xh1_forecast import resume_time
 from .check_xh1_loop import FIRST, STOP
-from .check_xh1_probe import GUARDS, RECOVER, observations, trial
+from .check_xh1_probe import CLIPPING, GUARDS, RECOVER, observations, trial
 
 LAST_STOP = 28
 WIDTH = .125
@@ -32,8 +32,8 @@ def score(truth, trace, restart=None):
             len(finishes), len(wrong), len(moving), sum(s.start in wrong for s in moving))
 
 
-def report(seeds, output, *, guards=False):
-    methods = GUARDS if guards else RECOVER
+def report(seeds, output, *, guards=False, clipping=False):
+    methods = CLIPPING if clipping else GUARDS if guards else RECOVER
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["noise", "light", "model", "motion", "method", "n", "active_pct",
                      "active_mae", "rest_mae", "failed", "held", "late", "moves", "finishes",
@@ -62,8 +62,10 @@ def report(seeds, output, *, guards=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
-    parser.add_argument("--guards", action="store_true", help="check both defocus directions")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--guards", action="store_true", help="check both defocus directions")
+    group.add_argument("--clipping", action="store_true", help="estimate noise at each chart phase")
     args = parser.parse_args()
-    start = 139000 if args.guards else 136000
+    start = 143000 if args.clipping else 139000 if args.guards else 136000
     seeds = range(start, start+100) if args.validation else range(start-1000, start-980)
-    report(seeds, sys.stdout, guards=args.guards)
+    report(seeds, sys.stdout, guards=args.guards, clipping=args.clipping)

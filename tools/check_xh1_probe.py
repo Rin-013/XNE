@@ -19,6 +19,7 @@ ARRIVAL = ("handoff", "lead", "refresh")
 CONFIRM = ("handoff", "two", "three")
 RECOVER = ("handoff", "pair", "triple")
 GUARDS = ("handoff", "endpoints", "interim")
+CLIPPING = ("handoff", "local", "local_guard")
 DURATIONS = (.125, .5)
 
 
@@ -207,10 +208,12 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     predict = method in ("lead", "refresh")
     delayed = method in ("two", "three")
     finish = method if method in RECOVER[1:] + GUARDS[1:] else None
-    handoff = method == "handoff" or bool(finish) or predict or delayed
+    if method == "local_guard":
+        finish = "interim"
+    handoff = method in CLIPPING or bool(finish) or predict or delayed
     direct = method in HANDOFF or handoff
     tracker = Tracker("direct" if method == "direct" or direct else "guarded", model,
-                      finish=finish, exposure=duration)
+                      finish=finish, exposure=duration, local=method in CLIPPING[1:])
     trace_type = ArrivalTrace if handoff else HandoffTrace if direct else Trace
     if finish:
         trace_type = RecoveryTrace

@@ -1,7 +1,8 @@
 import math
 import unittest
 
-from tools.xh1_chart import BAND_SIZE, _recover, calibration, consistent, estimate, estimate_chart, measure
+from tools.xh1_chart import (BAND_SIZE, _recover, calibration, consistent, defocus, estimate,
+                             estimate_chart, measure, recover_local)
 from tools.xh1_live_view import FRAME, disc_amplitude
 
 
@@ -62,6 +63,43 @@ class ChartTests(unittest.TestCase):
         # With noise sigma 12 a signal one sigma above black averages 13.00 after clipping.
         self.assertAlmostEqual(_recover([12.99978565], 12)[0], 12, delta=.01)
         self.assertEqual(_recover([23, 45], 0), [23, 45])
+
+    def test_two_clipped_moments_recover_each_phase_independently(self):
+        for sigma in (4, 12, 16):
+            for z in (0, .25, .5, 1, 2, 8):
+                p = (1+math.erf(z/math.sqrt(2)))/2
+                first = z*p + math.exp(-z*z/2)/math.sqrt(math.tau)
+                second = z*first+p
+                observed = first*sigma
+                sd = sigma*math.sqrt(second-first*first)
+                result = recover_local(observed, sd)
+                self.assertAlmostEqual(result, z*sigma, delta=.08*sigma)
+                self.assertTrue(0 <= result <= observed)
+        self.assertEqual(recover_local(42, 0), 42)
+        self.assertEqual(recover_local(0, 0), 0)
+        with self.assertRaises(ValueError):
+            measure(bytes(3072), local=True)
+
+    def test_local_noise_only_changes_clipped_crops_and_rejects_flat(self):
+        crop = grating(8, 96)+grating(32, 96)
+        for model in ("gaussian", "disc"):
+            self.assertEqual(defocus(model, crop), defocus(model, crop, local=True))
+            self.assertIsNone(defocus(model, bytes(3072), local=True))
+            self.assertIsNone(defocus(model, bytes([40])*3072, local=True))
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("chart generation needs numpy")
+        from tools.check_xh1_chart import chart
+        rng = np.random.default_rng(141000)
+        original, local = [], []
+        for _ in range(40):
+            crop = chart(0, False, rng.uniform(0, math.tau, 2), rng.normal(size=(48, 64)),
+                         "dim", signal_noise=True)
+            original.append(defocus("gaussian", crop))
+            local.append(defocus("gaussian", crop, local=True))
+        self.assertLess(local.count(None), original.count(None))
+        self.assertLessEqual(local.count(None), 2)
 
     def test_flat_missing_and_stale_charts(self):
         reference = grating(8, disc_amplitude(640)) + grating(32, disc_amplitude(640, 32))
