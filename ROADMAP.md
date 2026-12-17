@@ -312,6 +312,10 @@ Only offline work is currently authorized.
 - [x] [Reacquire a selected detail after missed frames](docs/burst.md#reacquiring-a-detail-after-a-gap).
   The wider search found 39 of 40 clean returns on the first frame
   back. A lone identical replacement could win, so keep it opt-in.
+- [x] [Review subject identity on the Mac](docs/burst.md#visual-burst-review).
+  Draw the original box, inspect matches after gaps, exclude false picks
+  and correct the tracker from a chosen frame. Verified on generated
+  exports only. Manual corrections are assisted results.
 - [ ] Test low-light tracking on real moving subjects. Check keeper rate,
   missed edges and processing delay on independently labeled X-H1 exports.
   Report fixed framing separately.

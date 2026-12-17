@@ -399,3 +399,66 @@ for small and
 `a2f55b58d0db1f79ede27d1069834eaa495c5062207c37611499bf44dd535916`
 for large. The 6,720 previous ordinary tracking rows and both seed 42
 benchmarks reproduced. All 277 tests passed.
+
+## Visual burst review
+
+Double-click **XNE Burst Review.command** in the project folder on
+the configured Mac, or run `.venv/bin/python -m xne.review`. The
+launcher uses this checkout's venv. It needs Python with Tk, Pillow
+and NumPy. Close the review window to exit. There is no connection
+to a camera, background service, upload or automatic file export.
+
+1. Choose **Open burst** and select at least two local JPEGs or PNGs
+   from the same folder. Use equal dimensions after orientation.
+   Export RAF files first. Files sort by name with numbers in numeric
+   order. Split rollovers and mixed sequences before opening.
+2. Drag across the subject in the first photo. Choose a distinctive
+   detail with contrast and some surrounding texture. Avoid thin
+   strips or an area containing several similar subjects.
+3. Choose **Low light** for noisy images. Leave **Wider search** off
+   around look-alikes. It uses the [gap recovery rule](#reacquiring-a-detail-after-a-gap).
+   Choose **Rank burst**. Cancel or press Escape to abandon a run.
+4. Choose **Suggested pick** to jump to the highest remaining detail
+   score. Ties favor earlier files. Select other rows to compare
+   the original detail with each match. **100% crop** shows a window
+   of source pixels centered on the match without resizing. Choose
+   **Fit frame** for context. The visible box is in the oriented image.
+5. **Missed** means the tracker skipped the frame. **Check ID**
+   flags every subsequent match until you mark the subject again.
+   Inspect other frames too. A switch can happen without a gap.
+   **Exclude** removes a frame from consideration without changing
+   the tracking path. **Restore** puts it back.
+6. For an incorrect or missed match, select that frame, choose
+   **Mark subject here** and click the subject's center. The reviewer
+   retains the original box dimensions and reruns tracking from that
+   photo. Earlier scores and exclusions remain. This replaces any
+   later manual marks. The original crop stays visible for comparison.
+   **New selection** clears the review and returns to the first photo.
+
+All decisions live in memory. Note the selected filename before
+closing the window or opening another burst. Keep exports outside
+version control. The suggested pick can still be soft. These rankings
+do not measure focus lock or acquisition time. Keep manually corrected
+results separate from unassisted tracking and independent labels.
+
+### Mac window checks
+
+At `ea6c49e` the 282 non-window tests passed, followed by the
+opt-in native window test. Both 40-episode benchmarks with seed 42
+and the 9,600 reacquisition rows excluding timing reproduced. On
+Darwin 27.2.0 arm64 with Python 3.13.7, Aqua Tk 8.6.16, Pillow
+13.0.0 and NumPy 2.5.5, run
+
+```sh
+XNE_TEST_TK=1 .venv/bin/python -m unittest tests.test_review -v
+```
+
+The invisible window test uses a generated sequence (seed 213000).
+It exercises reverse drag, cancellation, a gap, exclusion, restoration,
+zoom, a new subject mark and reset. The file chooser and Finder launch
+were not automated. On a separate generated 6000 × 4000 JPEG burst
+(seed 216000, eight frames, low light and wider search), two local
+runs from ranking to display took 1.41 and 1.46 seconds. Both selected
+frame eight like the command line, detected both returning frames and
+matched the center source pixel in the zoomed view. All input checksums
+were unchanged. This does not establish real-photo accuracy.

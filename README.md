@@ -34,6 +34,22 @@ compares off-center tracking accuracy and lens hunting after a stop.
 
 ## Offline focus tools
 
+### Review a burst on your Mac
+
+Double-click [XNE Burst Review.command](XNE%20Burst%20Review.command)
+in this checkout. Choose **Open burst** and select numbered JPEG or PNG
+exports from one folder. Check the filename order, drag a box around a
+distinctive detail in the first frame and choose **Rank burst**.
+
+Choose **Suggested pick** to see the highest-scoring match. Compare it
+with the original crop, especially after a gap. **100% crop** shows
+fine detail. If the tracker switched subjects, select the frame, choose
+**Mark subject here** and click the correct subject's center.
+
+The [reviewer](docs/burst.md#visual-burst-review) runs locally in the
+project venv with Tk, Pillow and NumPy. It leaves originals untouched.
+No camera connection is needed.
+
 ### Reduce noise in a burst on your Mac
 
 Put four to eight existing JPEGs of a mostly still scene in a folder.
