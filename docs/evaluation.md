@@ -777,3 +777,36 @@ Local per-trial records have SHA-256
 `64687d84b91bf6392daef24e0869e27c7e4586656ef9b3deec2bf53877aa2f2f`.
 These are observation-only simulations. The recorded requests are
 fixed comparators, not new stock measurements. No firmware ran.
+
+### Zero-motion trial design
+
+Keep the existing weights and raw portable predictor. Add an opt-in
+correction to the Q12 result using only the two observed increments.
+Scale the predicted displacement from the latest observation by
+min(1, absolute net change over two periods / 64 Q12 units). The
+ramp ends at 32 virtual units, the existing synthetic tolerance.
+Round signed displacement to nearest with halves away from zero.
+This guarantees no predicted motion for three identical observations
+and also for a return to the same position over two intervals.
+A separate control replaces the result only when both increments
+are exactly zero. A missing frame must still reset all history.
+
+Run the arrival comparison again with development seeds 74000–74049
+and validation seeds 75000–75249. Add a slow drift of 2–12 units
+per period in both directions, with onset in the first two periods.
+Test stationary identity at every Q12 position at the two archived
+horizons. Require parity between native C and the integer reference.
+Compare the two corrections with raw fixed-point inference, the latest
+sample, classical predictors and the original floating-point network.
+Report the same three-frame, arrival error, coverage and stop metrics.
+Pool both directions and blur models per lighting condition. Resample
+matched seeds together for uncertainty estimates.
+
+For a candidate to replace the raw method in the simulator, require
+lower stationary mean error in both lighting conditions without more
+reversals after a stop, reduced coverage, higher moving mean or p95
+error, or fewer moving three-frame successes in either light. Report
+slow motion and hidden changes separately. Measure the extra compute
+cost on the host. This is an observation-only check on the virtual
+chart. Repeated values can also mean stale input, so the deadline
+and freshness checks remain necessary.
