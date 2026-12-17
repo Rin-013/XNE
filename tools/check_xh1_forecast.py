@@ -15,11 +15,13 @@ LAG = 100000
 TRAVEL = 2880000
 
 
-def track(samples, horizon, neural=None):
+def track(samples, horizon, neural=None, fixed=None):
     """Forecast from consecutive, equally spaced estimates. Reset across gaps."""
     factories = {"linear": WindowVelocity, "alpha_beta": AlphaBeta, "trend": ArrivalTrend}
     if neural is not None:
         factories["neural"] = lambda: neural
+    if fixed is not None:
+        factories["fixed"] = lambda: fixed
     history = []
     for sample in samples:
         if sample is None:
@@ -41,7 +43,7 @@ def target_at(tick, start, speed, direction, change, mode):
     return 1408 + direction * distance
 
 
-def episode(scan, model, light, direction, seed, mode, neural=None):
+def episode(scan, model, light, direction, seed, mode, neural=None, fixed=None):
     """Make all observations before looking up any post-decision target."""
     import numpy as np
 
@@ -76,7 +78,7 @@ def episode(scan, model, light, direction, seed, mode, neural=None):
             yield estimate_chart(model, reference, peak, crop, position, tick,
                                  tick + LAG, tick + age)
 
-    estimates = track(sequence(), horizon, neural)
+    estimates = track(sequence(), horizon, neural, fixed)
     for _ in range(last + 1):
         prediction = next(estimates)
     # Only score the original decision here. Further samples are for a
@@ -124,7 +126,7 @@ def scores(trials, method):
             round(mean(resting), 2) if resting else ""]
 
 
-def report(seeds, output, neural=None):
+def report(seeds, output, neural=None, fixed=None):
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["model", "light", "motion", "direction", "method", "n", "mae", "p95",
                      "abstained", "worse_than_guest", "three_frames", "possible",
@@ -136,7 +138,8 @@ def report(seeds, output, neural=None):
                 if mode == "shift" and light != "dim":
                     continue
                 for sign in ((0,) if mode == "still" else (-1, 1)):
-                    trials = [episode(scan, model, light, sign, seed, mode, neural) for seed in seeds]
+                    trials = [episode(scan, model, light, sign, seed, mode, neural, fixed)
+                              for seed in seeds]
                     for method in trials[0][2]:
                         writer.writerow([model, light, mode, sign, method, *scores(trials, method)])
 
@@ -146,8 +149,12 @@ if __name__ == "__main__":
     parser.add_argument("--validation", action="store_true")
     parser.add_argument("--model", help="optional local FocusNet checkpoint")
     args = parser.parse_args()
-    policy = None
+    policy = fixed = None
     if args.model:
+        from xne.export_fixed import checkpoint_layers
+        from xne.fixed import predict, quantize
         from xne.model import load_policy
         policy = load_policy(args.model)
-    report(range(72000, 72250) if args.validation else range(71000, 71050), sys.stdout, policy)
+        weights = quantize(checkpoint_layers(args.model))
+        fixed = lambda f: predict(weights, f)
+    report(range(72000, 72250) if args.validation else range(71000, 71050), sys.stdout, policy, fixed)

@@ -4,6 +4,15 @@ from statistics import mean
 from .fixed import quantize,predict,float_predict,save_header
 from .sim import episode_means, samples, Config, evaluate, reactive, velocity
 
+def checkpoint_layers(path):
+    """Read a local checkpoint in the same layer order for export and replay."""
+    import torch
+    from .model import build
+    net = build()
+    net.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+    return [(m.weight.detach().tolist(), m.bias.detach().tolist())
+            for m in net if isinstance(m, torch.nn.Linear)]
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("checkpoint")
@@ -13,12 +22,7 @@ def main():
     a=p.parse_args()
     if a.episodes<1 or a.seed<0 or (a.seed<10160 and a.seed+a.episodes>10000):
         p.error("positive episode count and disjoint training seed range required")
-    import torch
-    from .model import build
-    net=build()
-    net.load_state_dict(torch.load(a.checkpoint,map_location="cpu",weights_only=True))
-    layers=[(m.weight.detach().tolist(),m.bias.detach().tolist())
-            for m in net if isinstance(m,torch.nn.Linear)]
+    layers=checkpoint_layers(a.checkpoint)
     model=quantize(layers)
     errors=[abs(float_predict(layers,f)-predict(model,f)) for f,_ in samples(a.seed,a.episodes)]
     policies={"reactive":reactive,"velocity":velocity,"float":lambda f:float_predict(layers,f),

@@ -5,6 +5,18 @@ from tools.check_xh1_chart import trial
 
 
 class ForecastTests(unittest.TestCase):
+    def test_neural_and_fixed_receive_only_the_same_causal_features(self):
+        features = []
+        def record(f):
+            features.append(f)
+            return f[0]
+
+        predictions = list(track([512, 640, None, 896], 4.5, record, record))
+        self.assertEqual(features[::2], features[1::2])
+        self.assertEqual(features[::2], [(.25, 0, 0, .45), (.3125, .0625, 0, .45),
+                                         (.4375, 0, 0, .45)])
+        self.assertEqual([p["fixed"] for p in predictions], [512, 640, None, 896])
+
     def test_ramp_stop_and_gap(self):
         ramp = list(range(500, 701, 40))
         for horizon in (2.5, 4.0):
