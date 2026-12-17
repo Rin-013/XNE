@@ -266,6 +266,9 @@ Only offline work is currently authorized.
 - [x] [Brake before arrival on a fresh preview](docs/evaluation.md#early-braking-results).
   Forecasting to arrival helped on stops but added no sustained
   holds during continuous motion. Slow reversals regressed.
+- [x] [Compare two forecast times before braking](docs/evaluation.md#forecast-time-results).
+  Aiming later added four continuing holds on ramp but lost seven
+  reversals against arrival. Keep early braking optional.
 - [ ] Verify available compute, memory, image inputs and deadlines.
   Measure worst-case runtime, stack, RAM, power and heat on the intended
   target under separate authorization. Mac and emulator timings cannot
@@ -276,8 +279,9 @@ Only offline work is currently authorized.
 - [ ] Test automatic return to stock on low confidence, lost input,
   overload, timeout and failure. Exercise watchdog, manual abort, lens
   limits, rate limits and recovery in the emulator. Verify the next
-  firmware-driven decision after interruption. Check earlier approach
-  changes against the same schedule, stopping limits and failure controls.
+  firmware-driven decision after interruption. Test whether smaller
+  changes in stopping position reduce reversal losses without delaying
+  the next guest command.
 - [ ] After recovery proof and explicit approval, test temporary,
   observation-only execution first. Verify removal and return to stock.
   Physical lens control requires separate approval and calibrated bounds.

@@ -3528,3 +3528,46 @@ resampling with seed 209000. Check continuing holds against both
 wait and arrival, and report losses on every mode. Preserve the same
 checks on first and last frames, timing, stationary and flat controls.
 No forecast is available on a clipped or missing current crop.
+
+### Forecast time results
+
+**Keep arrival as the experimental reference.** Aiming one period
+further ahead added four continuing holds but lost seven reversals
+against arrival on the ramp profile. The [paired table](../evidence/xh1-af-approach-middle.csv)
+has 800 cases per motion on each profile.
+
+| Fast profiles, each | Moving | Stop | Reverse | Total | Gains / losses vs wait |
+|---|---:|---:|---:|---:|---:|
+| Wait | 60 | 204 | 100 | 364 | — |
+| Arrival | 61 | 245 | 103 | 409 | 46 / 1 |
+| Middle | 65 | 248 | 96 | 409 | 56 / 11 |
+
+On each fast profile the middle forecast added six stops and lost
+three compared with arrival. Overall it exchanged ten successes for
+ten failures (95% paired interval for the change −0.33 to +0.33
+percentage points). Arrival improved on wait by 1.88 points
+(1.21–2.67). Most gains occurred after stops. Arrival also lost 46
+sharp final frames on reversals compared with wait. Across all
+motion on ramp, the first and last sharp counts were 624 and 812
+for wait, 765 and 808 for arrival, 774 and 807 for middle.
+
+On slow, middle lost 13 reversal holds compared with arrival,
+dropping from 83 to 70 sustained successes. All slow returns stayed
+late. Neither forecast blocked a guest request. Only positive motion
+under normal light triggered brakes. Both forecasts inherited wait's
+one stationary tracking move per profile. The flat control stayed idle.
+Keep braking optional. The next useful comparison is whether a smaller
+change in stopping position can preserve more reversal holds.
+
+Reproduce at `e164599` in the preceding environment.
+
+```sh
+python -m tools.check_xh1_tail_focus --middle --validation > artifacts/middle.csv
+cmp artifacts/middle.csv evidence/xh1-af-approach-middle.csv
+```
+
+Both reports matched. Independent braking calculations and aggregation
+checked 38,400 paths, local CSV SHA-256
+`48aebd927bb15163459ea745057dd2d0794ee2e0fe836acae414314440252b49`.
+All 274 tests passed. Both 40-episode seed 42 benchmarks and the prior
+braking and interruption reports matched.
