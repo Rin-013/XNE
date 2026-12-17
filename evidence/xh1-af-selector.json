@@ -1,0 +1,145 @@
+{
+  "reference": "xh1-af-cadence.json",
+  "base_commit": "cae96d9",
+  "host": "Darwin 27.2.0 arm64, Python 3.13.7",
+  "seed": null,
+  "fixture_sha256": {
+    "xh1-lens-selector-fixture.patch": "73ca1e9d3ca284d616e931b22ecc5c4dfff1a9dd02f05cc2d29f435a4c16a3a4"
+  },
+  "instructions_per_run": 950000000,
+  "runs": {
+    "c_fixed": {
+      "destinations": [
+        0,
+        2048,
+        1022,
+        2048,
+        1022,
+        1022
+      ],
+      "final_position": 1022,
+      "green_frames": 10,
+      "minimum_green_contrast": 74.73,
+      "final_contrast": 79.1,
+      "sample_groups": [
+        [
+          64,
+          308,
+          673,
+          1093,
+          1503,
+          1836,
+          2026
+        ],
+        [
+          1141,
+          1520,
+          1908,
+          2048
+        ]
+      ],
+      "held_samples": 30,
+      "mean_absolute_error": 816.17,
+      "minimum_absolute_error": 2,
+      "release_error": 1024,
+      "final_error": 2
+    },
+    "s_fixed": {
+      "destinations": [
+        0,
+        2048,
+        1023
+      ],
+      "final_position": 1023,
+      "green_frames": 17,
+      "minimum_green_contrast": 79.1,
+      "final_contrast": 79.1,
+      "held_samples": 30,
+      "mean_absolute_error": 172.17,
+      "minimum_absolute_error": 1,
+      "release_error": 1,
+      "final_error": 1
+    },
+    "m_fixed": {
+      "destinations": [
+        0
+      ],
+      "final_position": 0,
+      "green_frames": 0,
+      "minimum_green_contrast": null,
+      "final_contrast": 0.5,
+      "held_samples": 30,
+      "mean_absolute_error": 1024.0,
+      "minimum_absolute_error": 1024,
+      "release_error": 1024,
+      "final_error": 1024
+    },
+    "c_sweep": {
+      "destinations": [
+        0,
+        2048,
+        0,
+        2048,
+        0,
+        306
+      ],
+      "final_position": 306,
+      "green_frames": 0,
+      "minimum_green_contrast": null,
+      "final_contrast": 0.0,
+      "sample_groups": [
+        [
+          64,
+          308,
+          673,
+          1093,
+          1503,
+          1836,
+          2026
+        ],
+        [
+          233,
+          986,
+          1763,
+          2048
+        ]
+      ],
+      "held_samples": 30,
+      "mean_absolute_error": 507.87,
+      "minimum_absolute_error": 29,
+      "release_error": 256,
+      "final_error": 1486
+    },
+    "c_flat": {
+      "destinations": [
+        0,
+        2048,
+        0,
+        2048,
+        0,
+        306
+      ],
+      "final_position": 306,
+      "green_frames": 0,
+      "minimum_green_contrast": null,
+      "final_contrast": 0.0,
+      "sample_groups": [
+        [
+          64,
+          308,
+          672,
+          1093,
+          1502,
+          1835,
+          2026
+        ],
+        [
+          232,
+          985,
+          1762,
+          2048
+        ]
+      ]
+    }
+  }
+}

@@ -2194,3 +2194,64 @@ or `--no-press` separately to the near command. At factor 3 the near
 start on target 1024 reached 1020 in 18,364,653 ticks and held ideal
 pixels for 12 green frames. This one additional trial gave no accuracy
 advantage over factor 2. No scan factor has been validated on hardware.
+
+## Focus selector and continuous autofocus
+
+The X-H1 2.15 application at 0xcd1514–0xcd1538 reads selectors
+0x80007 and 0x80008 into the two bytes at 0x11429a8. Scanner rows
+83–85 at 0x10de344 (stride 32) use callbacks 0xccfc94, 0xccfc04
+and 0xccfc4c. The translation table at 0xfa36a4 associates those
+keys with events 23–25. The local selector fixture sets emulated
+GPIO bank 8 pins 7 and 8 before execution. It reads the two bytes
+and each scanner row's stable byte at offset 0x19 at S1 transitions.
+These are virtual inputs derived from the guest software. Physical
+wiring and electrical levels are unmeasured.
+
+| Input pair | Stable rows 83–85 | Guest label on frame 110 |
+| --- | --- | --- |
+| 1, 0 | 1, 0, 0 | AF-S |
+| 1, 1 | 0, 1, 0 | AF-C |
+| 0, 1 | 0, 0, 1 | MF |
+
+Reproduce with the private selector fixture and the existing local
+registration and firmware inputs. Substitute `s` or `m` for `c` to
+compare the same stationary scene. The original default leaves both
+inputs low, so the explicit S run is the matched control.
+
+```sh
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late \
+  --contrast 1c0 --scan --sample frame --virtual-limit --travel near \
+  --scan-limit --scan-factor 2 --selector c
+```
+
+The [selector trials](../evidence/xh1-af-selector.json) count all
+post-press 0x56 destinations, including moves requested after release.
+The stationary AF-C run sampled two drives. Each callback sequence
+restarted at index 2. The checker compares staged samples, transferred
+values and guest callbacks. The history store probe ends at tick
+3,000,000,000, so later memory stores remain unverified. AF-S retains
+the single-scan history and selection checks. MF issued one request
+to zero, with no sampled scan. Its transfer check starts at the first
+drive because an earlier poll predates the first staged position.
+
+For each textured scene, measure absolute error at every rendered
+target tick from 2,984,000,000 inclusive through 3,007,800,000
+exclusive, after the moving target stops and before S1 release.
+Use the same window for stationary controls. Release error uses the
+last sample before release. Final error includes subsequent moves.
+All distances are synthetic. Green counts use the AF-S box and dot
+mask and do not establish accurate continuous tracking.
+
+On target 1024, AF-C arrived at 1022, scanned again to 2048 and
+returned to 1022 after release. AF-S reached 1023 and stayed there.
+The AF-C mean absolute error during the 30 samples was 816.17 units
+versus 172.17 in AF-S. This includes acquisition and subsequent hunting.
+
+Append `--sweep` to move from 256 to 1792 over 6,400,000 ticks
+starting at tick 2,977,600,000. Compare with `--scene flat` instead.
+Both requested 0, 2048, 0, 2048, 0, 306 and showed no green frames.
+The moving run missed by 256 just before release and 1486 at the end.
+A brief pass within 29 units does not demonstrate tracking. The next
+test should hold S1 longer and move the target after first acquisition
+to separate failure to acquire from failure to follow. These results
+do not measure real camera performance.

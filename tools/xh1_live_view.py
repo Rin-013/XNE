@@ -39,7 +39,7 @@ def check_feedback(log, variant):
 
 
 def check_travel(log, mode, no_press=False, scan=False, sample=None, absolute=False,
-                 scan_factor=1):
+                 scan_factor=1, manual=False):
     """Check virtual motion and both consumers against the guest command trace."""
     start = end = 0
     origin = goal = 1792 if mode == "far" else 256
@@ -108,7 +108,7 @@ def check_travel(log, mode, no_press=False, scan=False, sample=None, absolute=Fa
     actual = [line for line in log.splitlines() if line.startswith(
         ("XH1 travel ", "XH1 absolute ", "XH1 position ", "XH1 target ", "XH1 sample "))]
     if (actual != expected or not targets or pressed == no_press
-            or (pressed and (not replies or not rendered_after_drive or (sample and not samples)))):
+            or (pressed and (not replies or not rendered_after_drive or (sample and not manual and not samples)))):
         raise ValueError("Virtual travel, feedback or target mismatch")
     return drives, replies, targets
 
@@ -196,7 +196,7 @@ def check_virtual_limit(log):
     return reads
 
 
-def check_scan_limit(log):
+def check_scan_limit(log, continuous=False):
     """Require the second virtual bound to survive the guest's scan planner."""
     events = [line for line in log.splitlines() if line.startswith("XH1 scan ")]
     if len(events) != 2:
@@ -207,6 +207,10 @@ def check_scan_limit(log):
         raise ValueError("Invalid virtual scan limit readback")
     plans = re.findall(r"XH1 plan tick=(\d+) pc=0x1a05ee0 addr=0x1da2c84 "
                        r"fields=\[(?:-?\d+, ){4}(-?\d+), (-?\d+),", log)
+    if continuous:
+        if any(not 0 <= int(a) <= int(b) <= 2048 for _, a, b in plans):
+            raise ValueError("Out-of-range continuous scan")
+        plans = plans[:1]
     if len(plans) != 1 or int(plans[0][0]) < int(read[1]) or plans[0][1:] != ("0", "2048"):
         raise ValueError("Guest did not plan the full virtual scan")
     return 0, 2048
@@ -346,11 +350,70 @@ def focus_summary(log):
             f"{after} after S1")
 
 
+def check_continuous_callbacks(log):
+    """Check callback pairs per drive. The store probe stops before S1 release."""
+    groups = []
+    pending = None
+    for line in log.splitlines():
+        if line.startswith("XH1 travel "):
+            if pending is not None:
+                raise ValueError("Incomplete callback before next drive")
+            groups.append([])
+        elif line.startswith("XH1 sample "):
+            if not groups or pending is not None:
+                raise ValueError("Unpaired continuous sample")
+            pending = int(line.split("value=")[1])
+            stage = 0
+        elif line.startswith("XH1 callback "):
+            if pending is None:
+                raise ValueError("Unexpected continuous callback")
+            pair = (f" pc=0x1a3de7c a=0 b={pending}",
+                    f" pc=0x1a3de9c a={pending} b={len(groups[-1]) + 2}")
+            if not line.endswith(pair[stage]):
+                raise ValueError("Continuous position or index mismatch")
+            stage += 1
+            if stage == 2:
+                groups[-1].append(pending)
+                pending = None
+    if pending is not None or not any(groups):
+        raise ValueError("Missing continuous callbacks")
+    return [group for group in groups if group]
+
+
+def tracking_error(log, target):
+    """Compare 30 rendered positions after the sweep to the final target."""
+    positions = [(int(t), int(x)) for t, x in re.findall(
+        r"^XH1 target tick=(\d+) position=(\d+)$", log, re.MULTILINE)]
+    held = [(t, abs(x - target)) for t, x in positions if 2984000000 <= t < 3007800000]
+    if [t for t, _ in held] != list(range(2984000000, 3007800000, 800000)):
+        raise ValueError("Missing or reordered tracking frames")
+    if positions[-1][0] <= 3007800000:
+        raise ValueError("Missing post-release position")
+    errors = [e for _, e in held]
+    return dict(held_samples=len(errors), mean_absolute_error=round(sum(errors) / len(errors), 2),
+                minimum_absolute_error=min(errors), release_error=errors[-1],
+                final_error=abs(positions[-1][1] - target))
+
+
+def check_selector(log, mode, tick):
+    """Verify both guest input bytes and debounced scanner rows 83–85 at S1."""
+    pins, stable = {
+        "s": ("1, 0", "1,0,0"),
+        "c": ("1, 1", "0,1,0"),
+        "m": ("0, 1", "0,0,1"),
+    }[mode]
+    prefix = f"XH1 selector tick={tick} "
+    rows = [line for line in log.splitlines() if line.startswith(prefix)]
+    if rows != [f"{prefix}pins=[{pins}] stable={stable}"]:
+        raise ValueError(f"Unverified focus selector {mode} at S1")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-press", action="store_true", help="run the startup control")
     parser.add_argument("--registered-lens", action="store_true", help="try synthetic registration")
     parser.add_argument("--bis", action="store_true", help="test synthetic stabilizer handshake")
+    parser.add_argument("--selector", choices=("s", "c", "m"), help="virtual focus switch at startup")
     parser.add_argument("--late", action="store_true", help="run 950M instructions with S1 scheduled at 55s")
     parser.add_argument("--feedback", choices=FEEDBACK,
                         help="change one synthetic lens reply after the second drive")
@@ -374,6 +437,8 @@ def main():
     parser.add_argument("--scan-factor", type=int, choices=(1, 2, 3), default=1,
                         help="multiply virtual 0x1200 travel and busy time only")
     args = parser.parse_args()
+    if args.selector and args.no_press:
+        parser.error("--selector needs a half-press to check the guest scanner")
     if args.scan_factor != 1 and not args.scan_limit:
         parser.error("--scan-factor requires --scan-limit")
     if args.scan_limit and not args.virtual_limit:
@@ -400,6 +465,8 @@ def main():
     for switch in ("IDLE_PROBE", "DMA_WORD_PROBE", "DMA_COMPLETION_PROBE", "FLASH_TRACE",
                    "DISPLAY_LANDMARKS", "LANGUAGE_PROBE", "KEY_CALIBRATION_PROBE"):
         env["XNE_XH1_" + switch] = "1"
+    if args.selector:
+        env["XNE_XH1_SELECTOR"] = args.selector
     if args.virtual_limit:
         env["XNE_XH1_VIRTUAL_LIMIT"] = "1"
     if args.scan_limit:
@@ -445,25 +512,44 @@ def main():
     state = report["state"]
     if state["failure"] or sum(report["instructions"]) != receipt["budget"]:
         raise SystemExit("Incomplete emulation. Check the run log.")
+    if args.selector:
+        try:
+            check_selector(receipt["stderr"], args.selector, 2970000000 if args.late else 2835000000)
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
+        print("Verified guest selector at S1:", args.selector)
     if args.feedback:
         try:
             print("Verified synthetic replies:", check_feedback(receipt["stderr"], args.feedback))
         except ValueError as error:
             raise SystemExit(str(error)) from error
+    manual = args.selector == "m"
+    continuous = args.selector == "c"
     if args.travel:
         try:
             counts = check_travel(receipt["stderr"], args.travel, args.no_press, args.scan, args.sample,
-                                  absolute=args.scan_limit, scan_factor=args.scan_factor)
+                                  absolute=args.scan_limit, scan_factor=args.scan_factor, manual=manual)
             print("Verified drives, replies and targets:", counts)
+            if args.selector and args.scan and args.scene != "flat":
+                target = {"early": 640, "late": 1408, "unreachable": 2816}.get(
+                    args.scene, 1792 if args.sweep else 1024)
+                print("Virtual position errors:", tracking_error(receipt["stderr"], target))
             if args.sample and not args.no_press and "XH1 transfer " in receipt["stderr"]:
-                print("Position transfer delays in ticks:", check_transfers(receipt["stderr"]))
+                log = receipt["stderr"]
+                if manual:
+                    # MF polls before any virtual position has been staged.
+                    log = log[log.index("XH1 travel "):]
+                print("Position transfer delays in ticks:", check_transfers(log))
             if args.sample and "XH1 callback " in receipt["stderr"]:
-                print("Verified guest position history:", check_position_history(receipt["stderr"]))
+                if continuous:
+                    print("Verified AF-C callbacks by drive:", check_continuous_callbacks(receipt["stderr"]))
+                else:
+                    print("Verified guest position history:", check_position_history(receipt["stderr"]))
             if args.virtual_limit and not args.no_press:
                 print("Verified guest calibration reads:", check_virtual_limit(receipt["stderr"]))
-            if args.scan_limit and not args.no_press:
-                print("Verified guest scan bounds:", check_scan_limit(receipt["stderr"]))
-            if args.scan and ("XH1 range " in receipt["stderr"] or (args.virtual_limit and not args.no_press)):
+            if args.scan_limit and not args.no_press and not manual:
+                print("Verified guest scan bounds:", check_scan_limit(receipt["stderr"], continuous))
+            if args.scan and not (manual or continuous) and ("XH1 range " in receipt["stderr"] or (args.virtual_limit and not args.no_press)):
                 print("Guest status, candidate, upper, lower, selected:",
                       check_selection(receipt["stderr"], virtual_limit=args.virtual_limit))
         except ValueError as error:
@@ -471,16 +557,16 @@ def main():
     if args.stats_reads:
         counts = Counter(hex(row[3]) for row in stats_reads(receipt["stderr"], state)
                          if row[0] >= 2970000000)
-        if not counts:
+        if not counts and not manual:
             raise SystemExit("No statistics reads captured during the S1 window")
         print("Statistics reads by output:", dict(sorted(counts.items())))
     if args.contrast:
         samples = check_contrast(receipt["stderr"], state, args.contrast, args.sweep, args.scene,
                                  with_positions=True)
-        if not args.no_press and not samples:
+        if not args.no_press and not manual and not samples:
             raise SystemExit("No reads of the contrast candidate")
         print("Synthetic contrast at sampled frames:", [value for value, _ in samples])
-        if "XH1 series " in receipt["stderr"]:
+        if not (manual or continuous) and "XH1 series " in receipt["stderr"]:
             for (guest, virtual), count in Counter(focus_windows(receipt["stderr"], samples)).items():
                 print(f"{count} focus windows, guest {guest}, virtual {virtual}")
                 if guest != virtual:

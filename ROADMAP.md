@@ -60,6 +60,9 @@ and recovery are open feasibility questions. There is no installable build.
   from near and far in the virtual fixture. The rendered crop matched
   the ideal grating throughout 17 green frames. Flat, frozen, unreachable
   and idle controls stayed unconfirmed. Both starts used a forward scan.
+- [x] Verify the [guest focus selector](docs/xh1-startup-analysis.md#focus-selector-and-continuous-autofocus)
+  and compare AF-C, AF-S and MF. The first moving AF-C trial failed
+  to follow the target and matched the flat control's requests.
 - [ ] Exercise AF-C with motion, reversals, occlusion and low light.
   Record reacquisition time, tracking error, misses and lens reversals.
 
