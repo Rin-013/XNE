@@ -3180,3 +3180,41 @@ paths. Local trace SHA-256 was
 `407bbb2aba0d68752cb44e8320a8bf6a831a96d8f91e0f703e9eb6385e6ca509`.
 At `66ee26f` all 242 tests passed and the two seed 42 benchmarks
 (40 episodes each, with and without FocusNet) matched prior outputs.
+
+### Short tracking protocol
+
+Use the [next guest schedule](../evidence/xh1-af-next.csv) and the
+verified ARM substitution for move_1. The occlusion run has the same
+timing and geometry, so count the schedule once. Retain the original
+2048 to 1434 virtual approach. Simulate what happens if the subject
+starts moving after the request, with no change to the preceding
+contrast measurements. The archived scene itself stayed at 1408.
+
+Freeze the following comparisons before scoring seeds 196000–196099.
+Pair both directions, normal and dim light, Gaussian and disc blur and
+all three travel profiles within seed. Generate independent preview
+noise with a shared column component, the existing jitter and 10%
+loss schedule, and one-eighth-period exposures. Start at 1408, move
+at 8–48 units per period after a uniform delay of 0.25–3 periods,
+and continue, stop or reverse at 3.75 periods. Include still and flat
+controls. The two fast profiles cannot see the stop or reversal before
+the tracking decision. No rate calculation sees target truth.
+
+Compare holding 1434, a long move with no further watchdog polls,
+a move limited to the remaining feedback lifetime, and a limited move
+that waits for the first preview ending at or after approach arrival.
+For each update use only delivered images at the decision. Propagate
+both signs of the measured defocus with the existing chart reachability
+rule. Require all remaining candidates to agree on a correction beyond
+32 units (64 for clipped crops). Limit the rate to 64 units per period.
+Simulate a polling stall after launch in all arms. Use the archived
+guest request exclusively for scoring and handoff.
+
+Primary outcome is the fraction of trials in tolerance (absolute
+error at most 32) on all three common renders at 3.61573, 4.61573
+and 5.61573 periods, with the next request accepted. The first render
+precedes any effective correction on pause and slow. Report final-frame
+error and sharpness, three-frame holds without the handoff condition,
+additional travel, wrong-direction launches and guest conflicts as
+separate checks. Resample whole seeds 2,000 times with seed 197000.
+Do not promote a method that trades away guest availability.
