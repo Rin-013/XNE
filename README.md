@@ -46,6 +46,12 @@ with the original crop, especially after a gap. **100% crop** shows
 fine detail. If the tracker switched subjects, select the frame, choose
 **Mark subject here** and click the correct subject's center.
 
+For an action shot, select the moment you care about after ranking.
+The button below the list shows the best detail in that frame and
+the previous three files. Click it to jump back to the pick.
+**Check ID** means the tracker saw a gap or a brief change of path.
+Compare both crops before choosing a photo.
+
 To compare automatic picks on a fresh burst, draw the first box and
 choose **Check picks before ranking…**. Mark the subject and label
 each frame before seeing any scores. **Compare** runs a fixed crop,

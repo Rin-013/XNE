@@ -169,6 +169,10 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Replay a single correction through release](docs/xh1-startup-analysis.md#single-correction-through-release).
   With the next scan unchanged, all 513 allowed destinations missed
   focus at release. The guest's response to changed feedback is unknown.
+- [x] [Check feedback before the next rescan](docs/xh1-startup-analysis.md#feedback-before-the-next-rescan).
+  All 20 archived approaches had a fresh contrast read before scanning
+  again, including eight within tolerance. The effect of changing the
+  feedback remains untested.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
@@ -323,6 +327,9 @@ Only offline work is currently authorized.
   The Mac reviewer compares fixed and moving crops on one burst.
   Generated fixtures verified label handling, including uncertain picks.
   No independent X-H1 measurements have been collected.
+- [x] [Pick near a chosen moment](docs/burst.md#picking-an-action-moment)
+  in exported bursts and highlight brief path changes. The warning
+  caught look-alikes but also flagged genuine sidesteps in generated JPEGs.
 - [ ] Test low-light tracking on real moving subjects. Check keeper rate,
   missed edges and processing delay on independently labeled X-H1 exports.
   Report fixed framing separately.

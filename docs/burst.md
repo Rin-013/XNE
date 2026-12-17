@@ -425,6 +425,8 @@ to a camera, background service, upload or automatic file export.
    **Fit frame** for context. The visible box is in the oriented image.
 5. **Missed** means the tracker skipped the frame. **Check ID**
    flags every subsequent match until you mark the subject again.
+   It also flags [brief path changes](#checking-a-steady-path)
+   between manual marks. This check looks ahead in the saved files.
    Inspect other frames too. A switch can happen without a gap.
    **Exclude** removes a frame from consideration without changing
    the tracking path. **Restore** puts it back.
@@ -440,6 +442,46 @@ closing the window or opening another burst. Keep exports outside
 version control. The suggested pick can still be soft. These rankings
 do not measure focus lock or acquisition time. Keep manually corrected
 results separate from unassisted tracking and independent labels.
+
+### Picking an action moment
+
+Select a frame in the ranked list. The button below the list shows
+the highest detail score's frame number within the selected frame
+and up to three previous files. For example, **Frames 2–5 • Best is 2**
+jumps from frame five to frame two. Selecting a different frame updates
+the range. A tie favors the most recent file. Excluded and missed
+frames still take up a slot. The button stays disabled if the current
+frame wins or there is no eligible match. The whole-burst pick stays
+available separately. These are positions in the file list, with no
+assumption about frame rate or missing photos.
+
+Use the **Check ID** hint to inspect the subject. In particular, the
+highest score may belong to a look-alike. A real sidestep can trigger
+the same warning, so the reviewer keeps flagged frames eligible.
+
+At `128aac8`, run `.venv/bin/python -m tools.check_tracking --recent`.
+Each row below covers 40 generated low-light eight-file JPEG bursts
+(seeds 220000–220039, reused across scenarios). Pick at file five,
+using files two through five. The tracker starts at file one and uses
+ordinary search. The warning can use later files. Count a keeper only
+when the subject is visible, the blur radius is at most 0.7 pixels and
+the selected box overlaps the true box by at least 0.75 IoU. The first
+two columns use ground truth without requiring successful tracking.
+
+| Scenario | Sharp at five | Sharp available | Keepers | Incorrect matches | Picks flagged |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Straight | 7 | 24 | 24 | 0 | 0 |
+| Reverse | 7 | 24 | 24 | 0 | 0 |
+| Rotating | 7 | 24 | 21 | 0 | 0 |
+| Briefly hidden | 0 | 19 | 18 | 1 | 1 |
+| Parallel copy | 0 | 19 | 2 | 38 | 38 |
+| Longer gap | 0 | 20 | 20 | 1 | 1 |
+| Genuine sidestep | 13 | 36 | 36 | 0 | 28 |
+
+All incorrect matches here had warnings. Three rotating trials lost
+a sharp fifth frame by selecting a softer one. These patterns helped
+motivate the warnings. They cannot establish independent performance
+on X-H1 photos. See also the [virtual AF-C timing test](xh1-startup-analysis.md#feedback-before-the-next-rescan).
 
 ### Mac window checks
 

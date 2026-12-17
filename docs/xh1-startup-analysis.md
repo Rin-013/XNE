@@ -2347,6 +2347,66 @@ evidence is whether updated position and contrast feedback change the
 guest's next request, subject to the [firmware review](public-hardware-research.md#x-h1-215-deployment-review).
 No guest lock or real-camera improvement was measured.
 
+### Feedback before the next rescan
+
+**All 20 approaches had a fresh contrast read before another request
+for 2048.** The archived X-H1 2.15 guest had the opportunity to see
+new contrast. A read alone cannot prove that it determined a request.
+
+The [reduced timing table](../evidence/xh1-af-response.csv) covers
+the same 11 runs and 20 approaches as the [observer](../evidence/xh1-af-observer.json).
+For each approach, match its destination request to the start of
+virtual travel from 2048. Between that request and the next drive,
+the original fixture logs had exactly one position reply after
+settling, one new grating score and eight four-byte reads at the
+same tick covering that output. Match the reads to the latest write
+in the corresponding statistics buffer half. The next lens mode
+was 0x1210 in every case. The table records that mode's timestamp,
+the next destination and the rendered positions from three frame
+intervals before the contrast output through one interval after.
+Raw logs remain local. The reduced data lets others check the timing
+and optics, but cannot independently establish completeness of the logs.
+
+The read preceded the mode request by 77,806–112,557 ticks and the
+drive by 131,129–166,558 ticks. One frame lasts 800,000 ticks.
+The second move and reversal approaches both reported position 1278
+at 3,028,121,074. The contrast scores were 90,788 and 72,562.
+The reads and mode requests coincided across runs. The next drives
+started 343 ticks apart. Neither run tested a reply of 1434.
+
+In eight windows the rendered position was within 32 units throughout
+the three samples ending with the fresh score. Only three remained
+within tolerance at the next render. This makes a retrospective pick
+worth checking even if no lens request changes.
+
+#### Looking back four frames
+
+Run `.venv/bin/python -m tools.check_xh1_response` at `a760268` or later.
+For each window, render the four central 64 × 48 grating crops ending
+at the contrast output. Use the Mac reviewer's detail ranking with
+the same crop throughout. Model a trailing exposure with 64 midpoint
+samples of signed grating amplitude along the cubic virtual trajectory.
+Average before eight-bit video conversion. For scoring only, compare
+the magnitude before pixel conversion with a static grating 32 units
+out of focus under the same blur model. These are regenerated crops.
+Availability of synchronized images or any camera buffer is unknown.
+
+| Exposure in frame periods | Latest passes / 20 | Selected passes / 20 |
+| --- | ---: | ---: |
+| Instant | 8 | 10 |
+| 1/16 | 8 | 10 |
+| 1/8 | 8 | 11 |
+| 1/4 | 8 | 9 |
+| 1/2 or 1 | 8 | 8 |
+
+All gains came from the oldest frame, during travel. At 1/8 period
+the slower rescan also passed as the approach crossed the target
+during integration. At 1/2 period and longer the gain disappeared.
+Using 256 samples preserved the picks and outcomes. Motion and
+occlusion share a trajectory here. These exploratory counts cannot
+establish a keeper rate, genuine AF-C lock or a real exposure setting.
+See the separate [exported burst test](burst.md#picking-an-action-moment).
+
 ## AF-C rescan timing and open-source reuse
 
 Append `--rescan-factor 2` or `--rescan-factor 4` to the preceding
