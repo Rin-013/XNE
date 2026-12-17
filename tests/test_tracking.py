@@ -33,6 +33,24 @@ class TrackingTests(unittest.TestCase):
         np.testing.assert_allclose(actual, expected, atol=1e-12)
         self.assertFalse(_correlation(image*0, patch-patch.mean()).any())
 
+    def test_large_selection_refines_scored_crop_without_steering_search(self):
+        from xne.tracking import Tracker, _peak_offset
+        self.assertEqual(_peak_offset([1., .5, .2], 0), 0.)
+        self.assertEqual(_peak_offset([.1, .4, .4], 1), 0.)
+        self.assertEqual(_peak_offset([.1, .4, .5], 2), 0.)
+        rng = np.random.default_rng(57000)
+        texture = Image.fromarray(rng.integers(0, 256, (100, 100), dtype=np.uint8))
+        frame = texture.resize((992, 992), Image.Resampling.BILINEAR)
+        anchor = frame.crop((16, 16, 976, 976))
+        for dx, dy in ((2, 6), (-3, -7), (7, -1), (-8, 3)):
+            tracker = Tracker(anchor, (320, 320, 640, 640))
+            moved = frame.crop((16-dx, 16-dy, 976-dx, 976-dy))
+            x, y, r, b = tracker.locate(moved)
+            self.assertEqual((r-x, b-y), (320, 320))
+            self.assertLessEqual(abs(x-320-dx), 1)
+            self.assertLessEqual(abs(y-320-dy), 1)
+            self.assertEqual((tracker.box[0] % 5, tracker.box[1] % 5), (0, 0))
+
     def test_ambiguity_and_recovery(self):
         from xne.tracking import Tracker
         image = Image.new("L", (192, 88), 26)

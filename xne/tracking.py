@@ -28,6 +28,16 @@ def _correlation(scene, template):
                      out=np.zeros_like(scale), where=scale > 0)
 
 
+def _peak_offset(line, index):
+    """Interpolate a strict interior maximum between adjacent search samples."""
+    if index == 0 or index == len(line)-1:
+        return 0.
+    left, center, right = line[index-1:index+2]
+    if center <= max(left, right):
+        return 0.
+    return .5*(right-left)/((center-left)+(center-right))
+
+
 class Tracker:
     """Keep the initial appearance fixed and search near the last good match."""
 
@@ -35,6 +45,8 @@ class Tracker:
         x, y, r, b = box
         self.w, self.h = r-x, b-y
         step = max(1, ceil(max(self.w, self.h)/64))
+        # Only refine when grid rounding can exceed one source pixel.
+        self.refine = step > 2
         self.size = round(self.w/step), round(self.h/step)
         if min(self.size) < 16:
             raise ValueError("track a larger, less narrow region with distinctive detail")
@@ -61,6 +73,9 @@ class Tracker:
         scores = _correlation(scene, self.template)
         j, i = np.unravel_index(scores.argmax(), scores.shape)
         best = scores[j, i]
+        if self.refine:
+            sx = _peak_offset(scores[j], i)
+            sy = _peak_offset(scores[:, i], j)
         # Ignore the shoulders of this peak when checking for a competing match.
         scores[max(0, j-h//3):j+h//3+1, max(0, i-w//3):i+w//3+1] = -1
         new_x = min(image.width-self.w, left + round(i*(right-left)/size[0]))
@@ -77,7 +92,13 @@ class Tracker:
         self.velocity = (dx, dy)
         self.box = new_x, new_y, new_x+self.w, new_y+self.h
         self.missed = 0
-        return self.box
+        if not self.refine:
+            return self.box
+        # Refine only the displayed and scored crop. Keep the search history
+        # and reversal tests on the same grid as the competing peaks.
+        px = min(image.width-self.w, left + round((i+sx)*(right-left)/size[0]))
+        py = min(image.height-self.h, top + round((j+sy)*(bottom-top)/size[1]))
+        return px, py, px+self.w, py+self.h
 
 
 def excursions(boxes):

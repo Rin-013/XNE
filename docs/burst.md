@@ -207,8 +207,14 @@ the best normalized correlation within one box width and height of the
 previous match. After a miss the search extends to two widths and heights.
 The match needs a correlation of at least 0.65 and a margin of 0.08 over
 the next peak outside a neighborhood extending a third of the box in
-each direction. The original full-resolution crop receives the selected
-sharpness score.
+each direction. For selections longer than 128 pixels on either axis,
+the tracker fits a parabola through the best correlation and its two
+neighbors on each axis. Ties and boundary peaks keep their grid
+coordinates. The refined position determines the displayed crop and
+sharpness score. The next search and reversal checks still use the grid
+position. Small selections keep their original positions. Applying the
+fit to 112 × 96 selections reduced keepers from six to five in the
+40 parallel look-alike bursts below.
 
 In the development examples a reversing look-alike stole the track
 in all eight bursts. The tracker now skips an apparent reversal when
@@ -216,6 +222,35 @@ the velocity changes by more than 0.6 box lengths per frame. Displacements
 are normalized by width and height and averaged across missed frames.
 After two misses the next search ignores velocity. A true reversal can
 therefore cost two frames. These settings are experimental.
+
+### Measuring small shifts in X-H1 previews
+
+With a 320 × 320 detail the search grid is about five pixels apart.
+To test movement between grid points, shift the crop origin of each
+[public X-H1 preview](#x-h1-raf-previews) by known integer offsets.
+This keeps the texture identical. Evaluate 15 locations per offset.
+Values below are mean and maximum Euclidean position error in preview
+pixels, before and after refining the crop. All 180 matches were accepted.
+
+| Public sample | Shifts | Trials | Mean error | Worst error |
+|---|---|---:|---:|---:|
+| 2537 | Between grid points | 60 | 2.528 → 0.447 | 3.606 → 4.123 |
+| 2538 | Between grid points | 60 | 2.554 → 0.612 | 3.606 → 2.236 |
+| 2537 | Stationary and (5, −5) | 30 | 0.494 → 0.228 | 1.414 → 1.414 |
+| 2538 | Stationary and (5, −5) | 30 | 0.494 → 0.294 | 1.414 → 1.414 |
+
+The worst case increased on sample 2537. Both files show the same scene.
+These controlled shifts cannot establish a higher keeper rate or better
+camera AF. The original 6,720 small and 96 large generated validation
+rows below matched the prior results excluding timing.
+
+To repeat the check, put the two files linked in
+[hardware.json](../evidence/hardware.json) in a local folder as
+`2537.RAF` and `2538.RAF`. The command checks their hashes offline.
+
+```sh
+.venv/bin/python -m tools.check_raf_tracking artifacts/xh1-samples
+```
 
 ### Generated moving burst checks
 
