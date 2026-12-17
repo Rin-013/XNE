@@ -1639,3 +1639,46 @@ confirmed and original paths. Require at least the original hold count
 and no more reversals than the original on stopped and stationary
 subjects in both lights. Report any losses against the confirmed method,
 even if the original path was worse. Keep both options experimental.
+
+### Protecting slow drift results
+
+Refitting five slots helped slow drift but caused too many reversals
+after normal-light stops. **Neither alternative passed.** In 1,000
+normal slow trials, the original path held 771, the confirmed rule
+579, preserving a consistent forecast 731, and refitting 887. The
+refit gained 147 and lost 31 against the original, a net gain of
+11.6 percentage points (95% paired interval +8.7 to +14.7). It gained
+308 and lost none against the confirmed rule (+30.8 points, +26.1 to
++35.9). Mean frame error fell from 23.73 on the original and 31.21
+on the confirmed path to 19.83. P95 fell from 50.62 and 52.35 to 39.37.
+
+On normal frame-five stops the refit held 945 against 905 originally,
+but reversals increased from 20 to 30. Off-grid stops also saw ten
+extra reversals. Normal late stops fell from 722 with confirmation to
+589 with the refit, losing 133 with no gains. Both alternatives left
+dim results unchanged. See the [full comparison](../evidence/xh1-af-drift.csv).
+
+Reproduce at `9324af0` using the preceding environment.
+
+```sh
+python -m tools.check_xh1_feedback --drift --validation > artifacts/drift.csv
+cmp artifacts/drift.csv evidence/xh1-af-drift.csv
+```
+
+Two runs matched and the earlier stop table reproduced exactly.
+A separate integration verified 220 rows. Local log SHA-256 is
+`40bc661b24786ec80c9ad39e03ed5a088d422adf8368beeb2148a45b123485a8`.
+
+### Holding a slow forecast trial design
+
+In an exploratory replay, 463 of the 471 normal slow cases changed
+by refitting still succeeded when the virtual lens stopped at the
+refitted destination. A slower target can remain within tolerance
+without restarting the lens. Test this on fresh seeds 100000–100249.
+Keep the same design and criteria as the slow drift trial with
+paired intervals using seed 101000. Where the refit overrides a stop,
+aim for the forecast at nominal arrival and hold there. Also compare
+holding the position forecast one period earlier to reduce overshoot.
+Leave every other path untouched. Compare each with the confirmed
+rule and the moving refit as well as the original path. The hold
+at nominal arrival is primary. Record late-stop regressions separately.
