@@ -4745,3 +4745,60 @@ each changed decision. Report sustained recovery, complete holds,
 late reversals, newly shortened moves and wrong-way starts. Keep
 a candidate experimental if it loses recoveries or holds, adds
 wrong-way launches or increases hunting.
+
+### Approaching subject results
+
+**Reject the full projection.** Shortening the return and limiting
+the next probe restored all 13 earlier development losses, but the
+return change lost more recoveries than it gained on fresh seeds.
+In particular, the same trend can precede a stop or continued
+motion. A correct direction at launch still allows a poor endpoint.
+
+| Exposure and method | Failures | Wrong probe starts | Wrong returns | Shorter returns | Resized probes | Late reversals |
+|---|---:|---:|---:|---:|---:|---:|
+| [Short](../evidence/xh1-af-incoming-short.csv) local | 7792 | 12675 | 1248 | 0 | 0 | 18431 |
+| Both matches | 7759 | 12621 | 1117 | 0 | 0 | 18513 |
+| Local with projection | 7923 | 12780 | 1255 | 559 | 0 | 18384 |
+| Both matches with projection | 7884 | 12726 | 1117 | 559 | 0 | 18452 |
+| Add the probe limit | 7878 | 12726 | 1117 | 559 | 25 | 18440 |
+| [Long](../evidence/xh1-af-incoming-long.csv) local or both matches | 9518 | 11813 | 1523 | 0 | 0 | 16905 |
+| All three projection variants | 9569 | 11843 | 1523 | 275 | 0 | 16874 |
+
+Each row represents 19,200 trials per method. Wrong starts include
+zero initial error. A probe is an exploratory move. A return is
+its first correction. All shortened returns pointed toward the
+subject at launch. Relative to both matches alone, the short
+projection gained 72 recoveries and lost 197. Of the losses, 91
+came on fixed late turns and 83 on variable turns. The long
+projection gained 34 and lost 85. No complete holds were lost.
+Adding the probe limit to the short projection gained six more
+and lost none, but those six shared one seed. It did not trigger
+at the long exposure.
+
+Run at 746b54c on Darwin 27.2.0 arm64, Python 3.13.7, NumPy 2.5.5.
+Checked all 192,000 raw rows for paired changes, counts and
+unchanged paths up to the first modified drive. Append `--raw` to
+reproduce the raw SHA-256 values in order.
+
+```sh
+.venv/bin/python -m tools.check_xh1_probe_trend --validation --incoming
+.venv/bin/python -m tools.check_xh1_probe_trend --validation --incoming --duration .5
+```
+
+```text
+a250d59ea931e0c03aea87a163f05e5b51856ef7fbc45ff33d2817f1c729ca35
+2e2cfb11b6be50d6843dfedae5331050c830cf3bd207a72fea03470b04015aa4
+```
+
+### Limiting the projection to half a frame period
+
+On the 244000 development replay, estimating the arrival time or
+extrapolating a full period still lost at least 107 short-exposure
+recoveries against both matches. Half a period gained 133 and lost
+20. At long exposure it gained 21 and lost two. Keep the eligibility
+checks, including the original projection's direction and minimum
+travel check, but test shortening by just 16–32 units. Compare local
+and both matches with and without this reduction on 245000–245099.
+Keep the probe limit off. Use the same motion, controls, launch
+checks and rejection criteria. Resample whole seeds 10,000 times
+using seed 246000 for paired changes in recovery and late reversals.
