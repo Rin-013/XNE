@@ -2995,3 +2995,35 @@ Two runs matched. Independent rescoring checked 19,200 virtual paths
 and 120 rows. The previous length study reproduced. Local trace SHA-256
 was `66ed9187943ec365c8f8762f4d255ae3dbb164492f9a35cfd5897cad33190465`.
 All 236 tests and both seed 42 benchmarks (40 episodes each) passed.
+
+### Shared column noise test
+
+Use the fixed chart geometry to test a common additive offset across
+both stripes. Compare the existing local guard with full subtraction
+and a weighted subtraction enabled only when the stripes show shared
+noise. At each frequency subtract the opposite stripe's complex
+component before taking the magnitude. Keep the original DC level
+and require a detectable signal before and after subtraction. Apply
+this to clipped crops in the settled tracker and intermediate return
+check only. Keep the initial approach, early handoff, 160-unit probe,
+timing and other thresholds unchanged.
+
+The two stripe signals repeat after 32 columns. Let a and b be the
+vectors of differences in column sums 32 apart within each stripe.
+Use twice their dot product divided by their combined squared norms
+as a weight only above 0.5. With zero power or a lower score keep the
+original estimate. This is an experimental threshold. These differences
+cannot reveal an offset that itself repeats every 32 columns. They
+test for common noise elsewhere in the image.
+
+Development used seeds 165000–165019 and the two known counterexamples.
+Use 166000–166099 for the paired recovery protocol. Report travel,
+wrong returns, missed recoveries, holds, and late reversals. Separately
+check dim single images on seeds 168000–168099 at distances 0, 32, 96,
+160, 320 and 640 plus flat images on each blur model. Include independently
+generated column patterns per band and a shared repeating pattern as
+negative controls. Compare valid counts and errors, false warnings above
+64 at distances 0 and 32, and missing or weak warnings at 160 and above.
+Resample whole seeds 2,000 times with seed 167000. Prefer reduced hunting
+at rest without more recovery failures, wrong corrections or lost holds.
+Reject a change that helps only by suppressing valid readings.
