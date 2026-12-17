@@ -84,10 +84,16 @@ def chart_scene(scan, model, light, direction, seed, mode):
     change = frame + change_frame*FRAME if early_change else math.inf
     if mode.startswith("late_"):
         change = decision
-    elif mode == "blind_reverse":
+    elif mode in ("blind_reverse", "turn_stop", "double_turn"):
         change = frame + 11*FRAME
 
     def target(tick):
+        if mode in ("turn_stop", "double_turn"):
+            surprise = frame + 14.25*FRAME
+            y = target_at(min(tick, surprise), start, speed, direction, change, "blind_reverse")
+            if tick <= surprise or mode == "turn_stop":
+                return y
+            return min(1792, max(1024, y + direction*speed*(tick-surprise)/FRAME))
         return target_at(tick, start, speed, direction, change, mode)
 
     def render(i, lens, *, noise=None, mismatch=False, exposure=None, flat=False):
