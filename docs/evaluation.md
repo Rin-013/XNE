@@ -2064,3 +2064,28 @@ deadlines, the 120 result rows and the first paired command in the
 timing controls. The previous persistence study reproduced unchanged.
 Local log SHA-256 is
 `a3ea41aa98a482f231bff74a0baabee9a92d0d7bb8972e098c19533228ff81c3`.
+
+### Early direct moves trial design
+
+Retain the previous two exposures, motion cases, noise, loss, deadlines
+and scoring windows. Compare settled guarded control with two changes.
+First allow a single delivered reading to start a direct move if
+defocus exceeds 160 units and exactly one of the two signs fits
+the chart bounds. Keep two readings for everything else. Second,
+after such a move saturates the 256-unit cap, check the next exposure
+during motion. Queue one continuation at rest only if exactly one
+new candidate lies within 128 units of the prior estimate, points
+beyond the planned endpoint in the same direction and exceeds the
+usual noise floor from there. Do not extrapolate, reverse from the
+moving reading, chain continuations or use moving probe frames.
+Keep the settled fallback.
+
+Use seeds 113000–113019 for development, 114000–114099 for validation
+and 115000 for paired intervals. The primary comparison is the
+combined rule against settled feedback on turns during frames 15–19
+at one eighth period exposure. Require higher time in tolerance and
+lower mean error in both lights, no extra recovery failures, no loss
+of stationary holds or increased renewed reversals on stationary
+subjects and no wrong-direction continuations. Compare with the
+single-reading change alone, report post-stop results and test the
+longer exposure separately. Keep complete-loss and flat controls.
