@@ -1,5 +1,6 @@
 """Rank a fixed-composition burst by local contrast and preview fine edges."""
 import argparse
+from math import sqrt
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageFilter, ImageOps, ImageStat
@@ -23,14 +24,25 @@ def _region(image, box):
     return left, top, right, bottom
 
 
+def _measure(region, low_light):
+    edges = edge_map(region, low_light=low_light)
+    score = ImageStat.Stat(edges).rms[0]
+    if low_light:
+        # Approximate white-noise variance gain of the 2/4 band relative
+        # to the 1-pixel high pass. Fine scene texture also contributes.
+        fine = ImageStat.Stat(edge_map(region)).rms[0]
+        score = sqrt(max(0., score**2 - .012*fine**2))
+    return score, edges
+
+
 def detail(image, box=None, *, low_light=False):
     region = _region(image, box)
-    edges = edge_map(image.crop(region), low_light=low_light)
-    return ImageStat.Stat(edges).rms[0], region, edges
+    score, edges = _measure(image.crop(region), low_light)
+    return score, region, edges
 
 
 def highlight_mask(edges, *, low_light=False):
-    threshold = 6 if low_light else 16
+    threshold = 4 if low_light else 16
     return edges.point(lambda x: 255 if x >= threshold else 0)
 
 
@@ -47,8 +59,7 @@ def regions(paths, box=None):
 
 
 def rank(paths, box=None, *, low_light=False):
-    rows = [(ImageStat.Stat(edge_map(region, low_light=low_light)).rms[0], path)
-            for path, region in regions(paths, box)]
+    rows = [(_measure(region, low_light)[0], path) for path, region in regions(paths, box)]
     return sorted(rows, key=lambda row: row[0], reverse=True)
 
 
