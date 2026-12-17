@@ -33,7 +33,7 @@ def compare(before,after):
                 for k,v in sorted(counts.items())]
     return {"schema":"xne.usb.diff.v1",
             "added":rows(after-before),"removed":rows(before-after),
-            "interpretation":"Candidates only: confirm camera identity with USBView; PnP rows are not physical device counts."}
+            "interpretation":"Candidates only. Confirm camera identity independently. Registry rows may include interfaces."}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

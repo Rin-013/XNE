@@ -2,6 +2,30 @@
 
 Status: host tooling only. No X-H1 hardware has been connected to the authors' development environment.
 
+## A. macOS inventory (owner-operated, separate G2 approval required)
+
+Use a charged battery, a data cable and backed-up photos. Close tether and
+photo import apps. Keep other USB devices unchanged. From the repository
+root with the camera disconnected, use a fresh local directory per session.
+
+```sh
+ioreg -a -r -c IOUSBHostDevice -d 1 | .venv/bin/python -m xne.macos_inventory before data/local/usb/mac-01
+```
+
+Only during the approved session, connect the camera in the agreed USB mode
+and wait for macOS to recognize it. Record that mode separately.
+
+```sh
+ioreg -a -r -c IOUSBHostDevice -d 1 | .venv/bin/python -m xne.macos_inventory after data/local/usb/mac-01
+.venv/bin/python -m xne.usb_inventory data/local/usb/mac-01/{before,after}.json
+```
+
+Pipe directly because the raw registry contains private identifiers. The
+filter saves only VID/PID counts and session metadata. Compare snapshots
+from the same Mac. An added ID is a candidate to confirm independently in
+System Information under USB. This cannot establish tether capabilities,
+lens movement or AF timing. Tested with synthetic plists only.
+
 ## A. Windows inventory
 
 Owner operates camera. Back up photos, use a charged battery and data cable. Close other tether applications. Avoid connecting/disconnecting other USB devices during the two snapshots.
