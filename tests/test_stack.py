@@ -11,6 +11,11 @@ try:
 except ImportError:
     Image = None
 
+try:
+    import numpy as np
+except ImportError:
+    np = None
+
 
 @unittest.skipUnless(Image, "optional Pillow dependency")
 class StackTests(unittest.TestCase):
@@ -53,6 +58,16 @@ class StackTests(unittest.TestCase):
         self.assertTrue(290 < aligned.width < 320)
         self.assertTrue(210 < aligned.height < 240)
         self.assertGreater(min(aligned.convert("L").getextrema()), 0)
+
+    @unittest.skipUnless(np, "optional NumPy dependency")
+    def test_alignment_also_crops_the_denoised_burst(self):
+        from xne.stack import stack
+        self.sharp.save(self.paths[0])
+        ImageChops.offset(self.sharp, 4, -3).save(self.paths[1])
+        aligned = stack(self.paths, align=True, denoise=True)
+        expected = self.sharp.crop((4, 11, 308, 235))
+        self.assertEqual(aligned.size, expected.size)
+        self.assertIsNone(ImageChops.difference(aligned, expected).getbbox())
 
     def test_small_focus_breathing(self):
         from xne.stack import _proxy, _register
@@ -106,3 +121,54 @@ class StackTests(unittest.TestCase):
         self.sharp.save(self.paths[1], icc_profile=b"other profile")
         with self.assertRaises(ValueError):
             stack(self.paths)
+
+
+@unittest.skipUnless(Image and np, "optional Pillow and NumPy dependencies")
+class DenoiseTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+
+    def save(self, index, pixels, **options):
+        path = self.root / f"{index}.png"
+        Image.fromarray(pixels).save(path, **options)
+        return path
+
+    def test_mean_rounds_once_and_handles_odd_sizes(self):
+        from xne.stack import stack
+        frames = [np.full((35, 53, 3), (base, 0, 255), np.uint8)
+                  for base in (249, 250, 251, 252)]
+        paths = [self.save(i, f) for i, f in enumerate(frames)]
+        for order in (paths, paths[::-1]):
+            result = np.asarray(stack(order, denoise=True))
+            self.assertEqual(result.shape, frames[0].shape)
+            self.assertTrue(np.all(result == [251, 0, 255]))
+
+    def test_color_and_texture_motion_keep_first_frame(self):
+        from xne.stack import stack
+        first = np.full((121, 125, 3), 128, np.uint8)
+        later = first.copy()
+        first[:45], later[:45] = (63, 161, 128), (193, 95, 128)
+        phase = (np.indices((45, 125)).sum(axis=0) % 2 * 18 - 9)[:, :, None]
+        first[-45:], later[-45:] = 128 + phase, 128 - phase
+        paths = [self.save(i, f) for i, f in enumerate((first, later, later))]
+        np.testing.assert_array_equal(np.asarray(stack(paths, denoise=True)), first)
+
+    def test_cli_reduces_noise_and_keeps_profile_without_exif(self):
+        from xne.stack import main
+        rng = np.random.default_rng(10)
+        exif = Image.Exif()
+        exif[315] = "private"
+        paths = [self.save(i, rng.normal(120, 10, (90, 130, 3)).round().astype("uint8"),
+                           exif=exif, icc_profile=b"same") for i in range(6)]
+        output = self.root / "mean.png"
+        args = ["stack", "--denoise", *map(str, paths), "-o", str(output)]
+        with patch("sys.argv", args), redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            main()
+            with Image.open(output) as result:
+                self.assertFalse(result.getexif())
+                self.assertEqual(result.info["icc_profile"], b"same")
+                self.assertLess(np.std(np.asarray(result)), 6)
+            with self.assertRaises(SystemExit):
+                main()
