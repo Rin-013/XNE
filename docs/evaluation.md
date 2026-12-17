@@ -977,3 +977,38 @@ inputs at the original delay and 179,822 at the shorter delay. Each
 run used the same 16,000 synthetic cases. The CLI reproduced both CSV
 files and the previous zero-motion validation byte for byte. Trial
 logs stay local.
+
+### Missing preview trial design
+
+Keep both chart histories, target generation, decision, request and
+travel ticks fixed. Use development seeds 80000–80049 and validation
+seeds 81000–81249. Score normal and dim light, moving, early stop,
+early and hidden reversals, slow drift and its matched stop. Reuse
+each episode's nine generated estimates for these delivery schedules.
+
+* Fixed delay of 100,000 ticks.
+* Independent uniform integer delays from 25,000 through 125,000 ticks.
+* The same delays with a 10% independent chance of losing each
+  transmission after the initial calibration reference.
+
+Generate delays with NumPy default_rng([seed, 2]) and losses with
+default_rng([seed, 3]). Share both across scenes and directions.
+The observer can only see deliveries strictly before the decision.
+Abstain if the latest delivery is invalid or the capture is at least
+1.5 periods old. A lost transmission conveys no information. A
+delivered invalid reading clears all history. Recompute the horizon
+from the latest delivered capture. No held samples or future arrivals.
+
+Compare the five-point line reset after gaps with a fit over the
+last five capture slots retaining their actual spacing. Require a
+valid newest estimate and use the existing reflected simulation bounds.
+Include latest-only, alpha-beta, trend, fixed FocusNet and the recorded
+destination. Apply the previous fallback and three-render criteria.
+Keep coverage, mean, p95, paired slow successes and the fraction worse
+than the recorded destination. Evaluate ordinary motion and stops
+separately. Prefer bridging losses only if it improves paired slow
+success in both lights without losses in stop success, moving mean
+or p95 error or coverage. Report timing effects on the disc scan
+separately, with paired bootstrap intervals as above using seed 82000.
+Replay the portable fit through the observation deadline checks.
+These are hypothetical deliveries on the host. No lens actuation.
