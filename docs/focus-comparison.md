@@ -92,3 +92,65 @@ time in focus and total travel. The raw JSON stayed local with SHA-256
 Omit `--model artifacts/focusnet.pt` to run all classical methods
 without PyTorch. Stress schema v2 retains the earlier first-hit fields
 and reports sustained confirmation separately.
+
+## Learning from overshoot
+
+On 250 fresh centered sinusoidal tracks the adaptive correction cut
+mean error by **60.4%** against velocity, the strongest earlier method
+on this metric. The paired 95% interval for the change was −2.99 to
+−2.63 percentage points of the virtual range. Median confirmation time
+fell from 17 to 13 ticks against the five-sample fit, the previous
+latency leader. The paired interval for the change was −6 to −2 ticks.
+Only the centered control met all the improvement and regression
+criteria against all three designated comparators.
+
+`AdaptiveTurn` tracks how far earlier forecasts overshot later
+observations. It learns a correction toward the middle of the simulated
+focus range when earlier predictions consistently went too far outward.
+It has no input identifying the scenario or the true direction change.
+Its midpoint assumption limits transfer to other subject distances.
+
+Each arrow compares `TurnVelocity` with `AdaptiveTurn` on the **same**
+new episodes. Errors are percentages of the simulated range. Turn error
+covers the tick at each reversal and the following five ticks. Median and
+p95 are confirmation ticks among successes. Failures are counts out of
+250. Reversals count changes of lens travel direction per episode.
+
+| Motion | Mean error | Turn error | Time in focus % | Median | p95 | Failures | Reversals |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Centered | 6.70 → 1.84 | 8.46 → 1.74 | 18.8 → 83.4 | 19.5 → 13 | 67.6 → 23.6 | 62 → 0 | 9.7 → 9.0 |
+| Noisy and stale | 9.30 → 5.32 | 8.70 → 4.94 | 15.6 → 31.5 | 39 → 27 | 137 → 76.1 | 64 → 0 | 34.1 → 38.6 |
+| Irregular | 4.39 → 2.50 | 6.01 → 2.13 | 35.1 → 67.7 | 15 → 13 | 39 → 21 | 0 → 0 | 10.4 → 8.5 |
+| Off center | 4.17 → 3.77 | 5.42 → 4.55 | 35.9 → 43.8 | 14.5 → 14 | 37.7 → 36.1 | 0 → 0 | 12.3 → 10.0 |
+
+**Keep the correction experimental.** On the noisy control, reversals
+increased. On irregular motion, the median gain against the five-sample
+fit was only 7.1%. Off center, velocity and the five-sample fit both
+beat the adaptive method on mean error. FocusNet led there with 3.03%
+error and a median of 12 ticks but averaged 83.6 reversals per episode.
+The original seven stress scenarios also show costs. With stale inputs,
+p95 confirmation rose from 26 to 34.1 ticks against the edge-turn fit.
+In the compound scenario, failures rose from 19 to 22 and median time
+rose from 38 to 46 ticks. No predictor passes across conditions.
+
+### Reproduce the reversal test
+
+Use commit `b6d5b69` and the [follow-up protocol](evaluation.md#reversal-follow-up).
+The original run used the existing FocusNet checkpoint with CPU PyTorch
+2.15.0, Python 3.13.7, NumPy 2.5.5 and Apple clang 21.0.0 on Darwin
+27.2.0 arm64. From the activated venv run
+
+```sh
+python -m xne.stress --model artifacts/focusnet.pt --paired --seed 58000 --episodes 250
+```
+
+The [seven-policy summary](../evidence/reversal-focus.csv) includes
+all 11 scenarios, with 95% intervals for adaptive minus each of the
+three designated baselines on their respective rows. Errors in the CSV
+are fractions of the range. Blank cells indicate measures outside the
+protocol for that row. A separate batch calculation from the same base
+forecasts reproduced mean error, turn error, in-focus fraction, median
+confirmation, failures and reversals for the four adaptive controls.
+The local schema v3 JSON has SHA-256
+`fc942701f823db064acfa2f919a082071cdd819798fe682de504b054890a5577`.
+No real or emulated X-H1 firmware took part in this host simulation.

@@ -102,6 +102,9 @@ Only offline work is currently authorized.
 - [x] Define sustained focus and preregister the [synthetic comparison](docs/evaluation.md#sustained-autofocus-comparison)
   before tuning. The [held-out runs](docs/focus-comparison.md#sustained-tracking-on-held-out-motion)
   exposed a regression on midrange reversals.
+- [x] [Retest midrange reversals](docs/focus-comparison.md#learning-from-overshoot)
+  after correcting overshoot. Centered motion improved. No predictor
+  met the targets across all controls. Keep these tests host-only.
 - [ ] Freeze a calibrated optical threshold and matched trial protocol.
   Obtain independent, owner-approved stock traces with ground truth.
   Separate training, tuning and final tests by session.

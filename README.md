@@ -29,8 +29,8 @@ Synthetic simulation is not a reproduction of stock AF. Compare neural methods w
 
 To compare sustained tracking and lens reversals without camera hardware
 or PyTorch, run `python -m xne.stress --paired`. The
-[held-out comparison](docs/focus-comparison.md#sustained-tracking-on-held-out-motion)
-shows where the new predictor missed subject turns.
+[held-out comparison](docs/focus-comparison.md#learning-from-overshoot)
+shows where correcting overshoot helped and where it slowed acquisition.
 
 ## Offline focus tools
 
