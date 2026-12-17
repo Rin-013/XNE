@@ -77,7 +77,8 @@ def chart_scene(scan, model, light, direction, seed, mode, *, noise_profile="con
         raise ValueError("Expected the second scan with verified hold at 2048")
     rng = np.random.default_rng(seed)
     intermediate = np.random.default_rng([seed, 1])
-    if noise_profile not in ("constant", "signal", "signal_before_rounding", "columns"):
+    raf_gain = {"raf_1x": 1, "raf_4x": 4}.get(noise_profile)
+    if raf_gain is None and noise_profile not in ("constant", "signal", "signal_before_rounding", "columns"):
         raise ValueError("Unknown chart noise profile")
     columns = (np.random.default_rng([seed, 8]).normal(size=64)
                if noise_profile == "columns" else None)
@@ -127,8 +128,8 @@ def chart_scene(scan, model, light, direction, seed, mode, *, noise_profile="con
         error = (lens - target(frame + i*FRAME) if exposure is None else
                  tuple(x - target(frame + t*FRAME) for t, x in exposure))
         return chart(error, model == "disc", phases, noise, condition, flat=flat,
-                     signal_noise=noise_profile != "constant", columns=columns,
-                     noise_before_rounding=noise_profile == "signal_before_rounding")
+                     signal_noise=raf_gain is None and noise_profile != "constant", columns=columns,
+                     noise_before_rounding=noise_profile == "signal_before_rounding", raf_gain=raf_gain)
 
     def sequence(end, lag, age, clipped=None):
         for i in range(end):

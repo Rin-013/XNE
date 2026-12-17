@@ -191,6 +191,10 @@ and recovery are open feasibility questions. There is no installable build.
   simulations, [rounding order](docs/evaluation.md#rounding-during-virtual-lens-travel-results)
   changed which restart rule recovered more departures. Keep both
   renderers for comparison until the image path is calibrated.
+- [x] [Estimate spatial variance against brightness](docs/evaluation.md#x-h1-spatial-variance-results)
+  from one public ISO 800 file. Two assumed grayscale conversions
+  gave better stationary results in the dim simulation. Departures
+  still frequently failed, even with the lower noise scale.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

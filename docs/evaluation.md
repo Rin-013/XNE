@@ -4163,3 +4163,91 @@ considered tile screens across the whole file.
   the same lens replay and scores as the rounding comparison. Use
   new paired seeds 234000–234099. Check both directions, stationary
   targets and both optical models. Do not replace the stress setting.
+
+### X-H1 spatial variance results
+
+The median variance per unit of signal above black was 2.066766
+on 747 fit tiles, 2.061545 on 738 other tiles and 2.059610 on 773
+tiles when screening opposite phases on the check side. These are
+spatial statistics of one file. They can include image detail.
+The [band table](../evidence/xh1-iso800-variance.csv) groups tiles by
+mean signal above black in raw digital numbers (DN). Each band ends
+just below twice the indicated lower bound. The middle three columns
+are median variance to signal ratios from the three contrasts.
+
+The maximum median absolute relative RMS error in bands with at
+least 20 check tiles was 8.63%, passing the exploratory threshold.
+Across all check tiles the median was 4.81% and the 95th percentile
+was **54.53%**. Swapping phases gave 4.68% and 54.72%. Only four
+check tiles fell between 1024 and 4095 DN. The model is particularly
+uncertain there. Independent indexing and plane fits reproduced all
+45 rows. No temporal noise floor or physical AF gain was measured.
+
+The simulator uses gray = k × signal, so projected variance is
+2.066766 × k × gray. With k = 255/15360 the standard deviation at
+the chart mean is 2.10 gray levels in normal light and 1.05 in dim
+light. Multiplying k by four gives 4.19 and 2.10. The dim linear
+and normal higher-gain means both correspond to about 1928 DN,
+inside the sparse band. The stress control uses 4 and 12. Both
+projections use Gaussian draws with no extra column offsets.
+No noise reduction is applied to the camera.
+
+The [7,200 simulated trajectories](../evidence/xh1-iso800-loop.csv)
+use the same metrics as the rounding check. The table below uses
+the local controller in dim light. Stationary holds cover all eight
+final frames. Failures count departures without three consecutive
+sharp frames in that window. Each count is out of 100.
+
+| Blur | Noise | Holds at rest | Failures moving − | Failures moving + |
+|---|---|---:|---:|---:|
+| Gaussian | Stress | 86 | 60 | 61 |
+| Gaussian | Linear | 100 | 45 | 54 |
+| Gaussian | Fourfold gain | 100 | 47 | 54 |
+| Disc | Stress | 66 | 61 | 58 |
+| Disc | Linear | 100 | 35 | 63 |
+| Disc | Fourfold gain | 99 | 36 | 62 |
+
+Lowering simulated noise made stationary results look much better.
+It did not fix departures. With disc blur, positive motion failed
+more often in both projections. Keep the original stress controls.
+
+```sh
+.venv/bin/python -m tools.check_xh1_variance artifacts/xh1-samples/2538.RAF
+.venv/bin/python -m tools.check_xh1_rounding_loop --iso800
+```
+
+The lens command uses the frozen coefficient and needs no sample.
+The raw CSV on Darwin 27.2.0 arm64 with Python 3.13.7 and NumPy 2.5.5
+had SHA-256 `bb510abd121e714118be3405182371f40a20cc7e4bc70b67c7c66a9da39713f6`.
+
+### Updating a capped return after departure
+
+In the dim disc simulation with the linear projection and seed
+234000, the positive departure reached 1792 by frame 29. After
+an exploratory step to 1248 the controller had estimated 1672
+and moved the maximum 256 towards it. At 1504 the new distance
+was 288. The earlier estimate differed by more than 32, so the
+controller started a new search instead of finishing that approach.
+
+Test one alternate correction after a capped return. Preserve
+the intermediate reachability check, including both initial signs,
+the exposure margin, missing-frame behavior and the three-period
+expiry. When a single reachable estimate lies farther in the same
+direction than the prior estimate by more than 32, use the measured
+remaining distance up to the existing cap. Do not chain corrections
+or use the target trajectory in the controller. Keep the old behavior
+when the estimates agree or the new reading is ambiguous.
+
+Compare with the unchanged local controller. Use one-eighth-period
+exposures, Gaussian and disc optics, both light levels and both
+directions. Run the stress profile with noise before rounding,
+both ISO 800 projections and the older column-offset stress control.
+Use seeds 236000–236019 for development and 237000–237099 for
+validation. Include rest, departure, renewed motion after a turn
+and a flat signal. Check the pre-departure paths, new correction
+directions at launch, stationary holds, recovery failures, late
+reversals and active error. Reject as a default on any additional
+wrong-way correction, new drive on flat input, lost stationary hold
+or increase in failures in a motion, light and noise group with
+both optics and directions pooled. Report direction-specific
+regressions separately.

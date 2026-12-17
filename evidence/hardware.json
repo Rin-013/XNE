@@ -56,7 +56,17 @@
           "black_level_per_phase": 1023,
           "measurement": "Six bright regions of 384 by 288 pixels. Native values ranged from 3456 to 15438. After planar detrending, RMS per 6 by 6 pattern phase ranged from 75.87 to 166.54 raw units.",
           "confidence": "Direct measurements from this single public file. Residuals may include texture. No temporal noise, AF processing or low-light calibration.",
-          "experiment": "docs/evaluation.md#spatial-noise-and-af-c-holds"
+          "experiment": "docs/evaluation.md#spatial-noise-and-af-c-holds",
+          "spatial_variance": {
+            "source": "evidence/xh1-iso800-variance.csv",
+            "protocol": "docs/evaluation.md#x-h1-spatial-variance-protocol",
+            "measurement": "Median diagonal contrast variance divided by mean signal above black on 747 screened tiles",
+            "variance_per_raw_unit": 2.066766,
+            "check_tiles": 738,
+            "median_absolute_relative_rms_error": 0.048131,
+            "p95_absolute_relative_rms_error": 0.545286,
+            "confidence": "Spatial proxy from one ISO 800 image. Sparse between 1024 and 4095 above black. Neither temporal noise nor the transfer to AF grayscale is measured."
+          }
         }
       }
     ]

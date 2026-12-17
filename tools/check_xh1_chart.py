@@ -15,10 +15,13 @@ from .xh1_live_view import FRAME, disc_amplitude, grating_score
 CONDITIONS = {"normal": (1, 4, 1), "dim": (.25, 12, 1), "mismatch": (1, 4, .8)}
 METHODS = ("guest", "fit", "veto", "fine", "coarse", "both", "guarded")
 NOISE_METHODS = ("both", "guarded", "nearest", "corrected")
+# Median diagonal variance/signal on the fit regions of public RAF 2538.
+# The raw-to-gray conversion and temporal independence are assumptions.
+RAF_VARIANCE_RATIO = 2.066766
 
 
 def chart(error, disc, phases, noise, condition, *, flat=False, signal_noise=False, columns=None,
-          fine_period=8, noise_before_rounding=False):
+          fine_period=8, noise_before_rounding=False, raf_gain=None):
     """Independent pixel generation at arbitrary offsets and spatial phases."""
     import numpy as np
 
@@ -37,13 +40,19 @@ def chart(error, disc, phases, noise, condition, *, flat=False, signal_noise=Fal
             disc_amplitude(d, period) if disc else 96 * math.exp(-.5 * (d*w/256)**2)
             for d in offsets) / len(offsets)
         row = 110 + contrast * amp * np.cos(w * np.arange(64) + phase)
-        if noise_before_rounding:
+        if noise_before_rounding or raf_gain is not None:
             rows.append(light * row * (298/256))
         else:
             y = np.floor(.5 + light * row).astype(int)
             rows.append((298 * y + 128) >> 8)
     image = np.repeat(rows, 24, axis=0)
-    if signal_noise:
+    if raf_gain is not None:
+        if raf_gain not in (1, 4) or signal_noise or columns is not None:
+            raise ValueError("Use only the 1x or 4x RAF projection without added noise profiles")
+        # For gray = k * raw, var(gray) = k² * ratio * raw = k * ratio * gray.
+        k = raf_gain * 255 / (16383-1023)
+        sigma = np.sqrt(k * RAF_VARIANCE_RATIO * image)
+    elif signal_noise:
         # Variance in rendered grayscale units, normalized at the chart mean.
         variance = .25 + .75 * image/(110*light*298/256)
         if columns is None:
