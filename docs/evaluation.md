@@ -65,3 +65,46 @@ Keeping the observations unchanged and moving the target back from
 420.5 versus 132 for the recorded guest destinations. This is a
 counterfactual control with fixed requests. A safe decision needs
 newer information or abstention. Keep both estimates observation-only.
+
+## Sustained autofocus comparison
+
+Freeze this protocol before tuning a new host predictor. Use the seven
+existing synthetic stress scenarios with paired 180-tick episodes. Reserve
+54000–54099 for development and 55000–55249 for a single final comparison
+after freezing the predictor. Keep the existing FocusNet checkpoint
+(`feda99dfe388d9df20aaa3c2cb2033d507157f3e30a8ca65196316363a9fcfc2`,
+trained on 10000–10159) and the reactive, velocity, alpha-beta and
+five-sample policies fixed. Reset predictor state each episode. Only
+current and previous observations and the command horizon are inputs.
+
+- Confirm acquisition at the **third consecutive tick** within 0.025
+  of the independent target. Start counting at the first tick a command
+  can arrive. Measure elapsed ticks from episode start (tick zero).
+  A miss breaks the streak. A run ending without confirmation fails.
+- Report median, p95 and p99 confirmation times among successes and the
+  failure fraction over all episodes. Keep first-hit latency separate.
+  Report mean absolute error and fraction in focus over all ticks, total
+  lens travel and direction changes per episode. Count each reversal of
+  actual nonzero travel, including after a pause, as a hunting proxy.
+  A reversal can also represent necessary tracking.
+- Compare with the five-sample fit, the previous leader on time in focus
+  across all seven scenarios. Report all other baselines too. For each
+  scenario estimate 95% percentile intervals for the difference in
+  median confirmation time and mean tracking error by resampling paired
+  episodes 2,000 times with replacement (seed 56000). Keep failures in
+  the resampling unit and exclude them only from conditional latencies.
+- Check for at least 15% lower median confirmation time and 10% lower
+  mean error, with no worse p95, failure rate or reversals. A result
+  confined to one scenario cannot justify replacing the baseline for
+  all conditions. No retuning on these final seeds.
+
+Real stock comparisons remain separate. Before collecting any data,
+fix a lens, firmware versions, AF settings, light levels, scripted motion,
+time window, frame cadence and an independently calibrated optical
+sharpness threshold per setup. Match and randomize trial pairs within
+each session. Use three consecutive sharp frames after the AF trigger,
+time to the third exposure, and a fixed timeout including missed trials.
+Missing frames break the streak. Split training, tuning and test sessions
+before analysis. Resample paired sessions for uncertainty. Reversals
+require calibrated travel measurements. Do not substitute simulation
+ticks or the green indicator for measured acquisition.
