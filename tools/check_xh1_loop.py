@@ -95,7 +95,7 @@ def fixture(scan, model, light, mode, seed, sign, *, noise_profile="constant"):
     noise = np.random.default_rng([seed, 5]).normal(size=(END-FIRST+1, 48, 64))
 
     def scene(t):
-        return target(scan[1]+(t if mode == "resume" else min(t, STOP))*FRAME)
+        return target(scan[1]+(t if mode in ("resume", "depart") else min(t, STOP))*FRAME)
 
     return initial, ready, previous_sign, delays, noise, render, scene, approach
 

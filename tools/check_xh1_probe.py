@@ -20,6 +20,7 @@ CONFIRM = ("handoff", "two", "three")
 RECOVER = ("handoff", "pair", "triple")
 GUARDS = ("handoff", "endpoints", "interim")
 CLIPPING = ("handoff", "local", "local_guard")
+ANCHOR = ("local_guard", "wait", "contrast", "stable")
 DURATIONS = (.125, .5)
 
 
@@ -208,12 +209,13 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     predict = method in ("lead", "refresh")
     delayed = method in ("two", "three")
     finish = method if method in RECOVER[1:] + GUARDS[1:] else None
-    if method == "local_guard":
+    if method in ANCHOR:
         finish = "interim"
     handoff = method in CLIPPING or bool(finish) or predict or delayed
     direct = method in HANDOFF or handoff
     tracker = Tracker("direct" if method == "direct" or direct else "guarded", model,
-                      finish=finish, exposure=duration, local=method in CLIPPING[1:])
+                      finish=finish, exposure=duration, local=method in CLIPPING[1:] + ANCHOR,
+                      restart=method if method in ANCHOR[1:] else None)
     trace_type = ArrivalTrace if handoff else HandoffTrace if direct else Trace
     if finish:
         trace_type = RecoveryTrace
@@ -311,7 +313,8 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS,
         def image(i, samples):
             key = i, tuple(samples)
             if key not in cache:
-                frozen = samples if mode == "resume" else [(min(t, STOP), x) for t, x in samples]
+                frozen = (samples if mode in ("resume", "depart")
+                          else [(min(t, STOP), x) for t, x in samples])
                 cache[key] = render(i, None, noise=noise[i-FIRST], exposure=frozen,
                                     flat=mode == "flat")
             return cache[key]

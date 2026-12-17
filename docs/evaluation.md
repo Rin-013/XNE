@@ -2759,3 +2759,36 @@ calculation verified 21,600 paths and 144 rows. Local log SHA-256 is
 `7af0be045c0b5e1f7cf89604a25f8c0832d914ec6103405a3def4cb11c3891b3`.
 All 207 tests and both 40-episode seed 42 benchmarks passed. No new
 firmware, emulator or physical camera measurement is implied.
+
+### Holding a sharp chart before a departure
+
+Use the local clipping and intermediate direction checks as the control.
+On a clipped crop with an estimated distance above 64 through 112, test
+three ways of requiring a third consecutive reading before a new search.
+
+- **wait** always requires a third reading in that range.
+- **contrast** accepts two if both raw fine-band modulations fell at
+  least 0.025 below the last near reading (estimate at most 64).
+  Without that reference it waits.
+- **stable** waits only when both warning frames have raw fine
+  modulation above 0.80 and differ by less than 0.02. This checks
+  for similar sharp images even without a prior near reading.
+
+Use contiguous settled images at one lens position. Keep the normal
+strong-error response and probe returns. Thresholds are simulator
+assumptions informed by earlier clipping runs. No target or motion
+information enters the controller.
+
+Add a departure from the stationary chart at frame 20–26 using the
+resumed trial's random time. Move at the seeded 16–64 units per frame
+in either direction until frame 28 or the chart boundary. Require
+the stationary and departing branches to match through the last
+pre-departure frame. Keep the prior turns, flat control, both optical
+models, three noise profiles and both light levels.
+
+Use development seeds 146000–146019 and hold out 147000–147099.
+Resample whole seeds 2,000 times with seed 148000. Count probes from
+frame 20 when the rounded lens position was within 32 at the decision
+frame. Prefer fewer such probes and late reversals with more stationary
+holds, without increasing recovery failures after motion or introducing
+wrong finishing corrections. Check each dim noise condition separately.

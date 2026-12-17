@@ -1,11 +1,56 @@
 import unittest
+from unittest.mock import patch
 
 from tools.check_xh1_chart import chart
-from tools.check_xh1_probe import RECOVER, RecoveryTrace, Step, observations
-from tools.check_xh1_resume import PROFILES, episode, resume_time, score
+from tools.check_xh1_probe import ANCHOR, RECOVER, RecoveryTrace, Step, observations
+from tools.check_xh1_resume import PROFILES, episode, near_probes, resume_time, score
+from tools.xh1_loop import Tracker
 
 
 class ResumeTests(unittest.TestCase):
+    def test_weak_restarts_wait_at_most_one_extra_reading(self):
+        def run(rule, fine, distances=(32, 80, 96), frames=(14, 15, 16)):
+            tracker = Tracker("direct", "gaussian", restart=rule)
+            with patch.object(tracker, "distance", side_effect=distances), \
+                    patch("tools.xh1_loop.measure", side_effect=[(v, .8) for v in fine]):
+                return [tracker.observe(i, 1408, bytes(3072)) for i in frames]
+        self.assertIsNone(run("wait", [.86, .82, .81])[-1])
+        self.assertTrue(run("contrast", [.86, .82, .81])[-1].probe)
+        self.assertIsNone(run("contrast", [.86, .85, .81])[-1])
+        self.assertIsNone(run("contrast", [.86, .82, .81], frames=(13, 15, 16))[-1])
+        self.assertTrue(run("contrast", [.86, .85, .81], (32, 80, 128))[-1].probe)
+        self.assertTrue(run("stable", [.86, .84, .81])[-1].probe)
+        self.assertTrue(run("stable", [.86, .78, .79])[-1].probe)
+        for rule in ANCHOR[1:]:
+            self.assertEqual(run(rule, [.82]*3, (80, 96, 80)),
+                             [None, None, Step(16.2, 1408, -160, True)])
+
+    def test_probe_count_uses_decision_frame_and_tolerance(self):
+        steps = [Step(i+.2, 1408, -160, i != 24) for i in (19, 20, 22, 24)]
+        trace = RecoveryTrace([], steps, -1, 13)
+        self.assertEqual(near_probes([1440]*10 + [1441]*2 + [1408]*12, trace), 1)
+
+    def test_departure_matches_stationary_until_motion(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("chart generation needs numpy")
+        _, scan = [s for s in observations() if s[0]["run"] == "move_1"]
+        def run(mode, sign):
+            return episode(scan, "gaussian", "dim", mode, 146001, sign, "columns", methods=ANCHOR)
+        first, before, _ = run("still", 0)
+        when = resume_time(146001)
+        k = int(when)-11
+        for sign in (-1, 1):
+            second, after, _ = run("depart", sign)
+            self.assertEqual(first[:k], second[:k])
+            self.assertGreater(sign*(second[k]-first[k]), 0)
+            self.assertEqual(len(set(second[16:])), 1)
+            for m in ANCHOR:
+                self.assertEqual(before[m].positions[:k], after[m].positions[:k])
+                self.assertEqual([s for s in before[m].steps if s.start < when],
+                                 [s for s in after[m].steps if s.start < when])
+
     def test_common_windows_and_wrong_start_attribution(self):
         finish = [Step(i+.2, 1300, 48) for i in (21, 25, 30)]
         t = RecoveryTrace([1408]*8+[1344]*8+[1408]*3+[1375]*5, [], -1, 13,

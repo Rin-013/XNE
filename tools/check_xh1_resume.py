@@ -6,7 +6,7 @@ import sys
 
 from .check_xh1_forecast import resume_time
 from .check_xh1_loop import FIRST, STOP
-from .check_xh1_probe import CLIPPING, GUARDS, RECOVER, observations, trial
+from .check_xh1_probe import ANCHOR, CLIPPING, GUARDS, RECOVER, observations, trial
 
 LAST_STOP = 28
 WIDTH = .125
@@ -32,26 +32,39 @@ def score(truth, trace, restart=None):
             len(finishes), len(wrong), len(moving), sum(s.start in wrong for s in moving))
 
 
-def report(seeds, output, *, guards=False, clipping=False):
-    methods = CLIPPING if clipping else GUARDS if guards else RECOVER
+def near_probes(truth, trace):
+    """Count probes requested on frames 20+ already within focus tolerance."""
+    return sum(step.probe and step.start >= STOP
+               and abs(round(step.origin)-truth[int(step.start)-FIRST]) <= 32
+               for step in trace.steps)
+
+
+def report(seeds, output, *, guards=False, clipping=False, anchor=False):
+    methods = ANCHOR if anchor else CLIPPING if clipping else GUARDS if guards else RECOVER
+    modes = ("double_turn", "resume", "still", "flat")
+    if anchor:
+        modes += ("depart",)
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["noise", "light", "model", "motion", "method", "n", "active_pct",
                      "active_mae", "rest_mae", "failed", "held", "late", "moves", "finishes",
-                     "wrong_finish", "in_motion", "wrong_in_motion"])
+                     "wrong_finish", "in_motion", "wrong_in_motion"] + (["near_probes"] if anchor else []))
     for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
         _, scan = [s for s in observations() if s[0]["run"] == name]
         for profile in PROFILES:
             for light in ("normal", "dim"):
-                for mode in ("double_turn", "resume", "still", "flat"):
+                for mode in modes:
                     signs = (0,) if mode in ("still", "flat") else (-1, 1)
                     metrics = {key: [] for key in methods}
                     for sign in signs:
                         for seed in seeds:
                             truth, traces, _ = episode(scan, model, light, mode, seed, sign,
                                                        profile, methods=methods)
-                            restart = resume_time(seed) if mode == "resume" else None
+                            restart = resume_time(seed) if mode in ("resume", "depart") else None
                             for key, trace in traces.items():
-                                metrics[key].append(score(truth, trace, restart))
+                                values = score(truth, trace, restart)
+                                if anchor:
+                                    values += (near_probes(truth, trace),)
+                                metrics[key].append(values)
                     for method, results in metrics.items():
                         columns = list(zip(*results, strict=True))
                         writer.writerow([profile, light, model, mode, method, len(results),
@@ -65,7 +78,8 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--guards", action="store_true", help="check both defocus directions")
     group.add_argument("--clipping", action="store_true", help="estimate noise at each chart phase")
+    group.add_argument("--anchor", action="store_true", help="test contrast loss before restarting")
     args = parser.parse_args()
-    start = 143000 if args.clipping else 139000 if args.guards else 136000
+    start = 147000 if args.anchor else 143000 if args.clipping else 139000 if args.guards else 136000
     seeds = range(start, start+100) if args.validation else range(start-1000, start-980)
-    report(seeds, sys.stdout, guards=args.guards, clipping=args.clipping)
+    report(seeds, sys.stdout, guards=args.guards, clipping=args.clipping, anchor=args.anchor)

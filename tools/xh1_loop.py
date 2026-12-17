@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from math import isfinite, sqrt
 
 from .calibrate_xh1_restart import calibration
-from .xh1_chart import BAND_SIZE, defocus
+from .xh1_chart import BAND_SIZE, defocus, measure
 from .xh1_travel import PROFILES, UPPER
 
 PROFILE = PROFILES["pause"]
@@ -77,12 +77,16 @@ class Reachable:
 class Tracker:
     """Consume one settled crop per poll. The lens state is known in this fixture."""
 
-    def __init__(self, method, model, *, finish=None, exposure=None, local=False):
+    def __init__(self, method, model, *, finish=None, exposure=None, local=False, restart=None):
         if method not in ("range", "immediate", "guarded", "calibrated", "fast", "persist", "rapid", "direct"):
             raise ValueError("Unknown chart controller")
         self.method = method
         self.model = model
         self.local = local
+        if restart is not None and (method != "direct" or restart not in ("wait", "contrast", "stable")):
+            raise ValueError("Expected a direct controller with a known restart rule")
+        self.restart = restart
+        self.anchor = None
         if finish not in (None, "pair", "triple", "endpoints", "interim"):
             raise ValueError("Unknown probe return rule")
         if finish in ("endpoints", "interim") and exposure not in (.125, .5):
@@ -117,9 +121,38 @@ class Tracker:
             floor = 64 if crop.count(0) >= 16 else 32
             self.reachable = self.reachable.advance(frame, choices, floor)
 
-    def trigger(self, frame, distance, clipped):
+    def wait_for_third(self, frame, position, crop, distance, clipped):
+        """Defer a weak restart by at most one consecutive reading."""
+        previous, self.anchor = self.anchor, None
+        if not self.restart or distance is None or not clipped:
+            return False
+        weak = 64 < distance <= 112
+        if self.restart == "wait":
+            return weak
+        bands = measure(crop)
+        if bands is None:
+            return False
+        consecutive = previous is not None and previous[:2] == (frame-1, position)
+        if self.restart == "stable":
+            if distance > 64:
+                self.anchor = frame, position, bands[0], False
+            return (weak and consecutive and min(previous[2], bands[0]) > .80
+                    and abs(previous[2]-bands[0]) < .02)
+        # Restore the two-reading response after sustained loss of contrast.
+        if distance <= 64:
+            self.anchor = frame, position, bands[0], False
+        elif consecutive:
+            _, _, reference, dropped = previous
+            lower = reference - bands[0] >= .025
+            self.anchor = frame, position, reference, lower
+            return weak and not (lower and dropped)
+        return weak
+
+    def trigger(self, frame, distance, clipped, defer=False):
         self.count = self.count+1 if self.warning == frame-1 else 1
         self.warning = frame
+        if defer:
+            return self.count >= 3
         if self.method == "immediate":
             return True
         if self.method in ("fast", "rapid", "persist"):
@@ -139,10 +172,11 @@ class Tracker:
         if self.pending and frame-self.pending[0] > 3:
             self.pending = None
         if crop is None or len(crop) != 2*BAND_SIZE:
-            self.warning = None
+            self.warning = self.anchor = None
             return None
         distance = self.distance(crop)
         clipped = crop.count(0) >= 16
+        defer = self.wait_for_third(frame, position, crop, distance, clipped)
         floor = 64 if clipped else 32
         if previous and distance is not None and distance > 32:
             step, target = previous
@@ -157,7 +191,7 @@ class Tracker:
                     and position == step.origin+step.delta
                     and forward in choices and abs(forward-target) <= 32):
                 self.finished = True
-                self.warning = self.close = None
+                self.warning = self.close = self.anchor = None
                 return Step(frame+LAG, position, sign*min(distance, abs(target-position), MAX_STEP))
         if not self.pending and self.method in ("calibrated", "fast"):
             floor = calibration(self.model)[clipped][-1]
@@ -168,20 +202,20 @@ class Tracker:
             return None
         choices = candidates(position, distance)
         if not choices:
-            self.warning = self.pending = None
+            self.warning = self.pending = self.anchor = None
             return None
         returning = self.pending is not None
         if returning:
             prior, before = self.pending
-            self.pending = None
+            self.pending = self.anchor = None
             target = match(before, choices, frame-prior)
             if target is None:
                 return None
         else:
             direct = self.method == "direct" and len(choices) == 1 and distance > PROBE
-            if not direct and not self.trigger(frame, distance, clipped):
+            if not direct and not self.trigger(frame, distance, clipped, defer):
                 return None
-            self.warning = self.close = None
+            self.warning = self.close = self.anchor = None
             if len(choices) == 2:
                 if self.method == "range":
                     return None
