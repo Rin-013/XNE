@@ -2420,3 +2420,36 @@ calculation checked 38,400 paths and 216 rows. Local raw log SHA-256
 is `4a222ae469c6b36fd2723bc20f967b4f64c7211c0fd1b38667c2474044712d65`.
 All 193 tests and both seed 42 benchmark comparisons passed. No guest
 or camera behavior is inferred from these chart trials.
+
+### Finishing a capped probe return trial design
+
+Short-exposure control traces at `28fdade` showed 395 of 516 dim
+disc failures ending over 32 and at most 64 units from focus. Across
+both models and lights, excluding flat controls, 1,740 post-stop
+moves of 256 immediately followed a probe. The subject was still
+over 32 ahead at the endpoint on 979 of those moves and over 32
+behind on one. This diagnostic used the actual subject positions.
+The controller must rely on delivered measurements.
+
+Keep handoff and the nine scenes in the confirmation study. When
+the usual post-probe match requests more than 256 units and the
+estimated residual exceeds 32, remember that estimate for just
+the first settled reading after the capped return. Expire on missing
+delivery or after three periods. Permit a single forward correction
+if the latest distance exceeds 32 and the forward candidate agrees
+with the estimate within 32. Do not overshoot either estimate.
+Keep ordinary logic on rejection, never chain and do not change
+the restart threshold. Compare this pair of readings with a stricter
+variant that also requires the estimate before the probe to agree
+within 32. No special treatment of any frame number or motion class.
+
+Use development seeds 132000–132019 and held-out seeds 133000–133099.
+Use seed 134000 for 2,000 paired resamples. The primary comparison
+is the pair against handoff on turns with one eighth period exposure.
+Require fewer recovery failures, more final holds and fewer late
+reversals in each light, no lost stationary holds, no additional
+renewed stationary reversals and no extra recovery failures on
+the surprise changes. Check direction at launch separately for
+the new corrections. Include both exposure lengths and the same
+flat and delivery controls. Also check how many actions precede
+the stop because agreement across old readings may hide a new turn.
