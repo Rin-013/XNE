@@ -88,8 +88,11 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Check dim observations after simulated lens travel](docs/evaluation.md#travel-changes-the-ranking).
   Black clipping correction improved request-time estimates, but
   moving targets met the three-frame tolerance less often at arrival.
-- [ ] Test whether predicting motion through arrival improves the
-  three-frame results without introducing hunting when the subject stops.
+- [x] [Test motion forecasts through arrival](docs/evaluation.md#arrival-forecast-results).
+  The trend predictor reduced reversals after stopping. The neural
+  model reduced moving error but could suggest motion at rest.
+- [ ] Test a zero-motion correction for the portable neural predictor
+  against the moving, stopping and hidden-reversal controls.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

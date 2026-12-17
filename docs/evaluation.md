@@ -660,3 +660,120 @@ hypothetical request.
   recorded destinations. Check p95, stopped error, reversals, coverage
   and regressions on the other controls before recommending a method.
   Never interpret this comparison as a test on physical equipment.
+
+### Forecast implementation
+
+The [arrival trend](../xne/sim.py) uses up to five consecutive estimates.
+It compares the median of pairwise slopes with the last two increments.
+Project the five-point line only if the slopes agree in sign and both
+exceed 0.006 of travel per period in magnitude, inclusive. Switch to the
+last three samples when they show a consistent new direction or speed.
+This requires a recent slope above 0.010 in magnitude, a midpoint error
+below 40% of that slope's magnitude and either a sign change or a
+magnitude above 1.3 times the median slope. Otherwise, when motion
+is uncertain, use the median of up to three recent positions.
+Hold changes within 0.008 of travel. These are development choices.
+Shortening the forecast reduced accuracy on moving controls. The
+chosen version uses the full horizon.
+
+At each decision the chart model can use all estimated positions
+through the last timely preview. The intervening six synthetic draws
+use an independent NumPy generator seeded with [episode seed, 1].
+The original stream supplies the reference, index 7 and, when timely,
+index 8. This preserves the earlier corrected estimate in the original
+motion trials. The forecast horizons are 3.918 and 4.685 periods,
+including observation age at the decision. Neither predictor receives
+the direction, onset, displacement cap, change schedule or actual
+request time. The frozen FocusNet checkpoint was trained at horizon
+3, so it is extrapolating. Positions are normalized by 2048.
+
+The early stop and reversal occur five periods after the reference.
+On reversal the target retraces its path at the same speed, bounded by
+the displacement cap in either direction. The future-change controls
+share every input and prediction with the original motion until the
+decision. The stopped-track measures use only the next 12 forecasts,
+exclude the transition from the original decision and report error
+only on accepted forecasts. The lens never moves in that control.
+
+### Arrival forecast results
+
+**No preregistered predictor passed both lighting conditions.** On moving trials
+the trend forecast improved the three-frame count over the recorded
+destination in normal light but missed it by two in dim light.
+Float FocusNet showed the opposite pattern. All forecasts had lower
+mean arrival error than the latest observation under both lights.
+The comparison includes fallback to the recorded destination after
+a missing observation. Keep the methods experimental.
+
+| Original motion, 1,000 trials per light | Normal MAE / p95 | Normal three frames | Dim MAE / p95 | Dim three frames |
+|---|---:|---:|---:|---:|
+| Recorded destination | 340.70 / 778.00 | 109 | 340.70 / 778.00 | 109 |
+| Latest chart estimate | 138.71 / 249.78 | 70 | 160.68 / 281.54 | 88 |
+| Five-point line | 96.43 / 239.64 | 115 | 132.32 / 313.50 | 100 |
+| Alpha-beta | 99.25 / 230.11 | 65 | 129.98 / 283.90 | 86 |
+| Arrival trend | 96.64 / 264.68 | 143 | 143.49 / 341.10 | 107 |
+| FocusNet | 80.41 / 206.06 | 107 | 125.12 / 319.82 | 131 |
+| Fixed-point FocusNet | 80.68 / 203.90 | 111 | 125.26 / 317.82 | 126 |
+
+Each light reuses the same 250 seeds across two directions and two
+blur models. Only 750 trials per light admitted any single integer
+destination within 32 units of all three targets. The count includes
+subjects that stopped at the displacement cap. The portable network
+cleared the two numerical thresholds on these moving trials, but this
+post hoc check missed the broader stability requirements. Its p95
+in dim light was worse than using the latest observation.
+
+In an exploratory paired bootstrap, the trend's normal-light gain
+over latest-only was 7.3 percentage points (95% interval 2.5 to 11.8).
+Against the recorded destination the gain was 3.4 points (0.0 to 6.6).
+In dim light FocusNet gained 2.2 points against the recorded destination
+(0.1 to 4.3). Resample 250 seed indices with replacement 2,000 times
+using NumPy default_rng(73000), keeping the four cases per seed
+together. Use the 2.5th and 97.5th percentiles of the paired mean
+difference. These intervals do not cover model or calibration error.
+
+**Stops and turns matter.** On early stops in normal light the trend
+held all 1,000 cases. It averaged 0.006 proposal reversals over the
+next 12 observations, versus 1.584 for latest-only. Both accepted all
+12,000 observations. In dim light each accepted 11,163. The trend
+reduced reversals from 4.717 to 1.391 but increased stopped error
+from 24.33 to 33.10 units. In normal light it cut mean error on early
+reversals from 178.87 to 62.74, but held only 30 of 1,000 cases.
+On a reversal at decision, the same predictor increased mean error
+from 124.42 to 242.03. No method could see the change in advance.
+
+**Check the portable model at rest.** A constant estimate of 1408
+at the longer horizon produced 1442 in floating point and 1445 in
+fixed point. Both exceed the 32-unit tolerance. For normal-light
+early stops the float and fixed methods held 879 and 811 trials
+respectively. The fixed-point version gained two and lost 70.
+Exact integer parity alone cannot establish useful focus behavior.
+
+### Reproducing arrival forecasts
+
+Use the [paired summaries](../evidence/xh1-af-forecast.csv) and
+the frozen checkpoint from the sustained autofocus comparison.
+Run from the repository root with the virtual environment active.
+
+```sh
+python -m tools.check_xh1_forecast --validation --model artifacts/focusnet.pt
+```
+
+Without the checkpoint, omit `--model` to run only the classical
+methods and recorded destinations. Without `--validation` the tool
+uses development seeds. NumPy generates pixels. PyTorch is required
+only for loading and comparing neural models.
+
+The protocol is in `147dfa0`, the forecast in `fd4303d` and the
+additional integer replay in `5b4bd39`. The latter reused all 12,000
+cases and preserved the earlier forecasts exactly. On Darwin 27.2.0
+arm64 with Python 3.13.7, NumPy 2.5.5 and PyTorch 2.15.0, the native
+C kernel agreed with the Q12 Python reference on 116,842 input vectors,
+including intermediate frames and stopped controls. The C check used
+the [existing exported header](embedded-runtime.md#build-and-measurement).
+A separate aggregation verified all 336 summary rows, including the
+integer feasibility check and the equal forecasts for hidden changes.
+Local per-trial records have SHA-256
+`64687d84b91bf6392daef24e0869e27c7e4586656ef9b3deec2bf53877aa2f2f`.
+These are observation-only simulations. The recorded requests are
+fixed comparators, not new stock measurements. No firmware ran.
