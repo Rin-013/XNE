@@ -29,6 +29,32 @@ Synthetic simulation is not a reproduction of stock AF. Compare neural methods w
 
 ## Offline focus tools
 
+### Combine an X-H1 focus bracket on your Mac
+
+The X-H1 has a [FOCUS BKT mode](https://app.fujifilm-dsc.com/en/manual/x-h1/menu_shooting/shooting_setting/index.html).
+For an existing bracket of a still subject, put just that sequence of
+full-size JPEGs in one folder. From the XNE directory, run
+
+```sh
+.venv/bin/python -m xne.stack --align path/to/bracket/*.JPG -o stacked.png
+```
+
+This needs Pillow. It combines the sharpest regions into a new PNG
+without changing the originals. No camera connection or firmware is
+needed. Use matching exposure, color profile and dimensions. For RAF,
+first export matching 8-bit RGB JPEGs or PNGs. The first image anchors
+the framing. `--align` corrects small shifts and changes in magnification
+and crops to the overlap. Omit it for prealigned images.
+
+Inspect fine edges and moving objects for halos or ghosting. The output
+keeps a shared RGB ICC profile and drops EXIF. See the
+[synthetic tests and limitations](docs/stacking.md).
+
+### Emulator research
+
+Read the [firmware terms and deployment review](docs/public-hardware-research.md#x-h1-215-deployment-review)
+before considering firmware work.
+
 To run the [firmware-driven scan](docs/xh1-startup-analysis.md#scan-duration-and-sustained-af-s)
 on the configured Mac, use the local long-scan fixture and private
 X-H1 2.15 update. The command prints the guest position history,
@@ -61,6 +87,8 @@ displayed `!AF`. The control issued only the shared startup command.
 The lens simulates drive timing. Optical focus and real-camera gains
 remain unverified. Running without flags retains the original baseline.
 
+### Pick a frame from a burst
+
 To pick a sharp frame from a stationary burst, use equal-size JPEG or PNG
 files with matching framing and exposure. This works without FujiMod.
 
@@ -80,7 +108,8 @@ FocusNet and the classical predictors.
 
 ## First camera session
 
-Follow [docs/first-session.md](docs/first-session.md) for Windows USB snapshots, offline metadata analysis, and firmware fingerprinting. The tools do not open or command a camera. Hardware measurements remain unverified until an owner-operated session.
+Follow [docs/first-session.md](docs/first-session.md) for macOS or Windows
+inventory after separate owner approval. Hardware measurements remain unverified.
 
 ## Embedded inference and emulator research
 

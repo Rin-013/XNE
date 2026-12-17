@@ -137,6 +137,8 @@ Only offline work is currently authorized.
   animals and birds. Measure missed subjects and unwanted switches.
 - [ ] Test low-light tracking, focus peaking and best-frame selection.
   Compare keeper rate and processing delay on held-out bursts.
+- [x] Add [offline focus stacking](docs/stacking.md) for exported brackets.
+  Measure detail, alignment, ghosting and resource use on synthetic inputs.
 - [ ] Test exposure assistance, denoising, HDR and focus stacking on
   existing captures. Check fine detail, motion artifacts and processing cost.
 - [ ] Evaluate automated bracketing and stabilization only if the required

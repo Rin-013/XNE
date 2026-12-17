@@ -5,6 +5,11 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageFilter, ImageOps, ImageStat
 
 
+def edge_map(image):
+    gray = image.convert("L")
+    return ImageChops.difference(gray, gray.filter(ImageFilter.GaussianBlur(1)))
+
+
 def detail(image, box=None):
     width, height = image.size
     left, top, right, bottom = box or (width // 4, height // 4, width - width // 4,
@@ -12,8 +17,7 @@ def detail(image, box=None):
     if not (0 <= left < right <= width and 0 <= top < bottom <= height):
         raise ValueError("region outside image or empty")
     region = (left, top, right, bottom)
-    gray = image.crop(region).convert("L")
-    edges = ImageChops.difference(gray, gray.filter(ImageFilter.GaussianBlur(1)))
+    edges = edge_map(image.crop(region))
     return ImageStat.Stat(edges).rms[0], region, edges
 
 

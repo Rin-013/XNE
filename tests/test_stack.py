@@ -1,0 +1,108 @@
+import random
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+try:
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
+except ImportError:
+    Image = None
+
+
+@unittest.skipUnless(Image, "optional Pillow dependency")
+class StackTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.paths = [self.root / "near.png", self.root / "far.png"]
+        self.sharp = Image.new("RGB", (320, 240), "#23344b")
+        rng = random.Random(45)
+        draw = ImageDraw.Draw(self.sharp)
+        for _ in range(1200):
+            x, y = rng.randrange(320), rng.randrange(240)
+            draw.rectangle((x, y, x + 6, y + 4), fill=tuple(rng.randrange(256) for _ in range(3)))
+        self.blurred = self.sharp.filter(ImageFilter.GaussianBlur(3))
+        for path, box in zip(self.paths, [(0, 0, 160, 240), (160, 0, 320, 240)]):
+            frame = self.blurred.copy()
+            frame.paste(self.sharp.crop(box), box)
+            frame.save(path)
+
+    def test_both_depths_improve(self):
+        from xne.stack import stack
+        for paths in (self.paths, self.paths[::-1]):
+            result = stack(paths)
+            self.assertEqual(result.size, self.sharp.size)
+            delta = ImageChops.difference(result, self.sharp)
+            for box in ((10, 10, 140, 230), (180, 10, 310, 230)):
+                self.assertLess(max(ImageStat.Stat(delta.crop(box)).mean), 1)
+
+    def test_alignment_recovers_small_translation_and_crops_edges(self):
+        from xne.stack import _proxy, _register, stack
+        moved = ImageChops.offset(self.sharp, 4, -3)
+        scale, dx, dy = _register(_proxy(self.sharp), _proxy(moved))
+        self.assertAlmostEqual(scale, 1, places=3)
+        self.assertAlmostEqual(dx * 320, 4, delta=0.25)
+        self.assertAlmostEqual(dy * 240, -3, delta=0.25)
+        self.sharp.save(self.paths[0])
+        moved.save(self.paths[1])
+        aligned = stack(self.paths, align=True)
+        self.assertTrue(290 < aligned.width < 320)
+        self.assertTrue(210 < aligned.height < 240)
+        self.assertGreater(min(aligned.convert("L").getextrema()), 0)
+
+    def test_small_focus_breathing(self):
+        from xne.stack import _proxy, _register
+        enlarged = self.sharp.transform(self.sharp.size, Image.Transform.AFFINE,
+                                         (0.99, 0, 1.6, 0, 0.99, 1.2), Image.Resampling.BICUBIC)
+        scale, dx, dy = _register(_proxy(self.sharp), _proxy(enlarged))
+        self.assertAlmostEqual(scale, 1 / 0.99, delta=0.002)
+        self.assertAlmostEqual(dx * 320, 0, delta=0.25)
+        self.assertAlmostEqual(dy * 240, 0, delta=0.25)
+
+    def test_moving_high_contrast_object_does_not_repeat(self):
+        from xne.stack import stack
+        for path, x in zip(self.paths, [32, 210]):
+            image = Image.new("RGB", (320, 240), "black")
+            ImageDraw.Draw(image).rectangle((x, 60, x + 40, 120), fill="white")
+            image.save(path)
+        result = stack(self.paths)
+        self.assertEqual(result.getpixel((50, 80)), (255, 255, 255))
+        self.assertEqual(result.crop((170, 20, 290, 160)).getbbox(), None)
+
+    def test_jpeg_orientation_privacy_and_no_overwrite(self):
+        from xne.stack import main
+        source = self.root / "left.jpg"
+        exif = Image.Exif()
+        exif[274] = 6
+        exif[315] = "private"
+        self.sharp.transpose(Image.Transpose.ROTATE_90).save(source, exif=exif)
+        original = source.read_bytes()
+        output = self.root / "stack.png"
+        args = ["stack", str(source), str(self.paths[1]), "-o", str(output)]
+        with patch("sys.argv", args), redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            main()
+            with Image.open(output) as result:
+                self.assertEqual(result.size, self.sharp.size)
+                self.assertFalse(result.getexif())
+            saved = output.read_bytes()
+            with self.assertRaises(SystemExit) as error:
+                main()
+            self.assertEqual(error.exception.code, 2)
+            self.assertEqual(output.read_bytes(), saved)
+            self.assertEqual(source.read_bytes(), original)
+
+    def test_rejects_invalid_brackets(self):
+        from xne.stack import stack
+        with self.assertRaises(ValueError):
+            stack(self.paths[:1])
+        for image in (Image.new("RGBA", self.sharp.size), Image.new("L", (32, 32))):
+            image.save(self.paths[1])
+            with self.assertRaises(ValueError):
+                stack(self.paths)
+        self.sharp.save(self.paths[1], icc_profile=b"other profile")
+        with self.assertRaises(ValueError):
+            stack(self.paths)
