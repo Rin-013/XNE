@@ -92,6 +92,32 @@ class IncomingTests(unittest.TestCase):
                 self.assertEqual(score(truth, traces["half_period"])[3], 1)
                 self.assertEqual(score(truth, traces["unclipped"])[3], 0)
 
+    def test_shortened_move_can_trigger_a_false_restart_while_in_tolerance(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("requires NumPy")
+        _, scan = (s for s in observations() if s[0]["run"] == "move_1")
+        for seed, light, profile in ((247067, "dim", "raf_4x"), (247017, "normal", "columns")):
+            args = scan, "gaussian", light, "late_return", seed, -1
+            opts = dict(methods=("local_guard", "unclipped"), noise_profile=profile,
+                        durations=(.125,))
+            truth, traces, _ = trial(*args, **opts)[.125]
+            base, changed = traces.values()
+            self.assertEqual((score(truth, base)[3], score(truth, changed)[3]), (0, 1))
+            self.assertEqual(len(changed.shortened), 1)
+            probe = changed.steps[-1]
+            self.assertTrue(probe.probe)
+            self.assertEqual(probe.start, 34.2)
+            self.assertLess(abs(probe.origin-truth[-1]), 32)
+            with patch("tools.check_xh1_loop.END", 43), patch("tools.check_xh1_probe.END", 43):
+                longer, paths, _ = trial(*args, **opts)[.125]
+            self.assertEqual(longer[:len(truth)], truth)
+            self.assertEqual(paths["unclipped"].positions[:len(truth)], changed.positions)
+            errors = [abs(round(x)-y) for x, y in zip(paths["unclipped"].positions, longer)]
+            self.assertTrue(all(e > 32 for e in errors[-9:-6]))  # frames 35–37
+            self.assertTrue(all(e <= 32 for e in errors[-6:]))
+
     def test_stopped_subject_and_reversals(self):
         try:
             import numpy

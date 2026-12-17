@@ -209,6 +209,12 @@ and recovery are open feasibility questions. There is no installable build.
   The stricter rule reduced wrong returns from 1,102 to 912 on short
   exposures. It lost 13 recoveries and increased late reversals. Check
   subsequent probes before adopting any change to the controller.
+- [x] [Test shorter returns toward approaching subjects](docs/evaluation.md#approaching-subject-results).
+  The full forecast lost recoveries. The [half-period version](docs/evaluation.md#half-period-results)
+  helped short exposures but was unreliable with clipped readings.
+  [Skipping clipped images](docs/evaluation.md#clipping-check-results)
+  gained 74 recoveries and lost two against local. Both losses involved
+  fresh searches while already within tolerance. Keep it experimental.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

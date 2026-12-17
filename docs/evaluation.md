@@ -4860,3 +4860,54 @@ for seeds 247000–247099 against the local controller and the same
 half-period adjustment without checking clipping. Keep the motion,
 light, noise and rejection criteria. Resample whole seeds 10,000
 times using seed 248000.
+
+### Clipping check results
+
+**Leave the default unchanged.** On [19,200 short-exposure trials](../evidence/xh1-af-unclipped.csv)
+the clipping check preserved the stationary and flat trajectories,
+but two subjects still lost sustained recovery after a late turn.
+The table compares each candidate with the local guard.
+
+| Method | Recovery gains | Losses | Wrong probe starts | Wrong returns | Late reversals |
+|---|---:|---:|---:|---:|---:|
+| Local | — | — | 11957 | 1247 | 17919 |
+| Half period | 113 | 13 | 11973 | 1247 | 17880 |
+| Require unclipped images | 74 | 2 | 11959 | 1247 | 17890 |
+
+Requiring unclipped images avoided 11 of 13 lost recoveries but
+also gave up 39 gains. Compared with local, the net gain was 72
+(95% paired interval 32 to 119) and the reduction in late reversals
+was 29 (4 to 62). Eleven seeds contributed gains and two contributed
+losses. Sixty-seven gains came on fixed late turns and seven on
+variable turns. All 361 changed drives pointed toward the subject
+at launch. Wrong starts on later probes increased by two. There
+were no lost complete holds. The simulated image threshold has no
+established equivalent on the camera.
+
+In both [regression cases](../tests/test_xh1_incoming.py), frames
+33 and 34 estimated an error of 40. True absolute errors were
+about 25 on 247067 and 20 on 247017, within the 32-unit threshold.
+Both new searches started at 34.2 and drove away from the subject.
+Both subjects were out of tolerance on 35–37 and back within it
+from 38 through 43. This cost five periods before the next three
+consecutive sharp frames, compared with local.
+
+As a follow-up, extend only the 361 changed paths through frame 43
+by setting END in both replay modules as in the regression test.
+The original lens and target positions through 35 and moves before 35 matched.
+The local guard held all of frames 36–43 in 208 cases, versus 314
+with the clipping check. Six holds were lost and 112 gained. The
+last three frames were sharp in 324 versus 351 cases, with ten
+lost and 37 gained. These are selected paths. Extending the trial
+does not erase the original failures or establish a camera gain.
+
+Run at 3a77190 with the preceding environment. A separate summary
+run matched the independent aggregation of all 57,600 rows byte
+for byte. Replayed all 361 changes and verified delivery, clipping,
+timing, direction and recovery. The command below emits the table.
+Append `--raw` for SHA-256
+`dff91cca8a5241a408f6c6b9e113cf51f378c2e2ef6e03c487d85d70fe380bf2`.
+
+```sh
+.venv/bin/python -m tools.check_xh1_probe_trend --validation --unclipped
+```
