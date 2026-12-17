@@ -1,0 +1,54 @@
+import unittest
+
+from tools.check_xh1_forecast import episode, observations, reversals, scores, track
+from tools.check_xh1_chart import trial
+
+
+class ForecastTests(unittest.TestCase):
+    def test_ramp_stop_and_gap(self):
+        ramp = list(range(500, 701, 40))
+        for horizon in (2.5, 4.0):
+            result = list(track(ramp + [700] * 4, horizon))
+            self.assertEqual(result[5]["trend"], 700 + 40*horizon)
+            self.assertEqual(result[-1]["trend"], 700)
+        history = ramp + [None, 1500, 1500]
+        reset = list(track(history, 4))
+        self.assertTrue(all(v is None for v in reset[-3].values()))
+        self.assertEqual(reset[-2:], list(track(history[-2:], 4)))
+        self.assertTrue(all(0 <= y <= 2048 for row in track([0, 2048]*5, 4)
+                            for y in row.values()))
+
+    def test_three_frames_must_share_one_integer_position(self):
+        rows = [(800, frames, {"guest": 890, "trend": 800}, [])
+                for frames in ((768, 800, 832), (768.5, 800, 832.5), (768, 800, 833))]
+        self.assertEqual(scores(rows, "trend")[5:7], [1, 1])
+        missing = [(800, (780, 800, 820), {"guest": 850, "trend": None}, [])]
+        self.assertEqual(scores(missing, "trend")[:7], [1, 50, 50, 1, 0, 0, 1])
+        self.assertEqual(reversals([10, 20, 20, 15, None, 5, 0, 0, 1]), 2)
+
+    def test_earlier_motion_and_hidden_changes(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("noise generation requires numpy")
+        for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
+            _, scan = [s for s in observations() if s[0]["run"] == name]
+            for light in ("normal", "dim"):
+                args = scan, model, light, -1, 71000
+                truth, frames, predictions, later = episode(*args, "moving")
+                self.assertFalse(later)
+                prior, estimates = trial(*args, settle=True)
+                self.assertAlmostEqual(prior[0], truth)
+                for old, new in zip(prior[1], frames, strict=True):
+                    self.assertAlmostEqual(old, new)
+                self.assertEqual(predictions["latest"], estimates[-1])
+                for mode in ("late_reverse", "late_stop"):
+                    changed, _, repeated, _ = episode(*args, mode)
+                    self.assertEqual(predictions, repeated)
+                    self.assertNotAlmostEqual(truth, changed)
+                # The recorded request is a scoring timestamp, unavailable to predictors.
+                shifted = (dict(scan[0], tick=scan[0]["tick"] + 800000), *scan[1:])
+                self.assertEqual(episode(shifted, *args[1:], "moving")[2], predictions)
+                stopped, frames, _, after = episode(*args, "stop")
+                self.assertEqual(frames, (stopped,) * 3)
+                self.assertEqual(len(after), 12)

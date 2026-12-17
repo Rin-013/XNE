@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from math import cos, pi, sin, tau
 from random import Random
-from statistics import mean
+from statistics import mean, median
 
 def clamp(x, lo=0.0, hi=1.0):
     return max(lo, min(hi, x))
@@ -124,6 +124,33 @@ class WindowVelocity:
         slope = _slope(self.history)
         prediction = sum(self.history) / n + slope * (center + f[3] * 10)
         return 1 - abs(prediction % 2 - 1)
+
+
+class ArrivalTrend:
+    """Check a five-sample line against the recent direction before projecting."""
+    def __init__(self):
+        self.history = []
+        self.previous = None
+
+    def __call__(self, f):
+        self.history = (self.history + [f[0]])[-5:]
+        xs = self.history
+        prediction = median(xs[-3:])
+        if len(xs) >= 3:
+            trend = median((x - y) / (i - j) for i, x in enumerate(xs)
+                           for j, y in enumerate(xs[:i]))
+            a, b, c = xs[-3:]
+            recent = (c - a) / 2
+            horizon = f[3] * 10
+            # Two consistent increments can signal a turn or new acceleration.
+            if (abs(recent) > .010 and abs(b - (a+c)/2) < .4*abs(recent)
+                    and (abs(recent) > 1.3*abs(trend) or recent*trend < 0)):
+                prediction = clamp(c + recent*horizon)
+            elif min(abs(trend), abs(recent)) >= .006 and trend*recent > 0:
+                prediction = clamp(mean(xs) + _slope(xs) * ((len(xs)-1)/2 + horizon))
+        if self.previous is None or abs(prediction - self.previous) > .008:
+            self.previous = prediction
+        return self.previous
 
 
 class TurnVelocity:
