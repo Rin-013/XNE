@@ -2,7 +2,7 @@ from dataclasses import replace
 import unittest
 from unittest.mock import patch
 
-from tools.check_xh1_feedback import PROFILE, paths, prior_slots, trial
+from tools.check_xh1_feedback import PROFILE, fixed_paths, paths, prior_slots, trial
 from tools.check_xh1_path import FRAME, observations, trial as initial_trial
 from tools.check_xh1_travel import scores
 from tools.xh1_feedback import Preview, consensus, correction, protect_drift, read_pair, revise
@@ -84,6 +84,13 @@ class FeedbackTests(unittest.TestCase):
         self.assertIsNone(keep)
         self.assertEqual(refit.tail.endpoint, 1448)
         self.assertEqual(refit.tail.velocity, 8)
+        hold, early = fixed_paths(stopped, refit)
+        self.assertEqual(hold.tail.endpoint, 1448)
+        self.assertEqual(early.tail.endpoint, 1440)
+        self.assertEqual(hold.tail.velocity, 0)
+        self.assertEqual(early.tail.velocity, 0)
+        self.assertEqual(fixed_paths(None, None), (None, None))
+        self.assertEqual(fixed_paths(refit, refit), (refit, refit))
         self.assertEqual(apply([1400, 1408, 1416], True), (stopped, stopped))
         self.assertEqual(apply([None, None, 1416]), (None, stopped))
         self.assertEqual(apply([1400, 1510, 1416]), (None, stopped))
@@ -130,7 +137,7 @@ class FeedbackTests(unittest.TestCase):
             _, scan = [s for s in observations() if s[0]["run"] == name]
             for seed in range(93000, 93004):
                 def run(mode):
-                    return paths(scan, model, "normal", mode, seed, 1, drift=True)
+                    return paths(scan, model, "normal", mode, seed, 1, study="hold")
                 original, updates, target = run("moving")
                 for mode in ("late_stop", "late_reverse"):
                     self.assertEqual(original, run(mode)[0])

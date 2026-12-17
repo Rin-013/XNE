@@ -28,7 +28,7 @@ def prior_slots(samples, delays, clipped, start, decision):
     return slots
 
 
-def paths(scan, model, light, mode, seed, sign, *, stops=False, drift=False):
+def paths(scan, model, light, mode, seed, sign, *, study="feedback"):
     row, start, decision, _ = scan
     request = row["tick"]
     target, sequence, render = chart_scene(scan, model, light, 0 if mode == "still" else sign, seed, mode)
@@ -61,20 +61,32 @@ def paths(scan, model, light, mode, seed, sign, *, stops=False, drift=False):
         options[label + "_control"] = (revise(original, time, first, original.velocity, PROFILE)
                                         if update else None)
         options[label] = update
-    if stops or drift:
+    if study != "feedback":
         for label in ("median", "confirmed"):
             options[label] = consensus(original, time, capture, now["latest"], values, noisy,
                                        PROFILE, confirm=label == "confirmed")
         options["confirmed_control"] = options["all_control"] if options["confirmed"] else None
-    if drift:
+    if study in ("drift", "hold"):
         history = prior_slots(samples, delays, clipped, start, decision)
         options["preserve"], options["refit"] = protect_drift(
             options["confirmed"], capture, values, noisy, history, PROFILE)
+    if study == "hold":
+        options["hold"], options["early"] = fixed_paths(options["confirmed"], options["refit"])
     return original, options, target
 
 
-def trial(scan, model, light, mode, seed, sign, *, stops=False, drift=False):
-    original, options, target = paths(scan, model, light, mode, seed, sign, stops=stops, drift=drift)
+def fixed_paths(confirmed, refit):
+    """Hold the revised endpoint, or back up the forecast by one period."""
+    if refit == confirmed:
+        return confirmed, confirmed
+    motion = refit.tail
+    early = min(UPPER, max(0, motion.endpoint-motion.velocity))
+    return (revise(refit.original, refit.time, motion.endpoint, 0, PROFILE),
+            revise(refit.original, refit.time, early, 0, PROFILE))
+
+
+def trial(scan, model, light, mode, seed, sign, *, study="feedback"):
+    original, options, target = paths(scan, model, light, mode, seed, sign, study=study)
     request = scan[0]["tick"]
     _, frames = settled_targets(target, request)
     start = NOMINAL + (-(request+TRAVEL) % FRAME)/FRAME
@@ -92,7 +104,7 @@ def trial(scan, model, light, mode, seed, sign, *, stops=False, drift=False):
     return results
 
 
-def report(seeds, output, *, stops=False, drift=False):
+def report(seeds, output, *, study="feedback"):
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["light", "motion", "method", "n", "revised", "held", "gained", "lost",
                      "frame_mae", "p95", "travel", "reversals", "unfinished"])
@@ -100,11 +112,11 @@ def report(seeds, output, *, stops=False, drift=False):
     for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
         _, scan = [s for s in observations() if s[0]["run"] == name]
         scans.append((scan, model))
-    modes = (*MODES, "still") if stops or drift else MODES
+    modes = (*MODES, "still") if study != "feedback" else MODES
     for light in ("normal", "dim"):
         for mode in modes:
             signs = (0,) if mode == "still" else (-1, 1)
-            cases = [trial(scan, model, light, mode, seed, sign, stops=stops, drift=drift)
+            cases = [trial(scan, model, light, mode, seed, sign, study=study)
                      for scan, model in scans for sign in signs for seed in seeds]
             baseline = [max(c["original"][0]) <= 32 for c in cases]
             for method in cases[0]:
@@ -122,9 +134,15 @@ def report(seeds, output, *, stops=False, drift=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
-    parser.add_argument("--stops", action="store_true", help="include three-reading stop tests")
-    parser.add_argument("--drift", action="store_true", help="include slow tracking checks")
+    studies = parser.add_mutually_exclusive_group()
+    studies.add_argument("--stops", dest="study", action="store_const", const="stops",
+                         help="include three-reading stop tests")
+    studies.add_argument("--drift", dest="study", action="store_const", const="drift",
+                         help="include slow tracking checks")
+    studies.add_argument("--hold", dest="study", action="store_const", const="hold",
+                         help="include fixed slow forecasts")
+    parser.set_defaults(study="feedback")
     args = parser.parse_args()
-    start = 98000 if args.drift else 96000 if args.stops else 94000
+    start = {"feedback": 94000, "stops": 96000, "drift": 98000, "hold": 100000}[args.study]
     seeds = range(start, start+250) if args.validation else range(93000, 93050)
-    report(seeds, sys.stdout, stops=args.stops, drift=args.drift)
+    report(seeds, sys.stdout, study=args.study)
