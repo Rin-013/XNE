@@ -10,7 +10,7 @@ flowchart TD
  G[Future emulator trace] -.-> B
 ```
 
-Retain stock AF and mechanical protections. Separate subject recognition, state estimation, prediction, and actuation. Use timestamped samples and account for frame age and lens response. A low-confidence or late model abstains. Proposed target runtime: fixed-size tensors, bounded memory, quantized inference, allocation-free hot loop, latest observation queue, watchdog and stock fallback. No target runtime yet.
+Retain stock AF and mechanical protections. Separate subject recognition, state estimation, prediction, and actuation. Use timestamped samples and account for frame age and lens response. A low-confidence or late model abstains. Proposed target runtime: fixed-size tensors, bounded memory, quantized inference, allocation-free hot loop, latest observation queue, watchdog and stock fallback. The [portable observer](embedded-runtime.md#observation-deadlines) implements latest-frame checks and polled expiry offline. An independent watchdog and stock handoff remain unverified.
 
 Synthetic normalized focus position [0,1] is not a physical lens distance or PDAF value. Model features: current noisy observation and two successive differences, prediction horizon. Future replay format: timestamp, sequence ID, lens ID (non-serial), measurement, confidence, focal position if available, exposure, light/motion class, ground truth provenance. No invented camera access.
 

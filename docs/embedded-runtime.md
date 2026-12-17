@@ -20,3 +20,105 @@ python -m unittest discover -s tests -v
 Export writes a local C header and reports held-out synthetic float/fixed output differences and closed-loop metrics vs reactive/velocity. A model with poor tracking or quantization errors is rejected by the research lead; no real AF claim follows from the fixture.
 
 Future: profile memory/latency on real target under separately authorized temporary execution. Measure p50/p95/p99/max latency, stack, free RAM, deadline interference, power/thermal effects and fallback. For 60-signal AF model, define the exact observed signal schema before changing input dimensionality.
+
+## Observation deadlines
+
+The portable [observer](../runtime/observer.h) holds at most one frame
+and one normalized Q12 estimate. It has no device access. Its sole output
+is a reading for offline evaluation. No camera firmware participates in
+the host test.
+
+1. Initialize one observer per stream with a positive maximum age and a
+   confidence threshold in 1–4096. Both are caller inputs. The project
+   has no calibrated values for the X-H1. Confidence refers to input
+   quality and must come from outside FocusNet.
+2. A single owner serializes all calls and samples the same monotonic
+   clock when handling each event. Supply increasing capture times and
+   increasing nonzero sequence numbers. Save the original sequence with
+   each job. A newer frame immediately clears the older estimate even if
+   the new frame fails validation. Only start inference if `xne_offer`
+   accepts the frame.
+3. Submit the prediction or a nonzero failure code through `xne_finish`.
+   A newer frame supersedes pending work. Late or duplicate completions
+   cannot revive an old estimate. A valid completion may contain zero.
+4. Call `xne_poll` at use time. Only `XNE_READY` has an estimate. Every
+   other status means abstain, including when capture age reaches the
+   limit. Discard any previously displayed suggestion. A subsequent
+   valid frame can recover after a transient failure.
+5. Manual abort and clock reversal latch `XNE_ABORTED`. Drain workers and
+   discard old events before explicitly initializing another session.
+   Otherwise reused sequence numbers could match an old completion.
+
+Polling must continue independently of the worker. If the owner also
+stalls, this code cannot clear an external display or interrupt work.
+It supplies neither an independent watchdog nor a verified path back to
+stock AF. Calibrated input confidence, physical bounds and rate limits,
+hardware recovery and actual deadline margins remain unresolved.
+
+### Virtual X-H1 replay
+
+The [timing rows](../evidence/xh1-af-observer-timing.csv) match the
+[20 saved decisions](../evidence/xh1-af-observer.json) by run and request
+tick. The capture time used here is the **newest** simulated contrast
+frame read before the approach decision. Some estimates also depend on
+older points. One simulated frame spans 800,000 ticks. The replay offers
+the observation at its read tick, supplies the existing contrast estimate
+at the decision tick and polls at the request tick. It maps virtual
+positions 0–2048 to Q12 and assumes full confidence to isolate age.
+These are replay assumptions. No estimates go back to the guest.
+
+| Maximum age in simulated frames | Raw estimates kept / 8 | Contrast-checked estimates kept / 3 |
+|---:|---:|---:|
+| 8 | 0 | 0 |
+| 9 | 7 | 3 |
+| 10 | 7 | 3 |
+| 17 | 8 | 3 |
+
+The newest frames were already 8.13–16.07 periods old at request time.
+A wider deadline permits older proposals and cannot reveal motion during
+the [blind interval](evaluation.md#results-on-archived-virtual-scans).
+There is no evidence that nine frames is an acceptable age. Establish
+whether fresher measurements are available before relying on predictions.
+
+### Build and measurement
+
+Run the C tests and replay without a checkpoint, then optionally use a
+locally generated header from the export above for the host benchmark.
+
+```sh
+python -m unittest discover -s tests -p test_fixed.py -v
+cc -std=c99 -O2 -Wall -Wextra -Werror -Iruntime -Iartifacts \
+  tools/benchmark_observer.c runtime/observer.c runtime/focusnet.c \
+  -o artifacts/benchmark_observer
+artifacts/benchmark_observer
+```
+
+Runtime revision `c5320ed`, M2, Darwin 27.2.0 arm64, Apple clang 21.0.0
+and Python 3.13.7. The observer occupied 40 bytes, a reading 24 bytes
+and the model 472 bytes on the Mac. The trained header SHA-256 was
+`dd56a656030e4e1867e435197a9fdf01d375ddded676d6875da8a9d1b33d9968`.
+The host test also passed AddressSanitizer and UndefinedBehaviorSanitizer
+with the trained weights.
+
+The benchmark times offer, prediction, completion and poll together
+using the raw monotonic host clock. With seed 64101 and 1,000 warmups,
+100,000 synthetic calls produced median 208 ns, p95 291 ns, p99 292 ns
+and maximum observed 19,542 ns. The output sum 202815029 matched the
+Python fixed-point reference. This single run includes timer overhead.
+Simulated event ticks are independent of elapsed time. The test excludes
+input acquisition, queuing and image processing and cannot establish
+worst-case latency.
+
+For the existing Cortex-A7 compile check, Apple clang with
+`-target arm-none-eabi -mcpu=cortex-a7 -mfpu=vfpv4 -mfloat-abi=hard -std=c99 -O2 -ffreestanding -fstack-usage`
+produced the following standalone objects with no undefined symbols.
+
+| Object | Code bytes | Read-only data bytes | Unwind bytes | Largest compiler-reported stack frame |
+|---|---:|---:|---:|---:|
+| observer | 1020 | 0 | 40 | 32 bytes |
+| focusnet | 1832 | 66 | 8 | 188 bytes |
+
+These are unlinked object measurements. The stack figures exclude caller
+state, interrupts and system services. The ARM objects were not executed
+locally. The build does not verify a camera ABI, memory budget or CPU
+availability.
