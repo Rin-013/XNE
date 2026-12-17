@@ -72,6 +72,9 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Reduce simulated light to one eighth](docs/xh1-startup-analysis.md#reduced-scene-light)
   and verify image contrast and guest samples. AF-S held peak contrast.
   AF-C missed 27 of 27 scored frames under both light levels.
+- [x] [Check for stale AF-C proposals](docs/evaluation.md#results-on-archived-virtual-scans)
+  using archived virtual contrast readings. The check missed motion
+  during the final gap and lost to the raw fit at 10% added noise.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

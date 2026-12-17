@@ -18,32 +18,81 @@ def contrast_peak(points):
     return round((left + mid + (right - left) * rise / (rise - fall)) / 2)
 
 
-def observe_rescans(log, reads, frame_ticks):
-    """Compare proposals with the next 0x1211 request, before looking up scene truth."""
-    points = None
-    command = frame = None
+def checked_peak(points, later_scores):
+    """Require stable contrast at the virtual endpoint before trusting a fit."""
+    if not points or len(later_scores) < 2:
+        return None
+    scores = [points[-1][1], *later_scores]
+    if min(scores) <= 0 or 10 * (max(scores) - min(scores)) > max(scores):
+        return None
+    return contrast_peak(points)
+
+
+def _after_endpoint(frame, reads, decision, frame_ticks):
+    """Assume the virtual lens holds its final position until the next command."""
+    scores = []
+    for tick in sorted(reads):
+        if tick <= frame or tick >= decision or reads[tick][0] >= decision:
+            continue
+        if reads[tick][0] < tick or tick != frame + frame_ticks:
+            return []
+        scores.append(reads[tick][1])
+        frame = tick
+    return scores if decision - frame <= 10 * frame_ticks else []
+
+
+def rescan_observations(log, reads, frame_ticks):
+    """Freeze inputs at the approach command, before its destination is known."""
+    points = pending = snapshot = command = None
     for line in log.splitlines():
         lens = re.match(r"XH1 lens tick=(\d+) id=0x(55|56) data=(0x[0-9a-f]+)", line)
         if lens:
-            tick, code, data = lens.groups()
+            tick, code, data = int(lens[1]), lens[2], int(lens[3], 16)
             if code == "55":
-                command = int(data, 16)
-                decision = int(tick)
+                command = data
+                snapshot = None
+                if command == 0x1211 and points is not None:
+                    available = [(x, score) for x, score, ready in points if ready < tick]
+                    later = []
+                    if (valid and pending is None and available and len(available) == len(points)
+                            and available[-1][0] == endpoint):
+                        later = _after_endpoint(frame, reads, tick, frame_ticks)
+                    snapshot = available, later
+                points = None
                 continue
-            if command == 0x1211 and points is not None:
-                available = [(x, score) for x, score, ready in points if ready < decision]
-                yield int(tick), int(data, 16), contrast_peak(available)
-            points = [] if command == 0x1210 else None
-            command = frame = None
+            if snapshot is not None:
+                yield tick, data, *snapshot
+            if command == 0x1210:
+                points, endpoint, valid, frame = [], data, True, None
+            command = pending = snapshot = None
         elif points is not None and line.startswith("XH1 sample "):
-            tick = int(line.split()[2].split("=")[1])
-            frame = tick - tick % frame_ticks
+            sample = re.fullmatch(r"XH1 sample tick=(\d+) value=(\d+)", line)
+            if not sample or pending is not None:
+                valid = False
+            pending = (int(sample[1]), int(sample[2])) if sample else None
         elif points is not None and line.startswith("XH1 callback ") and " pc=0x1a3de7c " in line:
             match = re.fullmatch(r"XH1 callback tick=(\d+) pc=0x1a3de7c a=0 b=(\d+)", line)
             if not match:
                 raise ValueError("Unexpected sample callback")
-            position = int(match[2])
-            if frame in reads:
-                read_tick, score = reads[frame]
-                points.append((position, score, max(read_tick, int(match[1]))))
-            frame = None
+            if pending is None:
+                valid = False
+                continue
+            sample_tick, position = pending
+            pending = None
+            tick = sample_tick - sample_tick % frame_ticks
+            if (int(match[2]) != position or int(match[1]) < sample_tick
+                    or (frame is not None and tick <= frame) or tick not in reads):
+                valid = False
+                continue
+            frame = tick
+            read_tick, score = reads[frame]
+            if read_tick < frame:
+                valid = False
+                continue
+            points.append((position, score, max(read_tick, int(match[1]))))
+
+
+def observe_rescans(log, reads, frame_ticks):
+    """Original ungated comparator for the recorded rescan study."""
+    for at, guest, points, _ in rescan_observations(log, reads, frame_ticks):
+        yield at, guest, contrast_peak(points)

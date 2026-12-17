@@ -1,6 +1,8 @@
+import json
+from pathlib import Path
 import unittest
 
-from tools.observe_xh1_focus import contrast_peak, observe_rescans
+from tools.observe_xh1_focus import checked_peak, contrast_peak, observe_rescans, rescan_observations
 
 
 class ContrastObserverTests(unittest.TestCase):
@@ -21,3 +23,53 @@ class ContrastObserverTests(unittest.TestCase):
         self.assertEqual(list(observe_rescans(log, reads, 10)), [(45, 18, 20)])
         reads[30] = (41, 1)
         self.assertEqual(list(observe_rescans(log, reads, 10)), [(45, 18, None)])
+
+    def test_stable_endpoint_and_drift(self):
+        points = [(10, 100), (20, 200), (30, 100)]
+        self.assertEqual(checked_peak(points, [90, 100]), 20)
+        for scores in ([], [100], [100, 89], [100, 0], [80, 80], [100, 100, 120]):
+            self.assertIsNone(checked_peak(points, scores))
+        self.assertIsNone(checked_peak([(10, 0), (20, 200), (30, 0)], [0, 0]))
+
+    def test_checked_decision_requires_fresh_paired_data(self):
+        lines = ["XH1 lens tick=1 id=0x55 data=0x1210", "XH1 lens tick=2 id=0x56 data=0x1e"]
+        for i in (10, 20, 30):
+            lines.extend([f"XH1 sample tick={i+1} value={i}",
+                          f"XH1 callback tick={i+2} pc=0x1a3de7c a=0 b={i}"])
+        lines.extend(["XH1 lens tick=70 id=0x55 data=0x1211", "XH1 lens tick=75 id=0x56 data=0x12"])
+        reads = {10: (13, 1), 20: (23, 2), 30: (33, 1), 40: (43, 1), 50: (53, 1)}
+        log = "\n".join(lines)
+
+        def proposal(trace=log, frames=reads):
+            [(at, guest, points, later)] = rescan_observations(trace, frames, 10)
+            return checked_peak(points, later)
+
+        self.assertEqual(proposal(), 20)
+        self.assertEqual(proposal(frames={**reads, 60: (71, 99)}), 20)
+        self.assertIsNone(proposal(frames={**reads, 60: (69, 99)}))
+        self.assertIsNone(proposal(frames={**reads, 50: (70, 1)}))
+        self.assertIsNone(proposal(frames={**reads, 40: (39, 1)}))
+        self.assertIsNone(proposal(frames={**reads, 40: (72, 1), 60: (63, 1)}))
+        self.assertIsNone(proposal(log.replace("0x1e", "0x20")))
+        self.assertIsNone(proposal(log.replace("b=30", "b=31")))
+        self.assertIsNone(proposal(log.replace("tick=32", "tick=71")))
+        self.assertIsNone(proposal(log.replace("tick=31", "tick=21")))
+        self.assertIsNone(proposal(log.replace(lines[-2], "XH1 sample tick=61 value=30\n" + lines[-2])))
+        self.assertIsNone(proposal(log.replace("tick=70", "tick=151").replace("tick=75", "tick=155")))
+
+    def test_reduced_virtual_scans(self):
+        evidence = Path(__file__).resolve().parents[1] / "evidence"
+        scans = json.loads((evidence / "xh1-af-observer.json").read_text())
+        prior = json.loads((evidence / "xh1-af-rescan.json").read_text())["runs"]
+        self.assertEqual(len(scans), 20)
+        for name, run in prior.items():
+            decisions = [dict(tick=row["tick"], guest=row["guest"], target=row["target"],
+                              observer=contrast_peak(row["points"]))
+                         for row in scans if row["run"] == name]
+            self.assertEqual(decisions, run["decisions"])
+        final = {row["run"]: row for row in scans}
+        for move, reverse in (("move_1", "reverse_1"), ("delayed-move", "delayed-reverse")):
+            steady, turning = final[move], final[reverse]
+            self.assertEqual(contrast_peak(steady["points"]), contrast_peak(turning["points"]))
+            self.assertIsNotNone(checked_peak(steady["points"], steady["later"]))
+            self.assertIsNone(checked_peak(turning["points"], turning["later"]))

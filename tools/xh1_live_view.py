@@ -930,11 +930,12 @@ def main():
                                  disc=args.disc, dim=args.dim)
         if args.track:
             if __package__:
-                from .observe_xh1_focus import observe_rescans
+                from .observe_xh1_focus import checked_peak, contrast_peak, rescan_observations
             else:
-                from observe_xh1_focus import observe_rescans
-            for at, guest, proposal in observe_rescans(receipt["stderr"], reads, FRAME):
-                print(f"Rescan at {at}, guest {guest}, observer {proposal}, target {track_target(args.track, at)}")
+                from observe_xh1_focus import checked_peak, contrast_peak, rescan_observations
+            for at, guest, points, later in rescan_observations(receipt["stderr"], reads, FRAME):
+                print(f"Rescan at {at}, guest {guest}, observer {contrast_peak(points)}, "
+                      f"checked {checked_peak(points, later)}, target {track_target(args.track, at)}")
         if not args.no_press and not manual and not samples:
             raise SystemExit("No reads of the contrast candidate")
         print("Synthetic contrast at sampled frames:", [value for value, _ in samples])
