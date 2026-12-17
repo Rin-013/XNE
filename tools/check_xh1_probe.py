@@ -31,6 +31,7 @@ DURATIONS = (.125, .5)
 INCOMING = ("local_guard", "matched", "incoming", "matched_incoming", "matched_adaptive")
 HALF_PERIOD = ("local_guard", "matched", "half_period", "matched_half")
 UNCLIPPED = ("local_guard", "half_period", "unclipped")
+RESTART_CHECK = ("local_guard", "unclipped", "center_trim", "finish_trim")
 
 
 def exposure(frame, duration, position, probe=None):
@@ -132,6 +133,9 @@ class RecoveryTrace(ArrivalTrace):
     resized: list[Step] = field(default_factory=list)
     wrong_probes: int = 0
     wrong_shortened: int = 0
+    trims: list[Step] = field(default_factory=list)
+    wrong_trims: int = 0
+    near_launches: int = 0
     redirects: list[Step] = field(default_factory=list)
     wrong_redirects: int = 0
     arrived: int = 0
@@ -192,6 +196,14 @@ def incoming_return(probe, step, pending, middle, width, *, half_period=False):
         # Keep eligibility identical. Limit the adjustment to 16–32 units.
         delta = step.delta + velocity*.5
     return replace(step, delta=delta)
+
+
+def weak_warning(tracker, crop):
+    """An unclipped warning still consistent with near-focus calibration."""
+    if crop is None or len(crop) != 2*BAND_SIZE or crop.count(0) >= 16:
+        return False
+    distance = tracker.distance(crop)
+    return distance is not None and 32 < distance <= calibration(tracker.model)[False][-1]
 
 
 def confirmed(first, middle, last, delta):
@@ -267,7 +279,8 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     delayed = method in ("two", "three")
     finish = method if method in RECOVER[1:] + GUARDS[1:] else None
     return_rule = method if method in RETURN_RULES else None
-    half_period = method in HALF_PERIOD[2:] or method == "unclipped"
+    clean_only = method in RESTART_CHECK[1:]
+    half_period = method in HALF_PERIOD[2:] or clean_only
     incoming = method in INCOMING[2:] or half_period
     if method in ("matched_incoming", "matched_adaptive", "matched_half"):
         return_rule = "matched"
@@ -298,6 +311,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     queued = []
     return_image = None
     eligible = True
+    residual = None
     for i in range(FIRST, end+1):
         current = trace.steps[-1] if trace.steps else None
         position = current.sample(i)[0] if current else initial[i-FIRST]
@@ -328,7 +342,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
             samples = exposure(i, duration, position, path)
             position = mean(x for _, x in samples)
             crop = image(i, samples)
-        if method == "unclipped":
+        if clean_only:
             # A probe starts a new three-image check. Missing or clipped
             # evidence during this probe leaves its normal return intact.
             clean = duration == .125 and crop is not None and crop.count(0) < 16
@@ -386,6 +400,20 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
             trend = tracker.trend
             reading = tracker.last_reading
             step = tracker.observe(i, position, crop)
+            if residual is not None:
+                first, delta = residual
+                if i not in (first, first+1) or not weak_warning(tracker, crop):
+                    residual = None
+                elif i == first+1:
+                    residual = None
+                    if step and step.probe:
+                        # Replace a new search only once. This short move has
+                        # no pending sign measurement or automatic return.
+                        if method == "center_trim":
+                            delta = abs(delta) if step.delta > 0 else -abs(delta)
+                        step = Step(step.start, position, delta)
+                        tracker.pending = None
+                        trace.trims.append(step)
             if (method == "matched_adaptive" and step and step.probe and current
                     and trace.redirects and current is trace.redirects[-1]
                     and i == ceil(current.ready+duration)+1 and reading
@@ -406,6 +434,8 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
                     adjusted = incoming_return(current, step, pending, return_image, duration,
                                                half_period=half_period)
                     if adjusted != step:
+                        if method in RESTART_CHECK[2:]:
+                            residual = ceil(adjusted.ready+duration), step.delta-adjusted.delta
                         step = adjusted
                         trace.shortened.append(step)
                 trace.returns.append(step)
@@ -467,6 +497,10 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS,
                                           for s in trace.returns)
                 trace.wrong_probes = sum((scene(s.start)-s.origin)*s.delta <= 0
                                          for s in trace.steps if s.probe)
+                trace.near_launches = sum(abs(s.origin-scene(s.start)) <= 32
+                                          for s in trace.steps if s.probe)
+                trace.wrong_trims = sum((scene(s.start)-s.origin)*s.delta <= 0
+                                        for s in trace.trims)
                 trace.wrong_shortened = sum((scene(s.start)-s.origin)*s.delta <= 0
                                             for s in trace.shortened)
                 trace.wrong_redirects = sum((scene(s.start)-s.origin)*s.delta <= 0
