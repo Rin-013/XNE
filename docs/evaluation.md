@@ -3976,3 +3976,41 @@ per paired sequence, plus full stationary holds. Require **no lost
 sharp samples on any trial** and fewer false renewals to advance a
 candidate. Report the number of retained sharp and wrong samples for
 each rule, including early exits. Do not change the guest schedule.
+
+### Temporal results
+
+Reject the simple drop test. Across the [paired results](../evidence/xh1-af-temporal.csv)
+it lost 528 sharp samples while preventing 120 wrong renewals with the
+RAF residuals. The corresponding counts on generated noise were 479
+lost and 66 prevented. Even a sideways translation at constant focus
+cut short some dim holds.
+
+With the extra margin, the RAF trials retained all 14,354 previously
+accepted sharp samples. False renewals fell from 192 to 188. Only
+seeds 228038 and 228105 changed, both with fixed residuals in dim
+light. Each repeats the same comparison at 48 units of defocus on
+the fast and slow trajectories. There are only **two distinct
+comparisons** behind this gain. On generated noise the margin
+changed nothing across 15,148 retained sharp and 136 wrong samples.
+Neither rule gained a single stationary hold. Neither can restore an
+early exit. Keep both out of the actuator path.
+
+### Quantization check
+
+The original fixture rounds chart luminance to eight bits and then
+rounds again when converting to grayscale. It adds noise to that
+image. This ordering represents a noisy preview and may itself obscure
+a departure. Test a second renderer using the same scale and variance
+law on unrounded grayscale with noise applied before the final rounding.
+Keep the original fixture as default. Neither path establishes the real
+X-H1 signal chain.
+
+On generated seeds 230000–231023 use fixed noise, normal and dim light
+and a centered first sample. The second sample is either at the focus
+limit (32), slightly beyond it (40) or farther (48). Pair the phases
+and noise between all branches. Count identical full two-frame inputs
+at 32 versus 40 and 32 versus 48. Count common accepted pairs separately.
+Test the frozen margin against the single-frame reference and report
+lost sharp and prevented wrong second readings. Any lost sharp reading
+fails the original criterion. Check the previous two apparent gains
+against the alternate renderer as well.

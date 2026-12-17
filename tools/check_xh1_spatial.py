@@ -80,6 +80,10 @@ def patterns(bank, first, count, rng):
 
 def fine(noise, phases, error, light):
     pixels = chart(error, False, phases, noise, light, signal_noise=True, fine_period=4)
+    return fine_score(pixels)
+
+
+def fine_score(pixels):
     bands = measure(pixels, correct=True, local=True, columns="shared", fine_period=4)
     return None if bands is None else round(bands[0]*110*1024)
 
@@ -113,14 +117,19 @@ def trial(row, position, noise, phases, light):
             yield rate, "background", *evaluate(row, map(pooled, left, still), errors)
 
 
-def compare(bank):
-    if bank.shape != (108, 2, 48, 64):
-        raise ValueError("Unexpected spatial sample count")
+def centered_interval():
     (request, position), = selection("move", drives("move"), gaussian=True).items()
     row, = (r for profile, r in events() if profile == "move" and r["request"] == request)
     count = len(range(row["mode"], RELEASE, FRAME))
     if position != 1408 or count != 7:
         raise ValueError("Expected the centered seven-frame interval")
+    return row, position, count
+
+
+def compare(bank):
+    if bank.shape != (108, 2, 48, 64):
+        raise ValueError("Unexpected spatial sample count")
+    row, position, count = centered_interval()
     for first in range(len(bank)):
         seed = 227000+first
         rng = np.random.default_rng(seed)
