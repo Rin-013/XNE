@@ -5175,3 +5175,128 @@ sequence and center reports reproduced. Local logs are in `artifacts/gap`.
 .venv/bin/python -m tools.check_xh1_crossing --validation
 .venv/bin/python -m tools.check_xh1_restart_fit --verify-return --validation
 ```
+
+## Paired optical views in the virtual lens
+
+Could an extra measurement resolve the [opposite focus crossings](#focus-crossing-results)
+and support motion tracking? This host experiment supplies **synthetic** paired
+images. XNE has no verified X-H1 interface for reading them. No firmware ran
+in this experiment. The [archived guest](xh1-startup-analysis.md#af-c-after-acquisition)
+provides timing, a starting position and reference drives only. The new
+controller moves its own virtual lens. Its results cannot establish a
+stock improvement, guest lock, physical distance, or a deployable AF mode.
+
+### Direction at a crossing
+
+Start with 48 monochrome patches from the same two [public X-H1 previews](stacking.md#bracket-tests).
+Place a patch at the chart's depth. Model a pupil with 16 rays per half
+disc, bilinear sampling, a signed radius of one pixel per 16 virtual units,
+eight samples per exposure and independent Gaussian noise with standard
+deviation 3 before rounding to 8 bits. Each view has 64 × 48 samples.
+Compare horizontal differences across four pixels at shifts −8 through +8.
+Both vertical halves must agree on direction. Reject boundary peaks,
+correlations below 0.55 and leads below 0.12 over zero shift or any
+competitor at least two pixels away.
+
+On the same ten crossing trajectories use four noise seeds per texture,
+258000–258191. Only the sign of an already eligible diagnostic move
+can change. Use the same delivered exposure and leave timing, length
+and subsequent contrast feedback intact. On missing or uncertain input
+the entire path must match the original diagnostic rule.
+
+| Input | Signs accepted out of 782 probes | Wrong moves | Misses on 35–43 | Late turns |
+|---|---:|---:|---:|---:|
+| Contrast alone with diagnostic move | — | 293 | 7,512 | 5,860 |
+| Extra paired views | 563 | 82 | 7,090 | 5,438 |
+| Extra views at one eighth brightness | 66 | 275 | 7,476 | 5,824 |
+| Left and right exchanged | 566 | 650 | 8,226 | 5,860 |
+
+All four finished with 1,479 of 1,920 final holds. The earlier rule
+without the diagnostic move finished with 990. All 563 ordinary signs
+were correct when accepted. All 566 exchanged signs were wrong.
+Physical signal orientation would need independent calibration.
+
+### Tracking over the archived motion schedule
+
+Start at 1022 on the last pre-motion frame of each archived run.
+Compare the unaltered archive, a stationary lens and separate host paths.
+The latter omit all subsequent guest requests, including rescans. Use
+the original targets and 800,000-tick interval. Capture over the last
+eighth of a period on a settled lens. Assume delivery at 0.2 periods.
+Hold on rejected input and forget motion history. Each triangular move
+uses the existing pause profile, up to 256 units inside 0–2048 and
+must settle before release. Occlusion renders a blank patch with noise.
+
+The disc simulation uses the radius scale from the existing virtual
+disc chart, 720 × 0.06 / 4096 pixels per unit. The centroid separation
+is 11/12 of this radius. One pixel of disparity therefore represents
+about 103 units, over three times the 32-unit scoring tolerance.
+Assume perfect calibration. The integer estimator on the disc scale
+finished within tolerance on 17 of 48 normal-light departures.
+The larger scale from the crossing test achieved 7 of 48 and missed
+every occluded release. These are modeling choices.
+
+- **Fraction** fits a parabola to the best correlation and its two
+  neighbors, allows a central peak, and requires the two estimates
+  to agree within half a pixel. It corrects errors above 32 units.
+- **Lead** also estimates velocity from the last two accepted positions
+  and aims for interception at arrival. The forecast is capped at 64
+  units per period. Large steps retain the original limit.
+- **Settled** also checks a small residual using the brightness difference
+  between views and the horizontal gradient of their average. A correction
+  requires agreement with the first estimate's sign, both half estimates
+  within 64 units and within 16 of each other, and two consecutive estimates
+  over 32 within 16 of each other. No forecast applies to this correction.
+
+Use seeds 259000–259047 on the 48 public patches. The table counts
+legs containing three consecutive in-tolerance samples during visible
+motion, individual misses during the original 32-frame scoring window,
+and trials ending within tolerance. Each leg contains eight frames.
+The reversal repeats the first leg and adds a separate return leg.
+An unchanged lens alone passes the reversal release test. Counting
+moving frames separately prevents this from looking like tracking.
+
+| Normal light | Moving legs held | Moving frames sharp | Scoring misses | In focus at release | Turns |
+|---|---:|---:|---:|---:|---:|
+| Move, fraction | 0/48 | 0/384 | 384 | 36/48 | 0 |
+| Move, lead | 13/48 | 161/384 | 480 | 33/48 | 0 |
+| Move, settled | 13/48 | 161/384 | 384 | 36/48 | 1 |
+| Reverse, fraction | 0/96 | 12/768 | 489 | 48/48 | 37 |
+| Reverse, lead | 25/96 | 333/768 | 451 | 42/48 | 40 |
+| Reverse, settled | 25/96 | 336/768 | 334 | 48/48 | 41 |
+
+The nine lost finishes with lead ended 33–44 units away, on both
+sides of the target. These cases informed the settled check. It recovered
+the nine but added turns. At one eighth brightness, settled held 6/48
+outgoing legs and 8/96 reversal legs. After occlusion only 7/48 finished
+in tolerance, down from 36/48 in normal light. No static control moved.
+
+**Separate texture check.** Freeze the rules and generate 16 new textures
+by summing five scales of interpolated Gaussian noise (260100–260115).
+Use each at two contrast levels with paired observation noise (260200–260215).
+In normal light settled held 24/32 outgoing and 37/64 reversal legs.
+Fraction held zero. Settled finished all 32 departures and all 32 reversals
+within tolerance but made 40 turns on reversals against 32 for fraction.
+After occlusion only 18/32 finished in tolerance. At one eighth brightness
+settled held **zero moving legs** and failed all 32 departures and all 32
+occlusions at release. The fixed lens passed every stationary trial.
+These tests vary texture and noise, with repeated motion and assumed
+optics. Keep all variants experimental. Test different motion, delayed
+delivery and mixed depths before drawing broader conclusions.
+
+Reproduce at e8bd99e on Darwin 27.2 arm64 with Python 3.13.7, NumPy
+2.5.5 and Pillow 13.0.0. The public sample folder uses the two hash-checked
+files described in the bracket tests. Raw outputs stay in the ignored
+local directory `artifacts/paired`.
+
+```sh
+.venv/bin/python -m tools.check_xh1_pupil artifacts/xh1-samples
+.venv/bin/python -m tools.check_xh1_pursuit artifacts/xh1-samples
+.venv/bin/python -m tools.check_xh1_pursuit
+```
+
+CSV SHA-256 digests in order
+
+- `4d2f41d9cfb7b1d81016bbb3a6931722e09ce0aa340fcb5758106e808fc5c144`
+- `7a03b0ac0d4697a8b0384728739f80105e4020ffccac35f1b95847e95b049dfc`
+- `5949e1fccbd02bb106a1b24f24301c6ce37f76995818ac90bff876446ace80f0`

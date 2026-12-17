@@ -231,6 +231,10 @@ and recovery are open feasibility questions. There is no installable build.
 - [ ] Test an independently identified 2.15 bracket and controls with
   measured target distances. Establish whether any RAF field tracks lens
   position across repeated scenes, focal lengths and settings.
+- [x] [Test simulated paired views on the archived motion schedule](docs/evaluation.md#paired-optical-views-in-the-virtual-lens).
+  The host forecast held three moving frames on 38 of 144 normal-light
+  segments using public textures. Dim generated scenes failed. No guest
+  integration or actual X-H1 phase data was available.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
