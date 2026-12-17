@@ -90,11 +90,13 @@ def chart_scene(scan, model, light, direction, seed, mode):
     def target(tick):
         return target_at(tick, start, speed, direction, change, mode)
 
-    def render(i, lens, *, noise=None):
+    def render(i, lens, *, noise=None, mismatch=False):
         if noise is None:
             source = intermediate if 0 < i <= 6 else rng
             noise = source.normal(size=(48, 64))
         condition = "dim_mismatch" if mode == "shift" and i else light
+        if mismatch:
+            condition = "dim_mismatch" if light == "dim" else "mismatch"
         return chart(lens - target(frame + i*FRAME), model == "disc", phases, noise, condition)
 
     def sequence(end, lag, age, clipped=None):

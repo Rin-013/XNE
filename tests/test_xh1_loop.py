@@ -2,7 +2,8 @@ import unittest
 from unittest.mock import patch
 
 from tools.check_xh1_feedback import trial as one_shot
-from tools.check_xh1_loop import END, FIRST, FRAME, METHODS, Trace, observations, replay, trial
+from tools.check_xh1_loop import (END, FIRST, FRAME, METHODS, RESTART, Trace,
+                                  observations, replay, scores, trial)
 from tools.xh1_loop import LAG, PROFILE, Step, Tracker, candidates, match
 
 
@@ -46,6 +47,44 @@ class LoopTests(unittest.TestCase):
             self.assertEqual(step, Step(17+LAG, 1408, -160, True))
             self.assertIsNone(tracker.observe(21, 1248, crop))
             self.assertIsNone(tracker.pending)
+
+    @patch("tools.xh1_loop.calibration", return_value={True: (640, 639, 112, 112)})
+    def test_calibration_only_gates_restart(self, floors):
+        tracker = Tracker("calibrated", "gaussian")
+        crop = bytes(3072)
+        with patch("tools.xh1_loop.defocus", side_effect=(112, 128, 128, 80)):
+            self.assertIsNone(tracker.observe(14, 1408, crop))
+            self.assertIsNone(tracker.observe(15, 1408, crop))
+            self.assertTrue(tracker.observe(16, 1408, crop).probe)
+            # Complete a probe at the old floor, even on clipped inputs.
+            self.assertEqual(tracker.observe(18, 1248, crop).delta, 80)
+        self.assertEqual(floors.call_count, 3)
+        with patch("tools.xh1_loop.defocus", return_value=240):
+            self.assertTrue(Tracker("fast", "gaussian").observe(14, 1408, crop).probe)
+            self.assertIsNone(Tracker("calibrated", "gaussian").observe(14, 1408, crop))
+
+    def test_reversal_after_early_confirmation(self):
+        truth = [1408]*24
+        positions = [1408]*24
+        trace = Trace(positions, [Step(28.2, 1408, -160)], 1, 14)
+        self.assertEqual(scores([(truth, {"test": trace})], "test")[-2:], [1, 1])
+        positions[8:16] = [1600]*8
+        self.assertEqual(scores([(truth, {"test": trace})], "test")[-2:], [0, 0])
+
+    def test_contrast_change_keeps_same_target_and_initial_drive(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("synthetic pixels require numpy")
+        _, scan = [s for s in observations() if s[0]["run"] == "move_1"]
+        def run(mode):
+            return trial(scan, "gaussian", "dim", mode, 102000, 0, methods=RESTART)
+        truth, steady = run("still")
+        other, shifted = run("mismatch")
+        self.assertEqual(truth, other)
+        self.assertEqual(steady["single"], shifted["single"])
+        for key in RESTART:
+            self.assertEqual(steady[key].positions[:3], shifted[key].positions[:3])
 
     def test_probe_return_counts_across_a_pause_and_partial_move(self):
         steps = [Step(15.2, 1408, -160, True), Step(20.2, 1248, 80),

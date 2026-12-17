@@ -11,6 +11,7 @@ from .xh1_loop import LAG, PROFILE, Tracker
 from .xh1_travel import UPPER
 
 METHODS = ("single", "range", "immediate", "guarded")
+RESTART = ("single", "guarded", "calibrated", "fast")
 FIRST, STOP, END = 12, 20, 35
 
 
@@ -58,9 +59,11 @@ def replay(initial, ready, previous_sign, model, method, delays, image):
     return trace
 
 
-def trial(scan, model, light, mode, seed, sign):
+def trial(scan, model, light, mode, seed, sign, *, methods=METHODS):
     import numpy as np
 
+    if mode == "mismatch":
+        sign = 0
     original, options, target, render = setup(scan, model, light, mode, seed, sign, study="hold")
     motion = options["hold"] or original
     tail = options["hold"].tail if options["hold"] else original
@@ -70,15 +73,15 @@ def trial(scan, model, light, mode, seed, sign):
     initial = [motion.sample(i-request/FRAME)[0] for i in range(FIRST, END+1)]
     finish = tail.restart + tail.brake + tail.ramp if tail.velocity else tail.duration
     ready = request/FRAME + finish + PROFILE.pause
-    sign = 1 if tail.velocity > 0 else -1 if tail.endpoint < UPPER or tail.velocity else 0
+    previous_sign = 1 if tail.velocity > 0 else -1 if tail.endpoint < UPPER or tail.velocity else 0
     delays = schedules(seed, END+1)["loss"]
     noise = np.random.default_rng([seed, 5]).normal(size=(END-FIRST+1, 48, 64))
 
     def image(i, position):
         # Reuse the exposure geometry after the stop, with new noise every frame.
-        return render(min(i, STOP), position, noise=noise[i-FIRST])
+        return render(min(i, STOP), position, noise=noise[i-FIRST], mismatch=mode == "mismatch")
 
-    traces = {m: replay(initial, ready, sign, model, m, delays, image) for m in METHODS}
+    traces = {m: replay(initial, ready, previous_sign, model, m, delays, image) for m in methods}
     truth = [target(scan[1]+min(i, STOP)*FRAME) for i in range(FIRST, END+1)]
     return truth, traces
 
@@ -86,6 +89,7 @@ def trial(scan, model, light, mode, seed, sign):
 def scores(cases, method):
     moving, stopped, times, held = [], [], [], []
     steps = probes = turns = after_stop = late = 0
+    early = renewed = 0
     travel = []
     for truth, traces in cases:
         trace = traces[method]
@@ -105,6 +109,9 @@ def scores(cases, method):
         turns += changes
         after_stop += post
         late += final
+        if any(max(rest[i:i+3]) <= 32 for i in range(6)):
+            early += 1
+            renewed += final
     def p95(values):
         return sorted(values)[ceil(.95*len(values))-1]
     def percent(errors):
@@ -112,29 +119,46 @@ def scores(cases, method):
     return [len(cases), percent(moving), round(mean(moving), 2), percent(stopped),
             round(mean(stopped), 2), round(p95(stopped), 2), len(cases)-len(times),
             median(times) if times else "", p95(times) if times else "", sum(held),
-            steps, probes, round(mean(travel), 2), turns, after_stop, late]
+            steps, probes, round(mean(travel), 2), turns, after_stop, late, early, renewed]
 
 
-def report(seeds, output):
+def report(seeds, output, *, restart=False):
     writer = csv.writer(output, lineterminator="\n")
-    writer.writerow(["light", "motion", "method", "n", "moving_pct", "moving_mae", "stop_pct",
+    extra = ["model"] if restart else []
+    metrics = ["early_success", "renewed"] if restart else []
+    writer.writerow(["light", "motion", *extra, "method", "n", "moving_pct", "moving_mae", "stop_pct",
                      "stop_mae", "stop_p95", "failed", "median_delay", "p95_delay", "held",
-                     "moves", "probes", "extra_travel", "reversals", "post_stop", "late"])
+                     "moves", "probes", "extra_travel", "reversals", "post_stop", "late", *metrics])
     scans = []
     for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
         _, scan = [s for s in observations() if s[0]["run"] == name]
         scans.append((scan, model))
+    modes = ("moving", "blind_reverse", "slow", "still")
+    methods = RESTART if restart else METHODS
+    if restart:
+        modes += ("mismatch",)
     for light in ("normal", "dim"):
-        for mode in ("moving", "blind_reverse", "slow", "still"):
-            signs = (0,) if mode == "still" else (-1, 1)
-            cases = [trial(scan, model, light, mode, seed, sign)
-                     for scan, model in scans for sign in signs for seed in seeds]
-            for method in METHODS:
-                writer.writerow([light, mode, method, *scores(cases, method)])
+        for mode in modes:
+            signs = (0,) if mode in ("still", "mismatch") else (-1, 1)
+            pooled = []
+            for scan, model in scans:
+                cases = [trial(scan, model, light, mode, seed, sign, methods=methods)
+                         for sign in signs for seed in seeds]
+                if restart:
+                    for method in methods:
+                        writer.writerow([light, mode, model, method, *scores(cases, method)])
+                else:
+                    pooled.extend(cases)
+            if not restart:
+                for method in methods:
+                    writer.writerow([light, mode, method, *scores(pooled, method)[:-2]])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
+    parser.add_argument("--restart", action="store_true", help="compare calibrated restart thresholds")
     args = parser.parse_args()
-    report(range(103000, 103100) if args.validation else range(102000, 102020), sys.stdout)
+    start = 106000 if args.restart else 103000
+    seeds = range(start, start+100) if args.validation else range(102000, 102020)
+    report(seeds, sys.stdout, restart=args.restart)

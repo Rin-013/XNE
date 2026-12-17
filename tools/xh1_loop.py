@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from math import isfinite, sqrt
 
+from .calibrate_xh1_restart import calibration
 from .xh1_chart import BAND_SIZE, defocus
 from .xh1_travel import PROFILES, UPPER
 
@@ -63,7 +64,7 @@ class Tracker:
     """Consume one settled crop per poll. The lens state is known in this fixture."""
 
     def __init__(self, method, model):
-        if method not in ("range", "immediate", "guarded"):
+        if method not in ("range", "immediate", "guarded", "calibrated", "fast"):
             raise ValueError("Unknown chart controller")
         self.method = method
         self.model = model
@@ -77,7 +78,10 @@ class Tracker:
             self.warning = None
             return None
         distance = defocus(self.model, crop)
-        floor = 64 if crop.count(0) >= 16 else 32
+        clipped = crop.count(0) >= 16
+        floor = 64 if clipped else 32
+        if not self.pending and self.method in ("calibrated", "fast"):
+            floor = calibration(self.model)[clipped][-1]
         if distance is None or distance <= floor:
             self.warning = self.pending = None
             return None
@@ -92,7 +96,8 @@ class Tracker:
             if target is None:
                 return None
         else:
-            if self.method != "immediate" and self.warning != frame-1:
+            immediate = self.method == "immediate" or (self.method == "fast" and distance > 2*floor)
+            if not immediate and self.warning != frame-1:
                 self.warning = frame
                 return None
             self.warning = None
