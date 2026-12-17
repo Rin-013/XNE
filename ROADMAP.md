@@ -46,9 +46,12 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] Match [five guest samples](evidence/xh1-af-series.json) to the
   rendered scan. Contrast peaked at 992 but all five guest coordinates
   were −1 with the virtual range.
-- [ ] Trace the source of the constant per-frame coordinates at
-  `0x19f6c0c`. Verify that simulated motion reaches the calculation
-  before tuning scan timing or the focus predictor.
+- [x] Trace the [guest position history and correction](evidence/xh1-af-history.json).
+  All seven positions reached the rewrite loop. A correction of −993
+  changed 992 to −1 at peak contrast with the virtual range.
+- [ ] Trace the zero motion model inputs at `0xda3d6c` and `0xda3d74`.
+  Reconcile the scan command with simulated travel and verify changing
+  coordinates reach the guest focus calculation.
 - [ ] Demonstrate stock AF-S lock from near and far starting positions.
   Require the guest's own lock indication and an independent sharpness
   peak at the known target. Retain no-press, flat-scene, frozen-lens and

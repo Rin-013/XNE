@@ -236,3 +236,20 @@ XH1 target tick=9500000 position=837"""
                             (series.replace("97831", "1"), samples), (series.rstrip()[:-2], samples)):
             with self.assertRaises(ValueError):
                 focus_windows(log, frames)
+
+    def test_position_history_requires_ordered_guest_stores(self):
+        from tools.xh1_live_view import check_position_history
+        first = """XH1 sample tick=10 value=237
+XH1 transfer tick=15 bytes=4 reply=237
+XH1 callback tick=16 pc=0x1a3de7c a=0 b=237
+XH1 callback tick=16 pc=0x1a3de9c a=237 b=2
+XH1 source tick=16 pc=0x1a3da08 addr=0x1f8e106 size=2 value=0xed lr=0x0
+"""
+        second = first.replace("237", "992").replace("b=2\n", "b=3\n").replace(
+            "0x1f8e106", "0x1f8e108").replace("0xed", "0x3e0")
+        self.assertEqual(check_position_history(first + second), [237, 992])
+        for bad in ("", second, first + first, first.replace("0xed", "0x0"),
+                    first.replace("a=0", "a=1"), first.replace("0x1f8e106", "0x1f8e108"),
+                    first.replace("reply=237", "reply=0"), first.split("XH1 source")[0]):
+            with self.assertRaises(ValueError):
+                check_position_history(bad)

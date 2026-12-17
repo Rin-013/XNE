@@ -132,6 +132,43 @@ def check_transfers(log):
     return delays
 
 
+def check_position_history(log):
+    """Follow each sampled reply through the 2.15 lens callback and history store."""
+    pending = None
+    saved = []
+    for line in log.splitlines():
+        if line.startswith("XH1 sample "):
+            if pending is not None:
+                raise ValueError("Previous position sample missing from guest history")
+            sample = re.fullmatch(r"XH1 sample tick=\d+ value=(\d+)", line)
+            if not sample:
+                raise ValueError("Malformed position sample")
+            pending = int(sample[1])
+            stage = "transfer"
+        elif line.startswith("XH1 transfer ") and pending is not None:
+            if stage != "transfer" or not line.endswith(f" bytes=4 reply={pending}"):
+                raise ValueError("Unexpected position transfer")
+            stage = "callback"
+        elif line.startswith("XH1 callback "):
+            if pending is None:
+                raise ValueError("Unexpected guest position callback")
+            if stage == "callback" and line.endswith(f" pc=0x1a3de7c a=0 b={pending}"):
+                stage = "index"
+            elif stage == "index" and line.endswith(f" pc=0x1a3de9c a={pending} b={len(saved)+2}"):
+                stage = "store"
+            else:
+                raise ValueError("Guest callback position or index mismatch")
+        elif pending is not None and " pc=0x1a3da08 " in line and line.startswith("XH1 source "):
+            address = 0x1f8e106 + 2 * len(saved)
+            if stage != "store" or f" addr={address:#x} size=2 value={pending:#x} " not in line:
+                raise ValueError("Guest position history store mismatch")
+            saved.append(pending)
+            pending = None
+    if pending is not None or not saved:
+        raise ValueError("Missing guest position history")
+    return saved
+
+
 def check_virtual_limit(log):
     """Require the guest to read the same synthetic calibration that was supplied."""
     setup = None
@@ -387,6 +424,8 @@ def main():
             print("Verified drives, replies and targets:", counts)
             if args.sample and not args.no_press and "XH1 transfer " in receipt["stderr"]:
                 print("Position transfer delays in ticks:", check_transfers(receipt["stderr"]))
+            if args.sample and "XH1 callback " in receipt["stderr"]:
+                print("Verified guest position history:", check_position_history(receipt["stderr"]))
             if args.virtual_limit:
                 print("Verified guest calibration reads:", check_virtual_limit(receipt["stderr"]))
             if args.scan and ("XH1 range " in receipt["stderr"] or (args.virtual_limit and not args.no_press)):

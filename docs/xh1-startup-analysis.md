@@ -2016,3 +2016,52 @@ All seven replays matched their respective earlier controls in total
 instructions, stop tick, lens messages, position transfer delays, green
 frame measurements and final image hash. The three private fixtures
 only add observations to the existing calibration experiment.
+
+### Position history and the final correction
+
+Use the same near scan with the private history fixture. Repeat with
+`--sample frame` omitted for the default reply control. With the rows
+and correction fixtures, compare the near scan with and without
+`--virtual-limit`. The [results](../evidence/xh1-af-history.json)
+separate three stages of the 2.15 guest.
+
+1. During acquisition, only grid index zero contributed to group zero.
+   The first signed field copied from the incoming message at
+   `0x207421c` reached the cell load and the store at `0x19f6c0c`
+   unchanged. This accounts for the seven identical initial writes.
+2. The firmware also saved lens positions separately. With the virtual
+   range, the callback at `0x1a3de7c` received 237, 992, 1767 and 2048.
+   The stores at `0x1a3da08` placed them in slots 2 through 5, numbered
+   from one. The default reply control delivered four zeros. Both runs
+   still proposed −1. The launcher checks the transfer, callback, slot
+   and stored value in order on sampled history traces.
+3. Before selection, the seven position arguments at `0x1965a6c`
+   exactly matched the seven positions independently associated with
+   the contrast reads. The guest added a signed correction at
+   `0x1a0d15c`. The first output field at `0x1a0d160` matched the
+   revised series used in the five-sample calculation.
+
+| Near scan | Input at contrast peak | Paired model outputs | Correction | Revised coordinate |
+| --- | ---: | --- | ---: | ---: |
+| Original range | 999 | 256, 0 | −870 | 129 |
+| Virtual range | 992 | 0, 0 | −993 | −1 |
+
+The two modeled positions at `0x1a01b0c` enter an average. In these
+runs the multiplier was 100 percent. The correction therefore cancelled
+the measured position, leaving the average plus a signed one-unit
+adjustment. The model outputs explain why changing the sampled reply
+alone did not fix the lock. None of these tests establishes the units
+or calibration of a physical lens.
+
+In the motion fixture, all 188 calls observed at `0xda4080` and
+`0xda3e70` with the model at `0x1dc9938` saw zeros in both leading
+halfwords and in the words at offsets 20, 24 and 28. The word at
+offset 4 was 98, matching the scan's 0x54 payload. During reconstruction
+the guest copied the leading halfwords from offsets 4 and 6 of its
+input record at PCs `0xda3d6c` and `0xda3d74`. Both were already zero.
+Treat their interpretation as motion endpoints as a hypothesis.
+
+The fixture currently interprets command 0x1200 as travel to the opposite
+end even with a zero 0x56 payload. Trace the input record and compare
+its endpoints to the command before changing that assumption. Preserve
+the firmware's correction and its range enforcement.
