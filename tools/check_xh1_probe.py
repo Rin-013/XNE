@@ -2,14 +2,17 @@
 import argparse
 import csv
 import sys
+from dataclasses import dataclass
 from statistics import mean
 
 from .check_xh1_loop import END, FIRST, FRAME, STOP, Trace, fixture, observations, scores
 from .xh1_chart import BAND_SIZE, defocus
-from .xh1_loop import LAG, MAX_STEP, Step, Tracker, candidates, match
+from .xh1_loop import LAG, MAX_STEP, PROBE, PROFILE, Step, Tracker, candidates, match
+from .xh1_travel import UPPER
 
 METHODS = ("settled", "deferred", "queued")
 PURSUIT = ("settled", "direct", "follow")
+HANDOFF = ("follow", "margin", "handoff")
 DURATIONS = (.125, .5)
 
 
@@ -42,7 +45,12 @@ def correction(tracker, probe, frame, position, crop, deferred):
     return Step(start, endpoint, delta)
 
 
-def continuation(tracker, step, frame, position, crop):
+def launch_margin(crop, start, frame, width):
+    floor = 64 if crop.count(0) >= 16 else 32
+    return floor if width is None else floor + 64*(start-(frame-width))
+
+
+def continuation(tracker, step, frame, position, crop, *, width=None):
     """Only extend a capped direct move with a unique reachable observation."""
     if (tracker.direct_target is None or step.probe or abs(step.delta) != MAX_STEP
             or step.start != frame-1+LAG or frame+LAG > step.ready
@@ -57,37 +65,103 @@ def continuation(tracker, step, frame, position, crop):
         return None
     endpoint = step.origin+step.delta
     delta = feasible[0]-endpoint
-    floor = 64 if crop.count(0) >= 16 else 32
+    floor = launch_margin(crop, step.ready, frame, width)
     if delta*step.delta <= 0 or abs(delta) <= floor or step.ready >= END:
         return None
     return Step(step.ready, endpoint, max(-MAX_STEP, min(MAX_STEP, delta)))
 
 
-def replay(initial, ready, sign, model, method, delays, image, duration):
-    tracker = Tracker("direct" if method in ("direct", "follow") else "guarded", model)
-    trace = Trace([], [], sign, ready)
+@dataclass(frozen=True)
+class Handoff:
+    decision: float
+    position: float
+    velocity: float
+    previous_sign: int
+    step: Step
+
+    def sample(self, t):
+        if t < self.decision:
+            raise ValueError("Use the initial path before handoff")
+        if t >= self.step.start:
+            return self.step.sample(t)
+        dt = min(t-self.decision, abs(self.velocity)/PROFILE.acceleration)
+        v = self.velocity - self.previous_sign*PROFILE.acceleration*dt
+        return self.position + .5*(self.velocity+v)*dt, v
+
+
+@dataclass
+class HandoffTrace(Trace):
+    handoff: Handoff | None = None
+
+
+def early_move(approach, frame, position, crop, width, model):
+    """Cancel only the tracking tail, with a full stop before the next drive."""
+    decision = frame+LAG
+    tail = approach.tail
+    elapsed = decision-approach.epoch
+    if elapsed < tail.duration or crop is None or len(crop) != 2*BAND_SIZE:
+        return None
+    distance = defocus(model, crop)
+    if distance is None or distance <= PROBE:
+        return None
+    choices = candidates(position, distance)
+    if len(choices) != 1:
+        return None
+    target, = choices
+    x, v = approach.sample(decision)
+    brake = abs(v)/PROFILE.acceleration
+    rest = x + .5*v*brake
+    if elapsed <= tail.restart or not tail.velocity:
+        sign = -1 if tail.endpoint < UPPER else 0
+        start = max(decision, approach.epoch+tail.restart)
+    else:
+        sign = 1 if tail.velocity > 0 else -1
+        stop = min(decision+brake, approach.epoch+tail.restart+tail.brake+tail.ramp)
+        start = max(decision, stop+PROFILE.pause)
+    delta = target-rest
+    if (delta*(target-position) <= 0 or abs(delta) <= launch_margin(crop, start, frame, width)
+            or start >= END):
+        return None
+    step = Step(start, rest, max(-MAX_STEP, min(MAX_STEP, delta)))
+    return Handoff(decision, x, v, sign, step)
+
+
+def replay(initial, ready, sign, model, method, delays, image, duration, approach=None):
+    tracker = Tracker("direct" if method in ("direct", *HANDOFF) else "guarded", model)
+    trace = (HandoffTrace if method in HANDOFF else Trace)([], [], sign, ready)
     queued = []
     for i in range(FIRST, END+1):
         current = trace.steps[-1] if trace.steps else None
         position = current.sample(i)[0] if current else initial[i-FIRST]
         trace.positions.append(position)
-        if i < FIRST+2 or i == END:
+        early = (method == "handoff" and not current and (i < FIRST+2 or i-duration < ready))
+        if (i < FIRST+2 and not early) or i == END:
             continue
         during_probe = method in ("queued", "deferred") and current and current.probe
-        during_direct = (method == "follow" and tracker.direct_target is not None
+        during_direct = (method in HANDOFF and tracker.direct_target is not None
                          and current and abs(current.delta) == MAX_STEP)
         moving = (during_probe or during_direct) and current.start < i-duration and i < current.ready
-        if not moving and i-duration < ready:
+        if not early and not moving and i-duration < ready:
             continue
         delay = delays[i]
         crop = None
         if delay is not None and 0 <= delay < LAG*FRAME:
-            samples = exposure(i, duration, position, current if moving else None)
+            path = approach if early else current if moving else None
+            samples = exposure(i, duration, position, path)
             position = mean(x for _, x in samples)
             crop = image(i, samples)
-        if moving:
+        if early:
+            change = early_move(approach, i, position, crop, duration, model)
+            if not change:
+                continue
+            trace.handoff = change
+            trace.previous_sign = change.previous_sign
+            step = change.step
+            queued.append(step)
+        elif moving:
             if during_direct:
-                step = continuation(tracker, current, i, position, crop)
+                width = None if method == "follow" else duration
+                step = continuation(tracker, current, i, position, crop, width=width)
                 tracker.direct_target = None
             else:
                 step = correction(tracker, current, i, position, crop, method == "deferred")
@@ -103,7 +177,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration):
 
 
 def trial(scan, model, light, mode, seed, sign, *, methods=METHODS):
-    initial, ready, previous, delays, noise, render, scene = fixture(
+    initial, ready, previous, delays, noise, render, scene, approach = fixture(
         scan, model, light, mode, seed, sign)
     result = {}
     for duration in DURATIONS:
@@ -119,7 +193,8 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS):
 
         paths = {}
         for method in methods:
-            paths[method] = replay(initial, ready, previous, model, method, delays, image, duration)
+            paths[method] = replay(initial, ready, previous, model, method, delays, image,
+                                   duration, approach)
         # Only the scorer sees the independent truth at a command start.
         truth = [scene(i) for i in range(FIRST, END+1)]
         traces = {name: trace for name, (trace, _) in paths.items()}
@@ -129,13 +204,14 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS):
     return result
 
 
-def report(seeds, output, *, pursuit=False):
-    methods = PURSUIT if pursuit else METHODS
+def report(seeds, output, *, pursuit=False, handoff=False):
+    methods = HANDOFF if handoff else PURSUIT if pursuit else METHODS
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["light", "motion", "model", "exposure", "method", "n", "moving_pct",
                      "moving_mae", "stop_pct", "stop_mae", "stop_p95", "failed", "median_delay",
                      "p95_delay", "held", "moves", "probes", "extra_travel", "reversals",
-                     "post_stop", "late", "early_success", "renewed", "queued", "wrong_way"])
+                     "post_stop", "late", "early_success", "renewed", "queued", "wrong_way"]
+                    + (["handoffs", "prefix_holds"] if handoff else []))
     for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
         _, scan = [s for s in observations() if s[0]["run"] == name]
         for light in ("normal", "dim"):
@@ -148,16 +224,25 @@ def report(seeds, output, *, pursuit=False):
                     for method in methods:
                         starts = [s for _, _, moves in rows for s in moves[method]]
                         wrong = sum((y-x)*d <= 0 for _, x, d, y in starts)
+                        extra = []
+                        if handoff:
+                            changes = sum(t[method].handoff is not None for _, t, _ in rows)
+                            holds = sum(all(abs(round(x)-y) <= 32 for x, y in
+                                            zip(t[method].positions[:3], truth[:3], strict=True))
+                                        for truth, t, _ in rows)
+                            extra = [changes, holds]
                         writer.writerow([light, mode, model, duration, method,
                                          *scores([(y, t) for y, t, _ in rows], method),
-                                         len(starts), wrong])
+                                         len(starts), wrong, *extra])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
-    parser.add_argument("--pursuit", action="store_true", help="test early direct drives")
+    studies = parser.add_mutually_exclusive_group()
+    studies.add_argument("--pursuit", action="store_true", help="test early direct drives")
+    studies.add_argument("--handoff", action="store_true", help="test early tracking corrections")
     args = parser.parse_args()
-    start = 114000 if args.pursuit else 111000
+    start = 117000 if args.handoff else 114000 if args.pursuit else 111000
     seeds = range(start, start+100) if args.validation else range(start-1000, start-980)
-    report(seeds, sys.stdout, pursuit=args.pursuit)
+    report(seeds, sys.stdout, pursuit=args.pursuit, handoff=args.handoff)

@@ -8,7 +8,8 @@ import sys
 
 from .check_xh1_feedback import FRAME, TRAVEL, observations, schedules, setup
 from .xh1_loop import LAG, PROFILE, Tracker
-from .xh1_travel import UPPER
+from .xh1_feedback import Revision
+from .xh1_travel import UPPER, Motion
 
 METHODS = ("single", "range", "immediate", "guarded")
 RESTART = ("single", "guarded", "calibrated", "fast")
@@ -60,6 +61,19 @@ def replay(initial, ready, previous_sign, model, method, delays, image):
     return trace
 
 
+@dataclass(frozen=True)
+class Approach:
+    motion: Motion | Revision
+    epoch: float
+
+    @property
+    def tail(self):
+        return self.motion.tail if isinstance(self.motion, Revision) else self.motion
+
+    def sample(self, frame):
+        return self.motion.sample(frame-self.epoch)
+
+
 def fixture(scan, model, light, mode, seed, sign):
     import numpy as np
 
@@ -67,11 +81,12 @@ def fixture(scan, model, light, mode, seed, sign):
         sign = 0
     original, options, target, render = setup(scan, model, light, mode, seed, sign, study="hold")
     motion = options["hold"] or original
-    tail = options["hold"].tail if options["hold"] else original
     request = scan[0]["tick"]-scan[1]
     if (request+TRAVEL+FRAME-1)//FRAME != FIRST:
         raise ValueError("Unexpected first scored frame")
-    initial = [motion.sample(i-request/FRAME)[0] for i in range(FIRST, END+1)]
+    approach = Approach(motion, request/FRAME)
+    tail = approach.tail
+    initial = [approach.sample(i)[0] for i in range(FIRST, END+1)]
     finish = tail.restart + tail.brake + tail.ramp if tail.velocity else tail.duration
     ready = request/FRAME + finish + PROFILE.pause
     previous_sign = 1 if tail.velocity > 0 else -1 if tail.endpoint < UPPER or tail.velocity else 0
@@ -81,11 +96,11 @@ def fixture(scan, model, light, mode, seed, sign):
     def scene(t):
         return target(scan[1]+min(t, STOP)*FRAME)
 
-    return initial, ready, previous_sign, delays, noise, render, scene
+    return initial, ready, previous_sign, delays, noise, render, scene, approach
 
 
 def trial(scan, model, light, mode, seed, sign, *, methods=METHODS):
-    initial, ready, previous_sign, delays, noise, render, scene = fixture(
+    initial, ready, previous_sign, delays, noise, render, scene, _ = fixture(
         scan, model, light, mode, seed, sign)
 
     def image(i, position):
