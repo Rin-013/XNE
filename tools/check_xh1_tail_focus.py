@@ -21,6 +21,8 @@ TREND = ("hold", "wait", "drift", "lead")
 DEFERRED = ("delay", "growth", "fine")
 LATER = ("hold", "wait", "lead", *DEFERRED)
 APPROACH = ("hold", "wait", "brake", "project")
+MIDDLE = ("hold", "wait", "project", "middle")
+FORECAST_TIME = {"brake": None, "project": TRAVEL/FRAME, "middle": TRAVEL/FRAME+1}
 MODES = ("still", "moving", "stop", "reverse", "flat")
 
 
@@ -142,7 +144,7 @@ def deferred(motion, first, later, method):
     return later.capture, later.arrival, 2*first.drift, start
 
 
-def brake_time(motion, profile, previous, current, *, project):
+def brake_time(motion, profile, previous, current, *, project_to=None):
     """Cancel only if a bounded stop is closer to every estimated position."""
     if current is None or current.history.uncertainty != 32 or not current.history.choices:
         return None
@@ -154,13 +156,13 @@ def brake_time(motion, profile, previous, current, *, project):
     if stop.position <= motion.endpoint:
         return None
     lower = min(current.history.choices)
-    if (project and previous is not None and previous.history.uncertainty == 32
+    if (project_to is not None and previous is not None and previous.history.uncertainty == 32
             and len(previous.history.choices) == len(current.history.choices) == 1
             and previous.history.frame+1 == current.history.frame
             and previous.capture <= previous.arrival < current.capture):
         change = lower - min(previous.history.choices)
         if abs(change) > 12:
-            lower += max(-64, min(64, change))*(TRAVEL/FRAME-current.capture)
+            lower += max(-64, min(64, change))*(project_to-current.capture)
     if lower > max(motion.endpoint+32, (motion.endpoint+stop.position)/2):
         return now
     return None
@@ -193,9 +195,9 @@ def trial(record, row, profile, model, light, mode, seed, sign, *, methods=METHO
                 times = [offset+i for i in range(end+1)]
                 readings = list(updates(drive.motion, times, seed, truth, model, light,
                                         mode == "flat", later=later))
-            if method in ("brake", "project"):
+            if method in FORECAST_TIME:
                 now = brake_time(drive.motion, profile, readings[first-2], readings[first-1],
-                                 project=method == "project")
+                                 project_to=FORECAST_TIME[method])
                 if now is not None:
                     drive.owner.abort()
                     drive.poll(now)
@@ -224,7 +226,7 @@ def trial(record, row, profile, model, light, mode, seed, sign, *, methods=METHO
             late = not busy and drive.returned.duration*FRAME > TRAVEL
             results[method] = (held and not busy, held, errors[-1] <= 32, errors[-1],
                                bool(m.velocity), wrong, busy, moved, late)
-            if methods == APPROACH:
+            if methods in (APPROACH, MIDDLE):
                 results[method] += (errors[0] <= 32, braked)
     return results
 
@@ -234,7 +236,7 @@ def report(seeds, output, *, methods=METHODS):
     writer = csv.writer(output, lineterminator="\n")
     header = ["profile", "model", "light", "mode", "method", "n", "held_and_ready",
               "held", "last_sharp", "last_mae", "launched", "wrong", "busy", "travel", "late"]
-    if methods == APPROACH:
+    if methods in (APPROACH, MIDDLE):
         header[10:14] = ["tracking", "wrong_tracking", "busy", "endpoint_offset"]
         header.extend(["first_sharp", "braked"])
     writer.writerow(header)
@@ -259,8 +261,12 @@ if __name__ == "__main__":
     group.add_argument("--trend", action="store_true", help="test anticipation on separate seeds")
     group.add_argument("--later", action="store_true", help="check drift with a later preview")
     group.add_argument("--approach", action="store_true", help="test braking before arrival")
+    group.add_argument("--middle", action="store_true", help="compare braking forecast horizons")
     args = parser.parse_args()
-    if args.approach:
+    if args.middle:
+        report(range(208000, 208100) if args.validation else range(207000, 207010),
+               sys.stdout, methods=MIDDLE)
+    elif args.approach:
         report(range(205000, 205100) if args.validation else range(204000, 204010),
                sys.stdout, methods=APPROACH)
     elif args.later:

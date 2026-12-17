@@ -15,16 +15,19 @@ class DecisionTests(unittest.TestCase):
         m = plan(1434, 1434, p, 0)
         old = Preview(1.61, 1.7, 0, 0, 350, Reachable(1, {1420}, 32), None)
         new = Preview(2.61, 2.7, 0, 0, 100, Reachable(2, {1450}, 32), None)
-        self.assertIsNone(brake_time(m, p, old, new, project=False))
-        self.assertEqual(brake_time(m, p, old, new, project=True), 2.7+1/FRAME)
-        self.assertIsNone(brake_time(m, p, None, new, project=True))
+        self.assertIsNone(brake_time(m, p, old, new))
+        self.assertEqual(brake_time(m, p, old, new, project_to=3.6), 2.7+1/FRAME)
+        self.assertIsNone(brake_time(m, p, None, new, project_to=3.6))
+        trend = new._replace(history=Reachable(2, {1438}, 32))
+        self.assertIsNone(brake_time(m, p, old, trend, project_to=3.6))
+        self.assertEqual(brake_time(m, p, old, trend, project_to=4.6), 2.7+1/FRAME)
         for h in (Reachable(2, {1466, 1520}, 32), Reachable(2, {1510}, 64), Reachable(2, set(), 32)):
-            self.assertIsNone(brake_time(m, p, old, new._replace(history=h), project=True))
+            self.assertIsNone(brake_time(m, p, old, new._replace(history=h), project_to=3.6))
         high = new._replace(history=Reachable(2, {1470, 1510}, 32))
-        self.assertIsNotNone(brake_time(m, p, old, high, project=False))
-        self.assertIsNone(brake_time(m, p, old, high._replace(arrival=3.6), project=True))
+        self.assertIsNotNone(brake_time(m, p, old, high))
+        self.assertIsNone(brake_time(m, p, old, high._replace(arrival=3.6), project_to=3.6))
         slow = PROFILES["slow"]
-        self.assertIsNone(brake_time(plan(1434, 1434, slow, 0), slow, old, high, project=True))
+        self.assertIsNone(brake_time(plan(1434, 1434, slow, 0), slow, old, high, project_to=3.6))
 
     def test_both_signs_must_support_drive(self):
         for choices, floor, rate in ((set(), 32, 0), ({1300, 1500}, 32, 0),
