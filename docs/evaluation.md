@@ -1842,3 +1842,26 @@ rows. The single-correction table reproduced unchanged. Complete loss,
 late deliveries and flat crops triggered no additional moves in unit
 tests. Local log SHA-256 is
 `038aab80f3978f9d7ff47fc697267273b1fe58932680355fd2c1f87ff74b279a`.
+
+### Calibrating search restarts
+
+Generate a separate near-focus chart calibration on seeds 105000–105127.
+For each blur model, render both lighting conditions at distances
+0, 8, 16, 24 and 32 with randomized phases and fresh noise. Group
+valid defocus estimates by model and by whether at least 16 pixels
+are black. Use the nearest-rank 99th percentile as the restart floor,
+with the previous threshold as a minimum. Freeze it before validation.
+Use only the crop and blur calibration to select a threshold. Preserve
+the original rules while completing a probe. Compare a two-reading
+trigger with the same trigger allowing one reading over twice the
+new floor to start a move.
+
+Repeat the previous design on seeds 106000–106099. Report by model
+as well as by lighting. Include matched stationary controls with a
+20% chart contrast reduction from frame 14 onward. Count renewed
+late reversals following a three-frame success in frames 20–27.
+The calibrated two-reading trigger is primary. Require fewer renewed
+reversals and more late holds on the dim stationary Gaussian chart
+than the previous guarded rule, without fewer late holds or more
+failures on turns in either light. Check for regressions with changed
+contrast separately. Use paired intervals with seed 107000.
