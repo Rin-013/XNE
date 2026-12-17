@@ -1,10 +1,67 @@
 import unittest
+from unittest.mock import patch
 
-from tools.check_xh1_forecast import episode, observations, reversals, scores, track
+from tools.check_xh1_forecast import (FAST_LAG, FRAME, LAG, TRAVEL, episode, observations,
+                                      reversals, scores, track)
 from tools.check_xh1_chart import trial
+from xne.sim import WindowVelocity
 
 
 class ForecastTests(unittest.TestCase):
+    def test_long_line_forgets_ninth_oldest_and_resets_on_gap(self):
+        with self.assertRaises(ValueError):
+            WindowVelocity(1)
+        # At index seven, a single 24-unit offset at index zero
+        # shifts the fitted line by 3 - 2*(3.5 + 4) units.
+        rows = list(track([824] + [800]*8 + [None, 1200], 4, extended=True))
+        self.assertEqual(rows[7]["linear8"], 788)
+        self.assertEqual(rows[7]["linear"], 800)
+        self.assertEqual([p["linear8"] for p in rows[8:]], [800, None, 1200])
+
+    def test_matched_slow_success_and_coverage(self):
+        paired = {}
+        def trial_at(x):
+            return 800, (800, 800, 800), {"guest": 900, "linear8": x}, []
+        slow = [trial_at(x) for x in (800, 810, 840, None)]
+        stopped = [trial_at(x) for x in (800, 840, 810, None)]
+        self.assertEqual(scores(slow, "linear8", paired=paired, mode="slow")[-2:], [16.67, ""])
+        self.assertEqual(scores(stopped, "linear8", paired=paired, mode="slow_stop")[-1], 1)
+
+    def test_matched_frames_and_preview_deadline(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("noise generation requires numpy")
+        for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
+            _, scan = [s for s in observations() if s[0]["run"] == name]
+            args = scan, model, "dim", 1, 77000
+            def capture(mode, lag):
+                calls, horizons = [], []
+                def observe(model, reference, peak, crop, pos, tick, display, decision):
+                    self.assertLess(display, decision)
+                    calls.append((tick, crop))
+                    return 1000 + len(calls)
+                def record(f):
+                    horizons.append(f[3]*10)
+                    return f[0]
+                with patch("tools.check_xh1_forecast.estimate_chart", observe):
+                    truth, frames, p, after = episode(*args, mode, record, history_lag=lag)
+                n = p["latest"] - 1000
+                self.assertLess(calls[n-1][0] + lag, scan[2])
+                self.assertGreaterEqual(calls[n-1][0] + FRAME + lag, scan[2])
+                self.assertAlmostEqual(horizons[n-1], (scan[2]-calls[n-1][0]+TRAVEL)/FRAME)
+                return calls, n, truth, frames, [q["latest"] for q in after]
+
+            slow, n, truth, _, _ = capture("slow", LAG)
+            stopped, k, endpoint, frames, later = capture("slow_stop", LAG)
+            self.assertEqual(n, 9 if model == "gaussian" else 8)
+            self.assertEqual(k, n)
+            self.assertEqual(stopped[:6], slow[:6])
+            self.assertLess(endpoint, truth)
+            self.assertEqual(frames, (endpoint,)*3)
+            self.assertEqual(later, list(range(1010, 1022)))
+            self.assertEqual(capture("slow_stop", FAST_LAG), (stopped, 9, endpoint, frames, later))
+
     def test_slow_drift_continues_after_frame_five_and_arrival(self):
         try:
             import numpy

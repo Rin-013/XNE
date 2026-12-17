@@ -111,12 +111,15 @@ def _slope(history):
 
 class WindowVelocity:
     """Fit a line to recent observations and reflect at the simulator's bounds."""
-    def __init__(self):
+    def __init__(self, window=5):
+        if not isinstance(window, int) or window < 2:
+            raise ValueError("A line needs at least two observations")
+        self.window = window
         self.history = []
 
     def __call__(self, f):
         self.history.append(f[0])
-        self.history = self.history[-5:]
+        self.history = self.history[-self.window:]
         n = len(self.history)
         if n == 1:
             return f[0]

@@ -13,14 +13,17 @@ from .xh1_chart import estimate_chart
 from .xh1_live_view import FRAME
 
 LAG = 100000
+FAST_LAG = 50000
 TRAVEL = 2880000
 
 
-def track(samples, horizon, neural=None, fixed=None, *, motion=False):
+def track(samples, horizon, neural=None, fixed=None, *, motion=False, extended=False):
     """Forecast from consecutive, equally spaced estimates. Reset across gaps."""
     if motion and fixed is None:
         raise ValueError("Motion comparison needs a fixed-point predictor")
     factories = {"linear": WindowVelocity, "alpha_beta": AlphaBeta, "trend": ArrivalTrend}
+    if extended:
+        factories["linear8"] = lambda: WindowVelocity(8)
     if neural is not None:
         factories["neural"] = lambda: neural
     if fixed is not None:
@@ -54,7 +57,8 @@ def target_at(tick, start, speed, direction, change, mode):
     return 1408 + direction * distance
 
 
-def episode(scan, model, light, direction, seed, mode, neural=None, fixed=None, *, motion=False):
+def episode(scan, model, light, direction, seed, mode, neural=None, fixed=None, *,
+            motion=False, history_lag=None):
     """Make all observations before looking up any post-decision target."""
     import numpy as np
 
@@ -64,10 +68,11 @@ def episode(scan, model, light, direction, seed, mode, neural=None, fixed=None, 
         raise ValueError("Expected the second scan with verified hold at 2048")
     rng = np.random.default_rng(seed)
     intermediate = np.random.default_rng([seed, 1])
-    early_change = mode in ("stop", "reverse")
-    onset_limit = 2 if early_change or mode == "slow" else 8
+    slow = mode in ("slow", "slow_stop")
+    early_change = mode in ("stop", "slow_stop", "reverse")
+    onset_limit = 2 if early_change or slow else 8
     start = row["read"] + rng.uniform(0, onset_limit)*FRAME
-    speed = rng.uniform(2, 12) if mode == "slow" else rng.uniform(16, 64)
+    speed = rng.uniform(2, 12) if slow else rng.uniform(16, 64)
     phases = rng.uniform(0, math.tau, size=2)
     change = frame + 5*FRAME if early_change else math.inf
     if mode.startswith("late_"):
@@ -76,12 +81,19 @@ def episode(scan, model, light, direction, seed, mode, neural=None, fixed=None, 
     def target(tick):
         return target_at(tick, start, speed, direction, change, mode)
 
-    last = (decision - LAG - frame - 1) // FRAME
+    extended = history_lag is not None
+    lag = history_lag if extended else LAG
+    if lag not in (LAG, FAST_LAG):
+        raise ValueError("Unsupported preview delay")
+    last = (decision - lag - frame - 1) // FRAME
     age = decision - (frame + last*FRAME)
     horizon = (age + TRAVEL) / FRAME
+    # Begin the no-drive comparison after the last possible input at either delay.
+    stop_start = (decision - FAST_LAG - frame - 1) // FRAME + 1 if extended else last + 1
+    end = stop_start + 12 if mode in ("stop", "slow_stop") else last + 1
 
     def sequence():
-        for i in range(last + 1 + (12 if mode == "stop" else 0)):
+        for i in range(end):
             tick = frame + i*FRAME
             source = intermediate if 0 < i <= 6 else rng
             condition = "dim_mismatch" if mode == "shift" and i else light
@@ -90,15 +102,15 @@ def episode(scan, model, light, direction, seed, mode, neural=None, fixed=None, 
             if i == 0:
                 reference = crop
             yield estimate_chart(model, reference, peak, crop, position, tick,
-                                 tick + LAG, tick + age)
+                                 tick + lag, tick + age)
 
-    estimates = track(sequence(), horizon, neural, fixed, motion=motion)
+    estimates = track(sequence(), horizon, neural, fixed, motion=motion, extended=extended)
     for _ in range(last + 1):
         prediction = next(estimates)
     # Only score the original decision here. Further samples are for a
     # separate no-drive control after a stop.
     truth, frames = settled_targets(target, row["tick"])
-    after_stop = list(estimates)
+    after_stop = list(estimates)[stop_start - last - 1:]
     return truth, frames, {"guest": row["guest"], **prediction}, after_stop
 
 
@@ -116,9 +128,9 @@ def reversals(proposals):
     return count
 
 
-def scores(trials, method):
-    errors = []
-    held = possible = missing = worse = 0
+def scores(trials, method, *, paired=None, mode=None):
+    errors, accepted, held = [], [], []
+    possible = missing = worse = 0
     changes, resting = [], []
     for truth, frames, predictions, stopped in trials:
         # Only integer destinations in the virtual range are admissible.
@@ -129,36 +141,54 @@ def scores(trials, method):
         error = abs(goal - truth)
         errors.append(error)
         worse += error > abs(predictions["guest"] - truth)
-        held += all(abs(goal - x) <= 32 for x in frames)
+        if proposal is not None:
+            accepted.append(error)
+        held.append(all(abs(goal - x) <= 32 for x in frames))
         if stopped and method != "guest":
             values = [p[method] for p in stopped]
             changes.append(reversals(values))
             resting.extend(abs(x - truth) for x in values if x is not None)
     p95 = sorted(errors)[math.ceil(.95 * len(errors)) - 1]
-    return [len(errors), round(mean(errors), 2), round(p95, 2), missing, worse, held, possible,
-            round(mean(changes), 3) if changes else "", len(resting) if changes else "",
-            round(mean(resting), 2) if resting else ""]
+    result = [len(errors), round(mean(errors), 2), round(p95, 2), missing, worse, sum(held),
+              possible, round(mean(changes), 3) if changes else "",
+              len(resting) if changes else "", round(mean(resting), 2) if resting else ""]
+    if paired is not None:
+        both = ""
+        if mode == "slow":
+            paired[method] = held
+        elif mode == "slow_stop":
+            both = sum(a and b for a, b in zip(held, paired[method], strict=True))
+        result.extend([round(mean(accepted), 2) if accepted else "", both])
+    return result
 
 
-def report(seeds, output, neural=None, fixed=None, *, motion=False):
+def report(seeds, output, neural=None, fixed=None, *, motion=False, history_lag=None):
     writer = csv.writer(output, lineterminator="\n")
-    writer.writerow(["model", "light", "motion", "direction", "method", "n", "mae", "p95",
-                     "abstained", "worse_than_guest", "three_frames", "possible",
-                     "stop_reversals", "stop_accepted", "stop_mae"])
+    extended = history_lag is not None
+    columns = ["model", "light", "motion", "direction", "method", "n", "mae", "p95",
+               "abstained", "worse_than_guest", "three_frames", "possible",
+               "stop_reversals", "stop_accepted", "stop_mae"]
+    writer.writerow(columns + (["accepted_mae", "both_slow"] if extended else []))
     modes = ("moving", "still", "stop", "reverse", "late_stop", "late_reverse", "shift")
-    if motion:
+    if motion or extended:
         modes += ("slow",)
+    if extended:
+        modes += ("slow_stop",)
     for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
         _, scan = [s for s in observations() if s[0]["run"] == name]
         for light in ("normal", "dim"):
+            pairs = {sign: {} for sign in (-1, 0, 1)}
             for mode in modes:
                 if mode == "shift" and light != "dim":
                     continue
                 for sign in ((0,) if mode == "still" else (-1, 1)):
-                    trials = [episode(scan, model, light, sign, seed, mode, neural, fixed, motion=motion)
+                    trials = [episode(scan, model, light, sign, seed, mode, neural, fixed,
+                                      motion=motion, history_lag=history_lag)
                               for seed in seeds]
                     for method in trials[0][2]:
-                        writer.writerow([model, light, mode, sign, method, *scores(trials, method)])
+                        values = scores(trials, method, paired=pairs[sign] if extended else None,
+                                        mode=mode)
+                        writer.writerow([model, light, mode, sign, method, *values])
 
 
 if __name__ == "__main__":
@@ -166,6 +196,8 @@ if __name__ == "__main__":
     parser.add_argument("--validation", action="store_true")
     parser.add_argument("--model", help="optional local FocusNet checkpoint")
     parser.add_argument("--motion", action="store_true", help="compare zero-motion corrections")
+    parser.add_argument("--history-lag", type=int, choices=(LAG, FAST_LAG),
+                        help="compare eight and five readings at this simulated delay in ticks")
     args = parser.parse_args()
     if args.motion and not args.model:
         parser.error("--motion requires --model")
@@ -177,6 +209,7 @@ if __name__ == "__main__":
         policy = load_policy(args.model)
         weights = quantize(checkpoint_layers(args.model))
         fixed = lambda f: predict(weights, f)
-    start = (74000 if args.motion else 71000) + (1000 if args.validation else 0)
+    base = 77000 if args.history_lag is not None else 74000 if args.motion else 71000
+    start = base + (1000 if args.validation else 0)
     seeds = range(start, start + (250 if args.validation else 50))
-    report(seeds, sys.stdout, policy, fixed, motion=args.motion)
+    report(seeds, sys.stdout, policy, fixed, motion=args.motion, history_lag=args.history_lag)
