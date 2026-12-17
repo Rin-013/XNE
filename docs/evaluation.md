@@ -1211,3 +1211,78 @@ stop successes, increasing post-stop error or reversals, reducing
 coverage or increasing moving mean or p95 error. Assess the shifted
 turns separately. A favorable comparison against a single baseline
 does not establish superiority to fixed FocusNet or the trend estimator.
+
+### Turn results
+
+**Keep the turn fit experimental.** Using the readings since the
+observed turn reduced normal-light mean arrival error from 126.63 to
+48.54 virtual units. In dim light noise triggered the same rule after
+a stop. Rejecting refits on clipped inputs protected the stops but
+also removed every dim-light improvement. Neither version met the
+criteria in both lights.
+
+**A fixed destination limits the test.** Of the 1,000 primary turns
+per light, only 296 allowed any single integer position within 32 units
+of the target for all three renders. Even choosing the true arrival
+position rounded to the nearest unit would have held **zero**. The
+target often kept moving between arrival and the third render. The
+feasibility check uses the intersection of the three tolerance intervals
+and is only a scoring diagnostic.
+
+Each entry below gives mean error at arrival and the count held for
+all three renders on frame-five turns. Both [arrival forecasts](../evidence/xh1-af-turn-0.csv)
+and [one extra period of lead](../evidence/xh1-af-turn-1.csv) use the
+same observations, destination range, travel time and scoring frames.
+The recorded destination substitutes for the 38 unavailable normal and
+114 unavailable dim proposals.
+
+| Predictor | Normal, arrival | Normal, extra lead | Dim, arrival | Dim, extra lead |
+|---|---:|---:|---:|---:|
+| Limited line | 126.63 / 1 | 113.40 / 9 | 153.12 / 5 | 145.96 / 4 |
+| Turn fit | 48.54 / 26 | 67.51 / 63 | 129.32 / 9 | 142.28 / 6 |
+| Turn fit with clipping check | 48.54 / 26 | 67.51 / 63 | 153.12 / 5 | 145.96 / 4 |
+| Trend | 86.12 / 17 | 89.14 / 20 | 147.65 / 9 | 151.84 / 5 |
+| Fixed FocusNet | 81.86 / 35 | 83.40 / 40 | 121.24 / 12 | 122.44 / 12 |
+
+With extra lead, the turn fit gained 5.4 percentage points against
+the limited line in normal light (paired 95% interval +3.5 to +7.4)
+and 2.3 against fixed FocusNet (+0.4 to +4.3). The gain against the
+limited line in dim light was 0.2 points (−0.3 to +0.7). Normal-light
+arrival p95 was 226.47 with the turn fit at either horizon, compared
+with 304.61 for the limited line. The extra lead increased ordinary
+moving mean error for the normal-light turn fit from 100.92 to 110.10.
+
+The turn fit changed 710 normal and 396 dim primary turn proposals at
+the arrival horizon. On normal stops at frames four, five and six it
+changed no first or subsequent proposals. It preserved 925 frame-five
+successes. On dim frame-five stops it changed 78 first proposals and
+832 of the next 12,000. Success fell from 561 to 528 and mean subsequent
+error rose from 33.61 to 42.42. The clipping check restored the original
+dim results. It lost one normal slow-drift success versus the limited line.
+
+On shifted normal turns with extra lead the turn fit held 113 of
+378 feasible at frame four and 30 of 294 at frame six. All methods
+gave identical proposals on hidden turns and their continuing-motion
+counterparts before the decision. The guarded fit held zero hidden
+turns in normal light and one in dim light at either horizon.
+
+Reproduce with protocol `bd77297`, implementation `c00471d`, the same
+CPU checkpoint and the preceding environment.
+
+```sh
+for lead in 0 1
+do
+  python -m tools.check_xh1_delivery --validation --turn-lead "$lead" --model artifacts/focusnet.pt > "artifacts/turn-$lead.csv"
+  cmp "artifacts/turn-$lead.csv" "evidence/xh1-af-turn-$lead.csv"
+done
+```
+
+Each horizon used the same 20,000 simulated trials. A second run
+reproduced both files and the earlier stop comparison byte for byte.
+A separate aggregation verified
+all 880 summary rows, paired inputs, motion after each turn, deadlines
+and follow-up polls. The local trial logs have SHA-256 digests
+`30ef2af7e06896a40c28c4e3f35f3336a69e90a84c04bac38acdb7c3d5130a21`
+and `5118297759ce234db11f8576ad8499800dfd3f29a82f04d4d9de8759e05410a3`
+in order of increasing lead. These are offline predictions on a
+calibrated chart at a stationary endpoint. No firmware was run.

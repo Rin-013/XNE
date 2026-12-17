@@ -198,3 +198,20 @@ undefined behavior sanitizers and seed 80019 matched 25,000 exact
 rational test cases per limited variant. The Cortex-A7 compile check
 reported 40 bytes of wrapper stack in addition to the existing fit
 and division helper. No target execution or lens commands were involved.
+
+### Optional turn fit
+
+`xne_fit5_turn` starts with the limited forecast and refits from the
+observed pivot only when two or more successive changes support the
+opposite direction. The 16-unit minimum scales with the separation
+between readings. Missing slots keep their time offsets. The clipping
+mask uses bit zero for the newest slot. A flag on any valid input
+retains the limited line. A zero mask disables that check. See the
+[turn comparison](evaluation.md#turn-results).
+
+The C and Python predictors agreed across 232,000 deadlines for each
+of the five fit modes. A separate 25,000-case host sanitizer run
+(seed 80019) included 1,910 refits checked against exact fractions.
+The Cortex-A7 compile check reported a 56-byte wrapper frame in
+addition to called functions. The division runtime dependency remains.
+No hardware resource or timing claim follows from this check.

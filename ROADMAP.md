@@ -103,9 +103,11 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Limit extrapolation and check repeated proposals](docs/evaluation.md#limiting-overshoot-results).
   Checking direction on every decision improved fast stops and reduced
   post-stop reversals against the resetting line. Early turns regressed.
-- [ ] Test whether recent direction changes distinguish a turn from
-  a stop. Compare with fixed FocusNet, the trend estimator and the
-  limited line on visible turns and keep the hidden-turn control.
+- [x] [Distinguish observed turns from stops](docs/evaluation.md#turn-results).
+  Refitting after a turn reduced normal-light error. Clipping checks
+  protected stops but prevented all dim-light gains.
+- [ ] Test a moving focus path against holding one position for three
+  renders. Keep it offline and check stops and hidden turns.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
