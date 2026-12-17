@@ -3631,3 +3631,47 @@ Both reports matched. Separate aggregation checked 240 rows from
 `9f907d4136a89240b741bc69ae250f12f509aa17a76a30ef3157d3677a5fc9ae`.
 All 275 tests passed. Both seed 42 benchmarks, the previous forecast
 comparison and both interruption tables reproduced.
+
+## Staying still before another scan
+
+Use the [original response timing](xh1-startup-analysis.md#feedback-before-the-next-rescan)
+for a separate host experiment. Compare the unchanged four 32-frame
+sequences, the verified approach correction alone, monitoring alone,
+and both. At each original approach, evaluate the calibrated Gaussian
+grating response at the settled position. Use the measured latency and
+recompute contrast after a changed approach. A score at least as high
+as at 32 units of defocus starts a stationary interval. Count every
+subsequent recorded drive before release as omitted while stationary.
+The real selector cannot authorize such omissions. Do not promote
+this experiment to the guest path.
+
+After starting a stationary interval, assume a new observation every
+800,000 ticks at the same latency and a deadline at the same phase as
+the original rescan mode. Stop at any failed check or S1 release.
+Never queue an omitted drive or feed in later archived measurements.
+A premature stop leaves no known path to score afterward.
+
+### Noisy departure protocol
+
+For an additional test, use the second moving decision corrected to
+1434. Generate seven new two-band chart images starting at the last
+pre-rescan contrast frame. Reuse the [shared column model](#shared-column-results)
+and local clipping correction. Use normal light, dim light and normal
+light with 20% lower chart contrast. Keep phase and column offsets
+fixed within each sequence. Only the synthetic scene and evaluation
+know the target. It starts at 1408 and moves by 0 or ±48 units per
+period after the initial sample. Include ±8 in validation. Compare
+
+- the eight-pixel modulation against its nominal calibrated threshold,
+- its ratio to the simultaneous 32-pixel modulation against the
+  calibrated ratio at 32 units of defocus,
+- in validation, the same ratio with a guard. Reject 16 or more black
+  pixels or an excess over unity beyond the reciprocal ratio threshold.
+
+Use the same noise for all policies and rates within each seed.
+Development seeds 221000–221099 exposed late stops in dim light.
+Freeze before validation on seeds 222000–222099. Count full stationary
+holds and any recommendation made outside ±32 at the observation
+time. Count abstentions as lost opportunities, never as sharp holds.
+An accepted observation cannot predict motion just after capture.
+These two bands and repeated timing are simulator assumptions.

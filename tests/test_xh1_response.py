@@ -9,7 +9,6 @@ except ImportError:
     Image = None
 
 
-@unittest.skipUnless(Image, "requires Pillow")
 class ResponseTest(unittest.TestCase):
     def test_post_approach_order_and_matched_reversal(self):
         from tools.check_xh1_response import events
@@ -37,6 +36,7 @@ class ResponseTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     list(events(path))
 
+    @unittest.skipUnless(Image, "requires Pillow")
     def test_exposure_and_short_history(self):
         from tools.check_xh1_response import events, replay, FRAME
         rows = list(events())

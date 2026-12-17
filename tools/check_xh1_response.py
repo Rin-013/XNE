@@ -3,10 +3,6 @@ import csv
 import math
 from pathlib import Path
 
-from PIL import Image
-
-from xne.review import Match, suggested
-from xne.sharpness import detail
 from .check_xh1_contrast_age import observations
 from .xh1_live_view import (FRAME, RELEASE, disc_amplitude, grating_score,
                             track_target, travel_position)
@@ -52,6 +48,7 @@ def position(row, tick):
 
 def crop(amplitude):
     """Generate the signed chart in the fixture's eight-bit video range."""
+    from PIL import Image
     luma = [math.floor(126.5 + amplitude * math.cos(x * math.pi / 4)) for x in range(8)]
     period = bytes((298 * (y - 16) + 128) >> 8 for y in luma)
     return Image.frombytes("L", (64, 48), period * (8 * 48))
@@ -71,6 +68,8 @@ def exposure(profile, row, tick, duration, samples=64):
 
 def pick(images):
     """Use the Mac reviewer's ranking on the fixed central detail."""
+    from xne.review import Match, suggested
+    from xne.sharpness import detail
     box = (0, 0, 64, 48)
     matches = [Match(detail(image, box)[0], box, False, False) for image in images]
     return suggested(matches, set(), ending_at=len(matches)-1)

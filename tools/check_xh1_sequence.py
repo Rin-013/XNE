@@ -24,8 +24,8 @@ def drives(profile):
     return rows
 
 
-def selection(profile, rows, *, drop=None):
-    """Reuse one watchdog across both decisions. Never use scans after a change."""
+def decisions(profile, rows, *, drop=None):
+    """Advance one watchdog lazily. Never use scans after a change."""
     scans = [item for item in records() if item[0]["run"] == profile + "_1"]
     if len(scans) != 2:
         raise ValueError("Expected both archived decisions")
@@ -45,8 +45,15 @@ def selection(profile, rows, *, drop=None):
             picked = owner.sample(token, tick, 2*guest, 512, deadline=tick)
             if picked is None or picked % 2:
                 raise ValueError("Invalid virtual position")
+            yield tick, guest, picked//2
             if picked != 2*guest:
-                return {tick: picked//2}
+                return
+
+
+def selection(profile, rows, *, drop=None):
+    for tick, guest, chosen in decisions(profile, rows, drop=drop):
+        if chosen != guest:
+            return {tick: chosen}
     return {}
 
 
