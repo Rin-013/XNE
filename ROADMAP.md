@@ -166,6 +166,9 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Test earlier restarts on strong defocus](docs/evaluation.md#early-restart-results).
   The simulated subject stayed sharp more often during motion, with
   more lens travel and wrong returns. Keep both variants experimental.
+- [x] [Replay a single correction through release](docs/xh1-startup-analysis.md#single-correction-through-release).
+  With the next scan unchanged, all 513 allowed destinations missed
+  focus at release. The guest's response to changed feedback is unknown.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

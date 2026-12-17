@@ -2310,6 +2310,43 @@ position callbacks. The three later passes used 0x1210 to request
 independently while retaining the guest destinations. Neither command
 timing nor the absolute position interpretation is calibrated on hardware.
 
+### Single correction through release
+
+Run `python -m tools.check_xh1_sequence` at `326693e` or later. This
+deterministic host replay uses the original [virtual drive timings](../evidence/xh1-af-sequence.csv)
+from the four runs above. The [tests](../tests/test_xh1_sequence.py)
+check all 1,376 rendered positions against digests from those runs.
+Baseline scores match every original tracking metric. The fixture uses
+fixed drive durations and cubic interpolation without calibrated lens
+speed or acceleration limits.
+
+One watchdog checks both archived ARM returns per run against the
+original contrast scans. Dropping either return prevents the correction.
+Fixed and reverse keep their original requests. Move and occluded both
+change 1278 to 1434 at tick 3,025,107,416. Their scored motion is identical,
+so these are two views of one result. The target is at 1408.
+
+| Schedule | In tolerance out of 32 | Mean absolute error | Final held error |
+| --- | ---: | ---: | ---: |
+| Archived | 1 | 436.03 | 640 |
+| One correction | 3 | 437.25 | 640 |
+
+The first of the three consecutive hits occurs at 3,028,000,000.
+The original guest queried position at 3,028,121,074, before the third
+hit at 3,029,600,000. Its reply would change from 1278 to 1434.
+**The guest response to that change is unknown.** The replay retains
+the later request for 2048 at 3,029,827,094 and starts it from 1434.
+The next frame is at 1497, already outside tolerance. The last held
+frame at 3,034,400,000 is at 2048. S1 release follows 400,000 ticks later.
+
+Even with hindsight, none of the 513 integer destinations within 256
+units of 1278 gives more than three hits or improves final error with
+that later scan intact. Changing the estimate alone cannot solve hunting
+on this schedule. Leave the selector experimental. The next useful
+evidence is whether updated position and contrast feedback change the
+guest's next request, subject to the [firmware review](public-hardware-research.md#x-h1-215-deployment-review).
+No guest lock or real-camera improvement was measured.
+
 ## AF-C rescan timing and open-source reuse
 
 Append `--rescan-factor 2` or `--rescan-factor 4` to the preceding
