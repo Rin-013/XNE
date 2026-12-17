@@ -105,6 +105,9 @@ Only offline work is currently authorized.
 - [x] [Retest midrange reversals](docs/focus-comparison.md#learning-from-overshoot)
   after correcting overshoot. Centered motion improved. No predictor
   met the targets across all controls. Keep these tests host-only.
+- [x] [Check off-center tracking and hunting at rest](docs/focus-comparison.md#learning-the-motion-center).
+  Learning the motion center reduced off-center error and still missed
+  the acquisition target. Stationary error increased against a fixed center.
 - [ ] Freeze a calibrated optical threshold and matched trial protocol.
   Obtain independent, owner-approved stock traces with ground truth.
   Separate training, tuning and final tests by session.

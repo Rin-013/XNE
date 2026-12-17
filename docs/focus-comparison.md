@@ -154,3 +154,56 @@ confirmation, failures and reversals for the four adaptive controls.
 The local schema v3 JSON has SHA-256
 `fc942701f823db064acfa2f919a082071cdd819798fe682de504b054890a5577`.
 No real or emulated X-H1 firmware took part in this host simulation.
+
+## Learning the motion center
+
+A subject moving through one side of the virtual range benefits from a
+correction centered on observed motion. The `local_turn` variant of
+`AdaptiveTurn` estimates the position and error means from past forecasts
+once their matching observations arrive. It uses no subject location
+labels. The estimate is specific to one uninterrupted track.
+
+| Off-center motion | Mean error | Time in focus | Median ticks | p95 ticks | Reversals |
+|---|---:|---:|---:|---:|---:|
+| FocusNet | 3.04% | 56.2% | 14 | 34 | 83.6 |
+| Fixed center | 3.67% | 45.6% | 13 | 32.55 | 9.7 |
+| Learned center | 2.02% | 80.2% | 12 | 22 | 9.6 |
+
+All three confirmed focus in every one of the 250 paired off-center
+trials. Mean absolute error is a percentage of simulated travel. The new
+method reduced it 33.4% relative to FocusNet. The 95% paired interval
+for the difference was −1.05 to −0.99 percentage points. Median
+confirmation fell by 14.3% against FocusNet, below the 15% target.
+Its difference interval was −3 to 0 ticks. Against the fixed center it
+was −1.5 to 1 ticks. Neither interval establishes faster acquisition.
+
+Mirroring the same trials preserved the learned method's scores. When
+subjects stopped, the learned method averaged 6.7 direction changes in
+the final 60 ticks, versus 34.7 for FocusNet and 8.1 with a fixed center.
+Stationary error was 1.34%, slightly worse than the fixed center's 1.25%.
+The new method can still hunt when the subject is stationary.
+
+**Keep both corrections experimental.** Learning the center increased
+mean error relative to the fixed center in all seven original stress
+scenarios. On centered motion time in focus fell from 83.0% to 79.1%.
+On noisy motion median confirmation rose from 27 to 34 ticks. These
+synthetic inputs do not establish a way to obtain reliable position
+observations from an X-H1 or a gain over its stock autofocus.
+
+### Reproduce the off-center test
+
+Use commit `0b2d42f`, the [frozen protocol](evaluation.md#off-center-tracking)
+and the same CPU checkpoint. The run used Darwin 27.2.0 arm64, Python
+3.13.7, PyTorch 2.15.0, NumPy 2.5.5 and Apple clang 21.0.0.
+
+```sh
+python -m xne.stress --model artifacts/focusnet.pt --paired --seed 60000 --episodes 250
+```
+
+The [eight-policy results](../evidence/off-center-focus.csv) include
+all 13 scenarios. The last four columns on the neural and adaptive rows
+are paired 95% intervals for learned minus baseline. Errors are fractions
+of the range. A separate batch fit from the same base predictions reproduced
+the key measures on the off-center, mirror and stop controls. The local
+schema v4 JSON has SHA-256
+`26da2ae2246841c532f9dc10895aaf1599f1511377c10f9c7dd639590768a37b`.
