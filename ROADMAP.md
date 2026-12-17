@@ -279,6 +279,9 @@ Only offline work is currently authorized.
   Report fixed framing separately.
 - [x] Add [offline focus stacking](docs/stacking.md) for exported brackets.
   Measure detail, alignment, ghosting and resource use on synthetic inputs.
+- [x] [Denoise same-focus bursts](docs/stacking.md#burst-denoising) on the Mac.
+  Static error dropped on all 32 generated bursts. Faint motion and
+  fixed column noise remain limitations. Real-photo quality is unverified.
 - [ ] Test exposure assistance, denoising, HDR and focus stacking on
   existing captures. Check fine detail, motion artifacts and processing cost.
 - [ ] Evaluate automated bracketing and stabilization only if the required

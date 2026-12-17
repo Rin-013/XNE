@@ -52,3 +52,73 @@ actual X-H1 brackets and performance on the camera remain unmeasured.
 Run `python -m unittest tests.test_stack -v` with Pillow installed for
 the small deterministic regression tests covering detail, shift,
 magnification, motion, orientation, privacy and file handling.
+
+## Burst denoising
+
+Use `--denoise` for an existing burst with the focus, exposure and white
+balance held constant. Choose a sharp first frame. To specify its position
+explicitly, list each file once in the desired order.
+
+```sh
+.venv/bin/python -m xne.stack --denoise DSCF0103.JPG DSCF0101.JPG DSCF0102.JPG DSCF0104.JPG -o cleaner.png
+```
+
+The Mac needs Pillow and NumPy. Use matching JPEG or opaque 8-bit RGB PNG
+exports. Convert RAFs with identical settings first. As with focus stacking,
+the program applies orientation, checks dimensions and color profiles,
+keeps a shared RGB ICC profile and omits EXIF from the new PNG. It refuses
+to overwrite files. Add `--align` for small shifts and magnification changes.
+The alignment limitations above apply. Inspect for double edges and
+missing detail before deciding whether to use the result.
+
+Each later frame contributes only where it resembles frame one. XNE
+averages absolute RGB differences over 3 × 3 blocks, takes the largest
+channel and smooths over neighboring blocks. A threshold based on the
+quietest tenth of the scene excludes changes and their immediate
+neighbors. The mean of accepted pixels is rounded once in exported RGB
+space. Frame one always contributes. Movement can leave an area as
+noisy as the original. Faint changes can pass the check, especially if
+most of the scene moves. Noise that repeats across frames can survive.
+
+### Synthetic denoising results
+
+At `462c397`, compare the first JPEG, a simple average and the masked
+average against the clean scene at frame one. Each of 16 seeds
+(191000–191015) generated six 640 × 480 JPEGs at quality 92, with fresh
+Gaussian brightness and color noise (standard deviations 10 and 4).
+Repeat each seed with a fixed random offset per column (standard
+deviation 8). Two patches with brightness differences of 64 and 12
+moved after frame one. Measure both old and new locations. No alignment
+was needed. The table gives median RGB root mean square error in
+8-bit levels. Lower is better.
+
+| Column offsets | Method | Still scene | Fine stripes | Strong motion | Faint motion |
+|---|---|---:|---:|---:|---:|
+| None | First | 10.82 | 10.89 | 10.87 | 10.90 |
+| None | Simple mean | 4.42 | 4.44 | 53.53 | 10.96 |
+| None | Denoise | 4.47 | 4.50 | 10.87 | 10.86 |
+| Fixed | First | 13.40 | 13.52 | 13.48 | 13.59 |
+| Fixed | Simple mean | 9.09 | 9.20 | 54.26 | 13.15 |
+| Fixed | Denoise | 9.11 | 9.23 | 13.48 | 13.54 |
+
+The simple mean had the lowest stationary error. The motion mask kept
+strong-motion error at the first frame's level in all 32 trials. With
+fixed offsets, faint-motion error exceeded the simple mean in 10 of 16
+trials. These synthetic scenes do not establish quality on X-H1 files.
+
+One separate stationary six-JPEG test at 6000 × 4000 (seed 190000,
+brightness noise standard deviation 12) reduced full-frame error from
+12.37 to 5.10. On the M2 with Darwin 27.2.0 arm64, Python 3.13.7,
+Pillow 13.0.0 and NumPy 2.5.5 the command took 3.25 seconds including
+startup, decoding and PNG output. Peak resident memory was 1.11 GiB.
+Two PNG runs agreed byte for byte.
+
+Reproduce the [32 burst measurements](../evidence/burst-denoise.csv)
+from the project root. Both runs matched locally. All 246 tests passed
+and both seed 42 benchmarks (40 episodes, with and without FocusNet)
+matched prior outputs.
+
+```sh
+.venv/bin/python -m tools.check_denoise > artifacts/denoise.csv
+cmp artifacts/denoise.csv evidence/burst-denoise.csv
+```

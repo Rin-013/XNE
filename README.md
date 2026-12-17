@@ -34,6 +34,22 @@ compares off-center tracking accuracy and lens hunting after a stop.
 
 ## Offline focus tools
 
+### Reduce noise in a burst on your Mac
+
+Put four to eight existing JPEGs of a mostly still scene in a folder.
+Use the same focus, exposure and framing throughout. The first frame
+anchors moving detail, so put your preferred shot first. With Pillow
+and NumPy in the project venv, run
+
+```sh
+.venv/bin/python -m xne.stack --denoise path/to/burst/*.JPG -o cleaner.png
+```
+
+Use a new output filename. For small shifts, add `--align` to register
+the frames and crop to the overlap. Check edges and faint motion at
+100% for double images. See [burst denoising](docs/stacking.md#burst-denoising)
+for measurements and limits. Everything runs locally on exported photos.
+
 ### Combine an X-H1 focus bracket on your Mac
 
 The X-H1 has a [FOCUS BKT mode](https://app.fujifilm-dsc.com/en/manual/x-h1/menu_shooting/shooting_setting/index.html).
