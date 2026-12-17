@@ -1,0 +1,64 @@
+"""Stress virtual recovery when motion resumes. Synthetic crops and archived timing only."""
+import argparse
+import csv
+from statistics import mean
+import sys
+
+from .check_xh1_forecast import resume_time
+from .check_xh1_loop import FIRST, STOP
+from .check_xh1_probe import RECOVER, observations, trial
+
+LAST_STOP = 28
+WIDTH = .125
+PROFILES = ("constant", "signal", "columns")
+
+
+def episode(scan, model, light, mode, seed, sign, profile):
+    return trial(scan, model, light, mode, seed, sign, methods=RECOVER,
+                 noise_profile=profile, durations=(WIDTH,))[WIDTH]
+
+
+def score(truth, trace, restart=None):
+    """Use the common scoring windows even on the frozen branch."""
+    errors = [abs(round(x)-y) for x, y in zip(trace.positions, truth, strict=True)]
+    active = errors[STOP-FIRST:LAST_STOP-FIRST]
+    rest = errors[LAST_STOP-FIRST:]
+    recovered = any(max(rest[i:i+3]) <= 32 for i in range(len(rest)-2))
+    finishes = getattr(trace, "finishes", ())
+    moving = [s for s in finishes if restart is not None and restart <= s.start < LAST_STOP]
+    wrong = getattr(trace, "wrong_starts", ())
+    return (100*sum(e <= 32 for e in active)/len(active), mean(active), mean(rest),
+            int(not recovered), int(max(rest) <= 32), trace.movement()[3], len(trace.steps),
+            len(finishes), len(wrong), len(moving), sum(s.start in wrong for s in moving))
+
+
+def report(seeds, output):
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["noise", "light", "model", "motion", "method", "n", "active_pct",
+                     "active_mae", "rest_mae", "failed", "held", "late", "moves", "finishes",
+                     "wrong_finish", "in_motion", "wrong_in_motion"])
+    for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
+        _, scan = [s for s in observations() if s[0]["run"] == name]
+        for profile in PROFILES:
+            for light in ("normal", "dim"):
+                for mode in ("double_turn", "resume", "still", "flat"):
+                    signs = (0,) if mode in ("still", "flat") else (-1, 1)
+                    metrics = {key: [] for key in RECOVER}
+                    for sign in signs:
+                        for seed in seeds:
+                            truth, traces, _ = episode(scan, model, light, mode, seed, sign, profile)
+                            restart = resume_time(seed) if mode == "resume" else None
+                            for key, trace in traces.items():
+                                metrics[key].append(score(truth, trace, restart))
+                    for method, results in metrics.items():
+                        columns = list(zip(*results, strict=True))
+                        writer.writerow([profile, light, model, mode, method, len(results),
+                                         *(round(mean(c), 3) for c in columns[:3]),
+                                         *(sum(c) for c in columns[3:])])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--validation", action="store_true")
+    args = parser.parse_args()
+    report(range(136000, 136100) if args.validation else range(135000, 135020), sys.stdout)

@@ -61,7 +61,13 @@ def scene(scan, model, light, direction, seed, mode):
     return chart_scene(scan, model, light, direction, seed, mode)[:2]
 
 
-def chart_scene(scan, model, light, direction, seed, mode):
+def resume_time(seed):
+    import numpy as np
+
+    return np.random.default_rng([seed, 7]).uniform(20, 26)
+
+
+def chart_scene(scan, model, light, direction, seed, mode, *, noise_profile="constant"):
     """Return the target, endpoint sequence and renderer sharing one noise stream."""
     import numpy as np
 
@@ -71,6 +77,10 @@ def chart_scene(scan, model, light, direction, seed, mode):
         raise ValueError("Expected the second scan with verified hold at 2048")
     rng = np.random.default_rng(seed)
     intermediate = np.random.default_rng([seed, 1])
+    if noise_profile not in ("constant", "signal", "columns"):
+        raise ValueError("Unknown chart noise profile")
+    columns = (np.random.default_rng([seed, 8]).normal(size=64)
+               if noise_profile == "columns" else None)
     slow = mode in ("slow", "slow_stop")
     early_change = mode in ("stop", "stop4", "stop6", "slow_stop", "reverse",
                             "four_reverse", "six_reverse", "random_stop", "random_reverse")
@@ -84,19 +94,25 @@ def chart_scene(scan, model, light, direction, seed, mode):
     change = frame + change_frame*FRAME if early_change else math.inf
     if mode.startswith("late_"):
         change = decision
-    surprises = ("turn_stop", "double_turn", "variable_stop", "variable_turn")
+    surprises = ("turn_stop", "double_turn", "variable_stop", "variable_turn", "resume")
     if mode == "blind_reverse" or mode in surprises:
         change = frame + 11*FRAME
     when = (np.random.default_rng([seed, 6]).uniform(13, 17)
             if mode in ("variable_stop", "variable_turn") else 14.25)
     surprise = frame + when*FRAME
+    restart = frame + resume_time(seed)*FRAME if mode == "resume" else None
 
     def target(tick):
         if mode in surprises:
             y = target_at(min(tick, surprise), start, speed, direction, change, "blind_reverse")
             if tick <= surprise or mode.endswith("_stop"):
                 return y
-            return min(1792, max(1024, y + direction*speed*(tick-surprise)/FRAME))
+            end = min(tick, frame + 20*FRAME) if restart is not None else tick
+            y = min(1792, max(1024, y + direction*speed*(end-surprise)/FRAME))
+            if restart is not None and tick > restart:
+                dt = (min(tick, frame + 28*FRAME)-restart)/FRAME
+                y = min(1792, max(1024, y-direction*speed*dt))
+            return y
         return target_at(tick, start, speed, direction, change, mode)
 
     def render(i, lens, *, noise=None, mismatch=False, exposure=None, flat=False):
@@ -108,7 +124,8 @@ def chart_scene(scan, model, light, direction, seed, mode):
             condition = "dim_mismatch" if light == "dim" else "mismatch"
         error = (lens - target(frame + i*FRAME) if exposure is None else
                  tuple(x - target(frame + t*FRAME) for t, x in exposure))
-        return chart(error, model == "disc", phases, noise, condition, flat=flat)
+        return chart(error, model == "disc", phases, noise, condition, flat=flat,
+                     signal_noise=noise_profile != "constant", columns=columns)
 
     def sequence(end, lag, age, clipped=None):
         for i in range(end):

@@ -32,10 +32,11 @@ def paths(scan, model, light, mode, seed, sign, *, study="feedback"):
     return setup(scan, model, light, mode, seed, sign, study=study)[:3]
 
 
-def setup(scan, model, light, mode, seed, sign, *, study):
+def setup(scan, model, light, mode, seed, sign, *, study, noise_profile="constant"):
     row, start, decision, _ = scan
     request = row["tick"]
-    target, sequence, render = chart_scene(scan, model, light, 0 if mode == "still" else sign, seed, mode)
+    target, sequence, render = chart_scene(scan, model, light, 0 if mode == "still" else sign,
+                                          seed, mode, noise_profile=noise_profile)
     clipped = []
     samples = list(sequence(9, 0, 1, clipped))
     delays = schedules(seed, 11)["loss"]

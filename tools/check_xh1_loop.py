@@ -74,12 +74,13 @@ class Approach:
         return self.motion.sample(frame-self.epoch)
 
 
-def fixture(scan, model, light, mode, seed, sign):
+def fixture(scan, model, light, mode, seed, sign, *, noise_profile="constant"):
     import numpy as np
 
     if mode == "mismatch":
         sign = 0
-    original, options, target, render = setup(scan, model, light, mode, seed, sign, study="hold")
+    original, options, target, render = setup(scan, model, light, mode, seed, sign, study="hold",
+                                             noise_profile=noise_profile)
     motion = options["hold"] or original
     request = scan[0]["tick"]-scan[1]
     if (request+TRAVEL+FRAME-1)//FRAME != FIRST:
@@ -94,7 +95,7 @@ def fixture(scan, model, light, mode, seed, sign):
     noise = np.random.default_rng([seed, 5]).normal(size=(END-FIRST+1, 48, 64))
 
     def scene(t):
-        return target(scan[1]+min(t, STOP)*FRAME)
+        return target(scan[1]+(t if mode == "resume" else min(t, STOP))*FRAME)
 
     return initial, ready, previous_sign, delays, noise, render, scene, approach
 

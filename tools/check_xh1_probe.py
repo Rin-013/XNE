@@ -109,7 +109,7 @@ class ArrivalTrace(HandoffTrace):
 @dataclass
 class RecoveryTrace(ArrivalTrace):
     finishes: list[Step] = field(default_factory=list)
-    wrong_finish: int = 0
+    wrong_starts: list[float] = field(default_factory=list)
 
 
 def readings(position, crop, model):
@@ -292,17 +292,18 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     return trace, queued
 
 
-def trial(scan, model, light, mode, seed, sign, *, methods=METHODS):
+def trial(scan, model, light, mode, seed, sign, *, methods=METHODS,
+          noise_profile="constant", durations=DURATIONS):
     initial, ready, previous, delays, noise, render, scene, approach = fixture(
-        scan, model, light, mode, seed, sign)
+        scan, model, light, mode, seed, sign, noise_profile=noise_profile)
     result = {}
-    for duration in DURATIONS:
+    for duration in durations:
         # Share pixels only for identical exposure paths in this episode.
         cache = {}
         def image(i, samples):
             key = i, tuple(samples)
             if key not in cache:
-                frozen = [(min(t, STOP), x) for t, x in samples]
+                frozen = samples if mode == "resume" else [(min(t, STOP), x) for t, x in samples]
                 cache[key] = render(i, None, noise=noise[i-FIRST], exposure=frozen,
                                     flat=mode == "flat")
             return cache[key]
@@ -320,8 +321,8 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS):
                 actual = scene(first.start + 2*first.ramp)
                 trace.arrival_error = abs(first.origin+first.delta-actual)
             if isinstance(trace, RecoveryTrace):
-                trace.wrong_finish = sum((scene(s.start)-s.origin)*s.delta <= 0
-                                         for s in trace.finishes)
+                trace.wrong_starts = [s.start for s in trace.finishes
+                                      if (scene(s.start)-s.origin)*s.delta <= 0]
         starts = {name: [(s.start, s.origin, s.delta, scene(s.start)) for s in queued]
                   for name, (_, queued) in paths.items()}
         result[duration] = truth, traces, starts
@@ -382,7 +383,7 @@ def report(seeds, output, *, pursuit=False, handoff=False, arrival=False, confir
                                      if isinstance(t[method], RecoveryTrace)]
                             finishes = [s for path in paths for s in path.finishes]
                             extra.extend([len(finishes), sum(s.start < STOP for s in finishes),
-                                          sum(path.wrong_finish for path in paths)])
+                                          sum(len(path.wrong_starts) for path in paths)])
                         writer.writerow([light, mode, model, duration, method,
                                          *scores([(y, t) for y, t, _ in rows], method),
                                          len(starts), wrong, *extra])
