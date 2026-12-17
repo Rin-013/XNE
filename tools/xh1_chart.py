@@ -86,27 +86,28 @@ def _check_columns(local, columns):
         raise ValueError("Column correction needs local clipping estimates and a known rule")
 
 
-def _leakage(crop, coarse_bins):
+def _leakage(crop, coarse_bins, fine):
     """Return each off-band wave in the corresponding signal's bin units."""
-    fine, coarse = PERIODS
-    # Use corrected coarse bins because clipping produces a fourth harmonic.
-    # A clipped fine wave still repeats every eight pixels.
+    coarse = PERIODS[1]
+    # Correct clipping harmonics before checking the other stripe.
     top = crop[:BAND_SIZE]
     top_means = [sum(top[i::coarse])/(BAND_SIZE//coarse) for i in range(coarse)]
     return _harmonic(coarse_bins, fine)*fine/coarse, _harmonic(top_means, coarse)
 
 
-def measure(crop, *, noisy=False, correct=False, local=False, columns=None):
+def measure(crop, *, noisy=False, correct=False, local=False, columns=None, fine_period=8):
     """Measure two stripes in a 64 x 48 grayscale crop. Optionally correct black clipping."""
     if len(crop) != 2 * BAND_SIZE:
         raise ValueError("Expected two complete 64 x 24 bands")
+    if fine_period not in (4, 8):
+        raise ValueError("Expected a four- or eight-pixel fine stripe")
     if local and not correct:
         raise ValueError("Local estimation requires clipping correction")
     _check_columns(local, columns)
     result = []
     thresholds = []
     coarse_bins = None
-    for index, period in enumerate(PERIODS):
+    for index, period in enumerate((fine_period, PERIODS[1])):
         band = crop[index * BAND_SIZE:(index + 1) * BAND_SIZE]
         groups = [band[i::period] for i in range(period)]
         bins = [sum(group) for group in groups]
@@ -145,7 +146,7 @@ def measure(crop, *, noisy=False, correct=False, local=False, columns=None):
     if columns:
         weight = 1. if columns == "full" else column_weight(crop)
         if weight:
-            leakage = _leakage(crop, coarse_bins)
+            leakage = _leakage(crop, coarse_bins, fine_period)
             result = [(wave-weight*other, dc)
                       for (wave, dc), other in zip(result, leakage, strict=True)]
             if not _detectable(result, thresholds):

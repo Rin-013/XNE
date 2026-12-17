@@ -17,7 +17,8 @@ METHODS = ("guest", "fit", "veto", "fine", "coarse", "both", "guarded")
 NOISE_METHODS = ("both", "guarded", "nearest", "corrected")
 
 
-def chart(error, disc, phases, noise, condition, *, flat=False, signal_noise=False, columns=None):
+def chart(error, disc, phases, noise, condition, *, flat=False, signal_noise=False, columns=None,
+          fine_period=8):
     """Independent pixel generation at arbitrary offsets and spatial phases."""
     import numpy as np
 
@@ -27,7 +28,9 @@ def chart(error, disc, phases, noise, condition, *, flat=False, signal_noise=Fal
     if not offsets:
         raise ValueError("Empty exposure")
     rows = []
-    for period, phase in zip(PERIODS, phases, strict=True):
+    if fine_period not in (4, 8):
+        raise ValueError("Expected a four- or eight-pixel fine stripe")
+    for period, phase in zip((fine_period, PERIODS[1]), phases, strict=True):
         w = math.tau / period
         # Disc response can cross zero. Integrate before taking magnitudes.
         amp = 0 if flat else sum(

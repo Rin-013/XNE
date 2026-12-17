@@ -14,7 +14,8 @@ from .check_xh1_sequence import decisions, drives, render, selection
 from .xh1_live_view import FRAME, RELEASE, grating_score, score_tracking, track_target
 
 PROFILES = ("fixed", "move", "reverse", "occluded")
-LIMIT = grating_score(32)
+# A four-pixel Gaussian stripe doubles the spatial frequency.
+LIMITS = {8: grating_score(32), 4: grating_score(64)}
 
 
 def coarse(error):
@@ -22,20 +23,21 @@ def coarse(error):
     return round(96 * 1024 * math.exp(-.5*(error*math.pi/4096)**2))
 
 
-def qualifies(fine, reference, clipped, rule):
+def qualifies(fine, reference, clipped, rule, period=8):
     """Known full-light chart. The optional coarse reading must be simultaneous."""
+    limit = LIMITS[period]
     if type(fine) is not int or not 0 < fine <= 2*96*1024:
         return False
     if rule == "fine":
-        return fine >= LIMIT
+        return fine >= limit
     if rule not in ("ratio", "guard"):
         raise ValueError("Unknown chart rule")
     if type(reference) is not int or not 48*1024 <= reference <= 2*96*1024:
         return False
     # Reject black clipping or implausible excess fine contrast on this chart.
-    if rule == "guard" and (clipped or reference*coarse(32) < LIMIT*fine):
+    if rule == "guard" and (clipped or reference*coarse(32) < limit*fine):
         return False
-    return fine*coarse(32) >= LIMIT*reference
+    return fine*coarse(32) >= limit*reference
 
 
 def windows(profile, rows):
@@ -50,7 +52,7 @@ def windows(profile, rows):
             yield r, chosen
 
 
-def observe(row, readings, *, rule="fine"):
+def observe(row, readings, *, rule="fine", period=8):
     """One fresh, timely observation per period, starting before rescan mode.
 
     Only the first mode deadline is archived. Repeat that phase until S1
@@ -68,7 +70,7 @@ def observe(row, readings, *, rule="fine"):
         if (type(captured) is not int or type(read) is not int
                 or captured != frame or not frame <= read < deadline):
             return deadline, "unavailable"
-        if not qualifies(fine, reference, clipped, rule):
+        if not qualifies(fine, reference, clipped, rule, period):
             return deadline, "contrast"
     return RELEASE, "release"
 
@@ -114,7 +116,7 @@ def sequences():
                 print(name, adjust, watch, skipped, result)
 
 
-def noisy(row, position, rate, seed, condition):
+def noisy(row, position, rate, seed, condition, period=8):
     """Generate two-band images after a stop or renewed movement at the read frame."""
     import numpy as np
     from .check_xh1_chart import chart
@@ -128,15 +130,15 @@ def noisy(row, position, rate, seed, condition):
         # Target starts moving just after the initial observation.
         error = position - (1408 + rate*i)
         crop = chart(error, False, phases, rng.standard_normal((48, 64)), condition,
-                     signal_noise=True, columns=columns)
-        bands = measure(crop, correct=True, local=True, columns="shared")
+                     signal_noise=True, columns=columns, fine_period=period)
+        bands = measure(crop, correct=True, local=True, columns="shared", fine_period=period)
         # Convert modulation into the nominal fixture units, not real lens data.
         fine, ref = (None, None) if bands is None else (round(x*110*1024) for x in bands)
         readings.append((frame, row["read"] + i*FRAME, fine, ref, crop.count(0) >= 16))
     return readings
 
 
-def stress(seeds, validation=False):
+def stress(seeds, validation=False, period=8):
     """Score initial eligibility, early exits and renewals after focus was lost."""
     row, position = list(windows("move", drives("move")))[-1]
     rates = (0, -48, 48, -8, 8) if validation else (0, -48, 48)
@@ -144,9 +146,9 @@ def stress(seeds, validation=False):
     for seed in seeds:
         for light in ("normal", "dim", "mismatch"):
             for rate in rates:
-                readings = noisy(row, position, rate, seed, light)
+                readings = noisy(row, position, rate, seed, light, period)
                 for rule in rules:
-                    stop, reason = observe(row, readings, rule=rule)
+                    stop, reason = observe(row, readings, rule=rule, period=period)
                     accepted = sum(row["mode"]+i*FRAME < stop for i in range(len(readings)))
                     wrong = sum(abs(position-(1408+rate*i)) > 32 for i in range(accepted))
                     yield seed, light, rate, rule, accepted, wrong, reason
@@ -157,11 +159,19 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--noise", action="store_true")
     group.add_argument("--validation", action="store_true")
+    group.add_argument("--periods", action="store_true")
     args = parser.parse_args()
-    if args.noise or args.validation:
+    if args.noise or args.validation or args.periods:
         out = csv.writer(sys.stdout, lineterminator="\n")
-        out.writerow(("seed", "light", "rate", "rule", "accepted", "wrong", "stop"))
-        start = 222000 if args.validation else 221000
-        out.writerows(stress(range(start, start+100), args.validation))
+        fields = ("seed", "light", "rate", "rule", "accepted", "wrong", "stop")
+        if args.periods:
+            out.writerow(("period", *fields))
+            for period in (8, 4):
+                for result in stress(range(223000, 223100), True, period):
+                    out.writerow((period, *result))
+        else:
+            out.writerow(fields)
+            start = 222000 if args.validation else 221000
+            out.writerows(stress(range(start, start+100), args.validation))
     else:
         sequences()

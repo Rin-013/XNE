@@ -2,6 +2,7 @@
 import unittest
 from unittest.mock import patch
 
+
 class StationaryTests(unittest.TestCase):
     def setUp(self):
         from tools import check_xh1_stationary as sim
@@ -53,11 +54,32 @@ class StationaryTests(unittest.TestCase):
 
     def test_reject_clipping_missing_band_or_excess_texture(self):
         sim = self.sim
-        for d in range(2049):
-            self.assertEqual(sim.qualifies(sim.grating_score(d), sim.coarse(d), False, "guard"),
-                             d <= 32)
+        for period in (4, 8):
+            for d in range(2049):
+                score = sim.grating_score(d*8//period)
+                self.assertEqual(sim.qualifies(score, sim.coarse(d), False, "guard", period),
+                                 d <= 32)
         for reference in (0, None, 1, True):
             self.assertFalse(sim.qualifies(98000, reference, False, "guard"))
         self.assertFalse(sim.qualifies(98000, 98200, True, "guard"))
         self.assertTrue(sim.qualifies(104000, 98200, False, "ratio"))
         self.assertFalse(sim.qualifies(104000, 98200, False, "guard"))
+
+    def test_four_pixel_response_keeps_coarse_band_unchanged(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("requires NumPy")
+        from tools.check_xh1_chart import chart
+        from tools.xh1_chart import BAND_SIZE, measure
+        args = (96, False, (.2, .3), np.zeros((48, 64)), "normal")
+        original = chart(*args)
+        finer = chart(*args, fine_period=4)
+        self.assertEqual(finer[BAND_SIZE:], original[BAND_SIZE:])
+        self.assertEqual(finer[:4], finer[4:8])
+        self.assertNotEqual(original[:4], original[4:8])
+        fine, coarse = measure(finer, fine_period=4)
+        self.assertEqual(coarse, measure(original)[1])
+        self.assertAlmostEqual(fine, self.sim.grating_score(192)/(110*1024), delta=.01)
+        with self.assertRaises(ValueError):
+            measure(finer, fine_period=3)
