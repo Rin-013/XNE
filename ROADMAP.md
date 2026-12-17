@@ -136,8 +136,11 @@ and recovery are open feasibility questions. There is no installable build.
   and [earlier tracking feedback](docs/evaluation.md#initial-tracking-handoff-results).
   Early moves reduced error but only 3.1% of normal-light turn frames
   met tolerance at short exposure. Subjects moved past the endpoint.
-- [ ] Predict position at arrival from delivered readings during a turn.
-  Test sudden stops and second reversals before adopting any lead.
+- [x] [Predict position at arrival](docs/evaluation.md#arrival-prediction-results)
+  using delivered frames. Aiming ahead helped on turns but overshot
+  after a second reversal. Three dim follow-ups moved away from focus.
+- [ ] Keep the first drive unchanged and confirm continued motion
+  before forecasting. Repeat the paired stop and reversal controls.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

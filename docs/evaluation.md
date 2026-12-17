@@ -2280,3 +2280,64 @@ tolerance and lower mean error in both lights, without a rise in
 recovery failures or renewed stationary reversals, lost stationary
 holds or wrong-way queued starts. Require no rise in error on either
 surprise before adopting a lead. Report half-period results separately.
+
+### Arrival prediction results
+
+**Keep the unmodified handoff as the control.** Aiming ahead helped
+through a single turn, then cost 45 additional recovery failures
+when the subject turned again in normal light. The [full results](../evidence/xh1-af-arrival.csv)
+cover two exposure lengths. Each short-exposure row below pools 400
+turns. Lead predicts the first endpoint. Refresh also allows one
+follow-up from the frame two periods later.
+
+| Light and rule | In tolerance on 15–19 | Mean error | Recovery failures | Final holds |
+|---|---:|---:|---:|---:|
+| Normal, handoff | 4.35% | 141.86 | 25 | 347 |
+| Normal, lead | 8.80% | 131.40 | 24 | 350 |
+| Normal, refresh | 9.75% | 127.77 | 24 | 352 |
+| Dim, handoff | 7.50% | 127.81 | 151 | 188 |
+| Dim, lead | 8.80% | 124.03 | 148 | 186 |
+| Dim, refresh | 9.85% | 119.79 | 150 | 184 |
+
+Refresh gained 5.40 percentage points in normal light (95% paired
+interval +3.80 to +7.25) and 2.35 in dim light (+1.60 to +3.25).
+Mean error fell by 14.10 units (11.24 to 17.34) and 8.02 (5.90 to
+10.36). Lead put 52 of 244 normal and 18 of 168 dim first drives
+within tolerance at the instant travel ended, up from zero and two.
+The number reaching the cap rose from 69 to 190 and 72 to 133.
+Refresh added 24 follow-ups per light. Stationary holds and renewed
+reversals stayed unchanged. Flat inputs triggered no drives.
+
+After a second reversal, refresh increased mean error on frames
+15–19 by 13.65 (10.02 to 17.83) and 8.21 (5.11 to 11.60). Failures
+rose from 52 to 97 and 158 to 172. Lead alone also increased error
+and failures. After a sudden stop, refresh reduced mean error by
+0.16 and 2.26, but normal-light failures rose from 10 to 15.
+Recovery is always measured from frame 20, even for the early stop.
+At half-period exposure refresh raised single-turn time in tolerance
+from 4.05% to 9.75% and 6.60% to 8.15%. Second-turn error still rose
+in both lights and dim single-turn failures rose from 162 to 168.
+
+Three refresh commands started in the wrong direction. All occurred
+on the short dim Gaussian moving chart where the subject had already
+stopped at its limit (seeds 120007 and 120054 positive, 120092
+negative). The first drive ended within 36 units in all three cases,
+then the second requested over 200 units away. A unique candidate
+under noisy measurements can still give the wrong sign. Test requiring
+a fresh motion trend before any forecast and leave the original
+first drive unchanged.
+
+Reproduce at `1cde9d8` in the preceding environment.
+
+```sh
+python -m tools.check_xh1_probe --arrival --validation > artifacts/arrival.csv
+cmp artifacts/arrival.csv evidence/xh1-af-arrival.csv
+```
+
+Both runs matched and the previous handoff table reproduced. A
+separate calculation checked 28,800 paths, including re-creating
+the subject trajectories, comparing paired decisions and checking
+all 168 rows. Local raw log SHA-256 is
+`1f912cc86c2482b4e0642611fd410deaa04111b94be740d4213a6c566c8c325d`.
+All 189 tests passed. Both seed 42 benchmarks reproduced. The speed,
+scene limits and optics remain synthetic.
