@@ -10,19 +10,23 @@ def edge_map(image):
     return ImageChops.difference(gray, gray.filter(ImageFilter.GaussianBlur(1)))
 
 
-def detail(image, box=None):
+def _region(image, box):
     width, height = image.size
     left, top, right, bottom = box or (width // 4, height // 4, width - width // 4,
                                        height - height // 4)
     if not (0 <= left < right <= width and 0 <= top < bottom <= height):
         raise ValueError("region outside image or empty")
-    region = (left, top, right, bottom)
+    return left, top, right, bottom
+
+
+def detail(image, box=None):
+    region = _region(image, box)
     edges = edge_map(image.crop(region))
     return ImageStat.Stat(edges).rms[0], region, edges
 
 
-def rank(paths, box=None):
-    rows = []
+def regions(paths, box=None):
+    """Yield the same oriented crop for each equal-sized frame."""
     size = None
     for path in paths:
         with Image.open(path) as source:
@@ -30,7 +34,12 @@ def rank(paths, box=None):
             if size is not None and image.size != size:
                 raise ValueError("use frames of equal dimensions")
             size = image.size
-            rows.append((detail(image, box)[0], path))
+            yield path, image.crop(_region(image, box))
+
+
+def rank(paths, box=None):
+    rows = [(ImageStat.Stat(edge_map(region)).rms[0], path)
+            for path, region in regions(paths, box)]
     return sorted(rows, key=lambda row: row[0], reverse=True)
 
 
