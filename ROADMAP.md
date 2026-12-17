@@ -125,8 +125,13 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Test repeated observations and hunting](docs/evaluation.md#repeated-chart-feedback-results).
   Bounded probes recovered focus after turns but sometimes restarted
   searches on a stationary dim chart.
-- [ ] Test a noise-calibrated restart threshold on stationary subjects
-  and check its cost on moving subjects.
+- [x] [Calibrate search restarts](docs/evaluation.md#restart-calibration-results)
+  and [test extra readings near focus](docs/evaluation.md#restart-persistence-results).
+  Both reduced renewed hunting on a dim Gaussian chart. Both missed
+  more recoveries after motion. Keep these strategies experimental.
+- [ ] Test whether frames captured during a virtual probe help determine
+  direction earlier. Include exposure blur, lost previews and a flat
+  chart before drawing conclusions about tracking.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

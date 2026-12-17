@@ -1925,3 +1925,52 @@ against the original guarded rule on the dim Gaussian chart. Require
 more stationary late holds and fewer renewed reversals, without more
 turn or drift failures or fewer late holds on either motion. Check the
 other three model and lighting combinations for identical primary paths.
+
+### Restart persistence results
+
+**Leave persistence off by default.** Waiting for an extra reading
+protected some near-focus subjects. It also increased failures to
+recover after both a turn and slow drift. The primary variant failed
+the criteria set above. The disc paths and normal Gaussian paths
+matched the previous guarded rule exactly.
+
+These [results](../evidence/xh1-af-persistence.csv) cover the dim
+Gaussian model. Each entry gives final eight-frame holds followed by
+failures to get three consecutive good frames after the stop. A trial
+can briefly recover without holding through the end.
+
+| Motion | Trials | Guarded | Fixed floor | Persistence | Rapid |
+|---|---:|---:|---:|---:|---:|
+| Stationary | 100 | 63 / 3 | 95 / 5 | 78 / 4 | 78 / 4 |
+| Stationary, reduced contrast | 100 | 93 / 7 | 93 / 7 | 93 / 7 | 93 / 7 |
+| Turn | 200 | 69 / 72 | 87 / 106 | 78 / 77 | 85 / 74 |
+| Slow drift | 200 | 103 / 31 | 46 / 146 | 103 / 47 | 103 / 47 |
+| Continuing | 200 | 84 / 61 | 75 / 119 | 91 / 68 | 91 / 68 |
+
+Stationary holds gained 16 and lost one against the guarded rule
+(+15 percentage points, 95% paired interval +8 to +23). Late
+reversals following early success fell from 35 to 22, across 96
+and 95 early successes respectively. In the reduced-contrast control
+no Gaussian path initiated a new drive, so the result reflects the
+initial path. Poor contrast can prevent useful corrections too.
+
+Turn holds gained 13 and lost four (+4.5 points, +0.5 to +9.0).
+The change in failure rate was +2.5 points (−0.5 to +6.0) on turns
+and +8.0 points (+3.0 to +13.0) on slow drift. The rapid variant
+lowered mean turn error from 101.95 to 78.56, but slow drift still
+failed more often. Requiring another reading delays the start of a
+probe. The next test should check whether information from the probe
+itself can reduce that delay.
+
+Reproduce at `79e9eeb` on Darwin 27.2.0 arm64 with Python 3.13.7
+and NumPy 2.5.5.
+
+```sh
+python -m tools.check_xh1_loop --persist --validation > artifacts/persistence.csv
+cmp artifacts/persistence.csv evidence/xh1-af-persistence.csv
+```
+
+Two runs matched. Separate integration verified 12,800 paths across
+3,200 cases and all 80 rows. The previous restart table reproduced
+unchanged. Local log SHA-256 is
+`78178c67c0b2e5d4139a1db8e87a3cbc5ea7afedf8f489056d951ecf0dd4c206`.
