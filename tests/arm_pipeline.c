@@ -142,6 +142,9 @@ uint32_t xne_test(void) {
     return 0x584e0000u | count;
 }
 
+/* Separate entry for interrupting the archived selector in isolation. */
+int xne_test_scans(void) { return replay_scans(); }
+
 #ifdef XNE_TEST_MAIN
 int main(void) {
     return xne_test() != 0x584e0200u;
