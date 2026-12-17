@@ -4,16 +4,9 @@ import json
 from pathlib import Path
 import re
 
-from PIL import ImageChops, ImageFilter, ImageStat
+from PIL import ImageStat
 
 from .sharpness import edge_map, regions
-
-
-def _band_edges(region):
-    """Suppress pixel-scale noise before measuring local edge contrast."""
-    gray = region.convert("L")
-    return ImageChops.difference(gray.filter(ImageFilter.GaussianBlur(2)),
-                                 gray.filter(ImageFilter.GaussianBlur(4)))
 
 
 def measure(frames, sharp, soft, box=None):
@@ -43,7 +36,7 @@ def measure(frames, sharp, soft, box=None):
     scores = {}
     fine = {}
     for path, region in regions(paths, box):
-        scores[path] = ImageStat.Stat(_band_edges(region)).rms[0]
+        scores[path] = ImageStat.Stat(edge_map(region, low_light=True)).rms[0]
         fine[path] = ImageStat.Stat(edge_map(region)).rms[0]
     high = min(scores[path] for path in sharp)
     low = max(scores[path] for path in soft)

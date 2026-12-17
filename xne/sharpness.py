@@ -5,8 +5,12 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageFilter, ImageOps, ImageStat
 
 
-def edge_map(image):
+def edge_map(image, *, low_light=False):
     gray = image.convert("L")
+    if low_light:
+        # Compare two smoothed images to suppress pixel-scale noise.
+        return ImageChops.difference(gray.filter(ImageFilter.GaussianBlur(2)),
+                                     gray.filter(ImageFilter.GaussianBlur(4)))
     return ImageChops.difference(gray, gray.filter(ImageFilter.GaussianBlur(1)))
 
 
@@ -19,10 +23,15 @@ def _region(image, box):
     return left, top, right, bottom
 
 
-def detail(image, box=None):
+def detail(image, box=None, *, low_light=False):
     region = _region(image, box)
-    edges = edge_map(image.crop(region))
+    edges = edge_map(image.crop(region), low_light=low_light)
     return ImageStat.Stat(edges).rms[0], region, edges
+
+
+def highlight_mask(edges, *, low_light=False):
+    threshold = 6 if low_light else 16
+    return edges.point(lambda x: 255 if x >= threshold else 0)
 
 
 def regions(paths, box=None):
@@ -37,8 +46,8 @@ def regions(paths, box=None):
             yield path, image.crop(_region(image, box))
 
 
-def rank(paths, box=None):
-    rows = [(ImageStat.Stat(edge_map(region)).rms[0], path)
+def rank(paths, box=None, *, low_light=False):
+    rows = [(ImageStat.Stat(edge_map(region, low_light=low_light)).rms[0], path)
             for path, region in regions(paths, box)]
     return sorted(rows, key=lambda row: row[0], reverse=True)
 
@@ -48,16 +57,18 @@ def main():
     parser.add_argument("frames", nargs="+", type=Path)
     parser.add_argument("--box", nargs=4, type=int, metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"))
     parser.add_argument("--preview", type=Path, help="new PNG with strong edges highlighted")
+    parser.add_argument("--low-light", action="store_true",
+                        help="suppress pixel noise when ranking and highlighting edges")
     args = parser.parse_args()
     try:
-        rows = rank(args.frames, args.box)
+        rows = rank(args.frames, args.box, low_light=args.low_light)
         for score, path in rows:
             print(f"{score:7.3f}  {path}")
         if args.preview:
             with Image.open(rows[0][1]) as source:
                 image = ImageOps.exif_transpose(source).convert("RGB")
-            _, box, edges = detail(image, args.box)
-            image.paste((0, 255, 128), box, edges.point(lambda x: 255 if x >= 16 else 0))
+            _, box, edges = detail(image, args.box, low_light=args.low_light)
+            image.paste((0, 255, 128), box, highlight_mask(edges, low_light=args.low_light))
             image.info.clear()
             with args.preview.open("xb") as output:
                 image.save(output, format="PNG")
