@@ -2616,3 +2616,46 @@ late reversals, no lost stationary holds and no flat moves. Compare
 with handoff. Check how often the extra readings recover a direction
 that the endpoint guard alone cannot resolve, and how much of the
 frozen improvement survives.
+
+### Checking the remaining direction results
+
+**Intermediate images disambiguated direction but did not meet the
+failure criterion in dim light.** Of 236 extra corrections on resumed
+branches, 66 started while moving. None started in the wrong direction.
+Endpoints alone allowed 39, including nine in motion. On 197 resumed
+trials only the intermediate rule could justify a correction. The
+matched frozen scenes had 499 corrections and no wrong starts.
+Stationary paths did not change. Flat inputs triggered no new drives.
+
+Each row of the [direction comparison](../evidence/xh1-af-sign.csv)
+pools 400 resumed trials. All failures are scored on frames 28–35.
+
+| Noise and light | Failures, handoff / endpoints / interim | Late reversals, handoff / interim |
+|---|---:|---:|
+| Constant, normal | 79 / 81 / 76 | 472 / 418 |
+| Constant, dim | 216 / 216 / 217 | 265 / 260 |
+| Signal, normal | 80 / 82 / 78 | 467 / 411 |
+| Signal, dim | 274 / 275 / 275 | 57 / 57 |
+| Columns, normal | 82 / 84 / 74 | 461 / 412 |
+| Columns, dim | 267 / 267 / 267 | 77 / 76 |
+
+With constant noise in normal light the intermediate check gained
+1.75 percentage points in tolerance on 20–27 (95% paired interval
++0.56 to +2.97) and cut mean error by 4.36 units (2.00 to 6.90).
+On the frozen branch it reduced failures from 79 to 32 in normal
+light and 172 to 137 in dim light. With signal-dependent noise in
+dim light, only three corrections launched in each branch. The
+absence of wrong starts there says little about direction accuracy.
+
+Reproduce at `ff722f3` in the same environment.
+
+```sh
+python -m tools.check_xh1_resume --guards --validation > artifacts/sign.csv
+cmp artifacts/sign.csv evidence/xh1-af-sign.csv
+```
+
+Two runs matched, the previous resume results reproduced and a
+separate calculation verified 21,600 paths and 144 rows. The local
+log SHA-256 is
+`c43541534de92cfb52f54ef99dac680a15df2ea636ae6eaa726a66c55aac10e7`.
+All 205 tests and both seed 42 benchmark comparisons passed.
