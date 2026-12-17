@@ -1,0 +1,13 @@
+light,noise,distance,seeds,entered,single,margin,same_as_edge,same_accepted
+normal,after,32,1024,1024,440,437,1024,440
+normal,after,40,1024,1024,0,0,33,0
+normal,after,48,1024,1024,0,0,0,0
+normal,before,32,1024,1024,527,527,1024,527
+normal,before,40,1024,1024,0,0,0,0
+normal,before,48,1024,1024,0,0,0,0
+dim,after,32,1024,727,469,469,1024,469
+dim,after,40,1024,727,311,310,718,253
+dim,after,48,1024,727,135,134,306,93
+dim,before,32,1024,949,540,540,1024,540
+dim,before,40,1024,949,253,253,0,0
+dim,before,48,1024,949,50,50,0,0

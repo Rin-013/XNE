@@ -4014,3 +4014,49 @@ Test the frozen margin against the single-frame reference and report
 lost sharp and prevented wrong second readings. Any lost sharp reading
 fails the original criterion. Check the previous two apparent gains
 against the alternate renderer as well.
+
+### Quantization results
+
+The margin lost valid sharp observations on normal-light seeds 230385,
+230644 and 230681 with the original renderer. **Reject it.** Its two
+earlier apparent improvements at 48 disappeared when noise preceded
+rounding. In the new generated dim trials it prevented just one error
+at each distance beyond 32 with the original ordering and none with
+the alternative.
+
+For dim light the table counts paired trials out of 1,024 per distance.
+An identical pair means the complete second crop matched the crop at
+32 byte for byte, with the same centered first frame. The single-crop
+rule accepted both readings in the last column's trials.
+
+| Noise applied | Defocus | Single accepted | Identical to 32 | Identical and accepted |
+|---|---:|---:|---:|---:|
+| After rounding | 32 | 469 | 1024 | 469 |
+| After rounding | 40 | 311 | 718 | 253 |
+| After rounding | 48 | 135 | 306 | 93 |
+| Before rounding | 32 | 540 | 1024 | 540 |
+| Before rounding | 40 | 253 | 0 | 0 |
+| Before rounding | 48 | 50 | 0 | 0 |
+
+A deterministic observer of just those two images cannot distinguish
+identical inputs without losing the paired sharp example. Removing
+the collisions still leaves errors. Entry also changed from 727 to
+949 trials in dim light. See [all counts](../evidence/xh1-af-rounding.csv).
+This is a sensitivity check on the fixture, not a measured property
+of the camera.
+
+### Rounding during virtual lens travel
+
+With both noise orderings run the existing closed loop from the initial
+forecast through frame 35. Use signal-dependent noise, no synthetic
+column component and one eighth of a frame for the tracking exposure.
+Compare the local clipping controller and its stable-pair restart
+variant on seeds 233000–233099. Test normal and dim scenes with both
+Gaussian and disc optics. Pair each stationary run with departures
+in both directions. Check identical target positions and paired drives
+before departure within each renderer. Compare probes and reversals at
+rest, holds across frames 28–35, recovery failures (no three-frame run
+within tolerance in that window) and mean error on frames 20–27.
+Report changes by ordering, including any reversed method preference.
+The renderer affects the entire initial approach. Do not attribute
+changes to the restart rule alone.

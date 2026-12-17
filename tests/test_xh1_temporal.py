@@ -53,3 +53,21 @@ class TemporalTests(unittest.TestCase):
             for _, _, arms in self.sim.sequences(noise, phases, "dim", 1408):
                 self.assertEqual(arms["drop"], arms["margin"][:len(arms["drop"])])
                 self.assertEqual(arms["margin"], arms["single"][:len(arms["margin"])])
+
+    def test_dim_rounding_can_hide_real_change_in_the_virtual_chart(self):
+        from tools.check_xh1_rounding import compare
+        rng = np.random.default_rng(230013)
+        phases = rng.uniform(0, math.tau, 2)
+        noise = rng.standard_normal((48, 64))
+        early = list(compare(phases, noise, "dim", True))
+        late = list(compare(phases, noise, "dim", False))
+        self.assertEqual(late[1], (40, 1, 1, 1, 1))
+        self.assertEqual(early[1][:2], (40, 0))
+
+    def test_margin_also_loses_a_boundary_reading(self):
+        from tools.check_xh1_rounding import compare
+        rng = np.random.default_rng(230385)
+        phases = rng.uniform(0, math.tau, 2)
+        noise = rng.standard_normal((48, 64))
+        edge = next(compare(phases, noise, "normal", False))
+        self.assertEqual(edge, (32, 1, 1, 1, 0))

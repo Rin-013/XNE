@@ -18,7 +18,7 @@ NOISE_METHODS = ("both", "guarded", "nearest", "corrected")
 
 
 def chart(error, disc, phases, noise, condition, *, flat=False, signal_noise=False, columns=None,
-          fine_period=8):
+          fine_period=8, noise_before_rounding=False):
     """Independent pixel generation at arbitrary offsets and spatial phases."""
     import numpy as np
 
@@ -37,8 +37,11 @@ def chart(error, disc, phases, noise, condition, *, flat=False, signal_noise=Fal
             disc_amplitude(d, period) if disc else 96 * math.exp(-.5 * (d*w/256)**2)
             for d in offsets) / len(offsets)
         row = 110 + contrast * amp * np.cos(w * np.arange(64) + phase)
-        y = np.floor(.5 + light * row).astype(int)
-        rows.append((298 * y + 128) >> 8)
+        if noise_before_rounding:
+            rows.append(light * row * (298/256))
+        else:
+            y = np.floor(.5 + light * row).astype(int)
+            rows.append((298 * y + 128) >> 8)
     image = np.repeat(rows, 24, axis=0)
     if signal_noise:
         # Variance in rendered grayscale units, normalized at the chart mean.
