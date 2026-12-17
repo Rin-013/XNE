@@ -8,11 +8,12 @@ static void clear_result(xne_observer *o, xne_status status) {
 
 void xne_observer_init(xne_observer *o, uint64_t max_age, uint32_t min_confidence) {
     if (!o) return;
-    *o = (xne_observer){0};
-    if (!max_age || !min_confidence || min_confidence > 4096) return;
     o->max_age = max_age;
-    o->min_confidence = (uint16_t)min_confidence;
-    o->status = XNE_WAITING;
+    o->last_now = 0;
+    o->sequence = 0;
+    o->capture = 0;
+    o->min_confidence = min_confidence <= 4096 ? (uint16_t)min_confidence : 0;
+    clear_result(o, max_age && o->min_confidence ? XNE_WAITING : XNE_DISABLED);
 }
 
 void xne_abort(xne_observer *o) {

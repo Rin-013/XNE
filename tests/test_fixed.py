@@ -63,3 +63,45 @@ class FixedTests(unittest.TestCase):
                             str(ROOT / "tests/observer.c"), str(ROOT / "runtime/observer.c"),
                             str(ROOT / "runtime/focusnet.c"), "-o", str(exe)], check=True)
             subprocess.run(shlex.split(os.environ.get("XNE_RUNNER", "")) + [str(exe)], check=True)
+
+    def test_virtual_scan_expiry(self):
+        import csv
+        import json
+        from tools.observe_xh1_focus import checked_peak, contrast_peak
+        cc = shutil.which(os.environ.get("CC", "cc"))
+        if not cc:
+            self.skipTest("no C compiler")
+        evidence = ROOT / "evidence"
+        scans = json.loads((evidence / "xh1-af-observer.json").read_text())
+        with (evidence / "xh1-af-observer-timing.csv").open() as f:
+            timing = list(csv.DictReader(f))
+        self.assertEqual(len(timing), 20)
+        cases, expected = [], []
+        for periods in (8, 9, 10, 17):
+            accepted = [0, 0]
+            for row, sample in zip(timing, scans, strict=True):
+                frame, read, decision, request = (int(row[k]) for k in
+                                                   ("frame", "read", "decision", "request"))
+                self.assertEqual((row["run"], request), (sample["run"], sample["tick"]))
+                self.assertTrue(frame <= read < decision < request)
+                age = periods * 800000
+                raw = contrast_peak(sample["points"])
+                checked = checked_peak(sample["points"], sample["later"])
+                for i, proposal in enumerate((raw, checked)):
+                    if proposal is None:
+                        continue
+                    # Map [0,2048] virtual positions to Q12. No hardware units.
+                    q = proposal * 2
+                    cases.append(f"{age} {frame} {read} {decision} {request} {q}")
+                    eligible = request - frame < age
+                    accepted[i] += eligible
+                    expected.append(f"1 {q}" if eligible else "0 0")
+            self.assertEqual(accepted, {8:[0, 0], 9:[7, 3], 10:[7, 3], 17:[8, 3]}[periods])
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / ("replay.exe" if os.name == "nt" else "replay")
+            subprocess.run([cc, "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
+                            "-I", str(ROOT / "runtime"), str(ROOT / "tests/observer_replay.c"),
+                            str(ROOT / "runtime/observer.c"), "-o", str(exe)], check=True)
+            result = subprocess.run(shlex.split(os.environ.get("XNE_RUNNER", "")) + [str(exe)],
+                                    input="\n".join(cases), text=True, capture_output=True, check=True)
+        self.assertEqual(result.stdout.splitlines(), expected)
