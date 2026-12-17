@@ -363,7 +363,7 @@ def scene_target(tick, track, scene, sweep):
     return {"early": 640, "late": 1408, "unreachable": 2816}.get(scene, 1024)
 
 
-def check_disc(log, track=None, scene=None, sweep=False):
+def check_disc(log, track=None, scene=None, sweep=False, *, dim=False):
     """Verify both consumers of the virtual disc model, including signed polarity."""
     expected = Counter()
     actual = Counter()
@@ -382,7 +382,8 @@ def check_disc(log, track=None, scene=None, sweep=False):
             continue
         target = scene_target(tick, track, scene, sweep)
         error = pos - target
-        values = (abs(error) * 43.2 / 2048, error * 14.4 / 2048, disc_amplitude(error))
+        amplitude = disc_amplitude(error) / (8 if dim else 1)
+        values = (abs(error) * 43.2 / 2048, error * 14.4 / 2048, amplitude)
         for key, value in zip(("diameter", "phase", "amp"), values):
             if not math.isclose(float(row[key]), value, abs_tol=1e-8):
                 raise ValueError(f"Unexpected virtual disc {key}")
@@ -393,14 +394,17 @@ def check_disc(log, track=None, scene=None, sweep=False):
     return sum(actual.values()), negative
 
 
-def check_disc_frame(path, log, track=None, scene=None, sweep=False):
+def check_disc_frame(path, log, track=None, scene=None, sweep=False, *, dim=False):
     """Compare the last central 64x48 luminance crop with a settled signed grating."""
     from PIL import Image
 
     frames = re.findall(r"XH1 target tick=(\d+) position=(\d+)", log)
     tick, pos = map(int, frames[-1])
     amplitude = disc_amplitude(pos - scene_target(tick, track, scene, sweep))
-    luma = [round(126 + amplitude * math.cos(x * math.pi / 4)) for x in range(8)]
+    # Scale signal above video black, including the DC component.
+    scale = 1 / 8 if dim else 1
+    luma = [math.floor(16.5 + scale * (110 + amplitude * math.cos(x * math.pi / 4)))
+            for x in range(8)]
     period = bytes((298 * (y - 16) + 128) >> 8 for y in luma)
     with Image.open(path) as image:
         if image.crop((328, 216, 392, 264)).convert("L").tobytes() != period * (8 * 48):
@@ -408,8 +412,13 @@ def check_disc_frame(path, log, track=None, scene=None, sweep=False):
 
 
 def check_contrast(log, state, output, sweep=False, scene=None, *, with_positions=False,
-                   track=None, read_frames=None, disc=False):
+                   track=None, read_frames=None, disc=False, dim=False):
     """Match each candidate load to a preceding synthetic frame in the same half."""
+    if dim:
+        levels = [d["state"].get("light") for d in state["bus"]["devices"]
+                  if d["kind"] == "xpp-imaging-statistics"]
+        if not disc or levels != [125] or "XH1 dim zones=true scale=125" not in log.splitlines():
+            raise ValueError("Unverified dim scene light")
     offset, length = {"1bc": (0x310, 80), "1c0": (0x2c70, 32), "1c8": (0x1568, 4)}[output]
     writes = {}
     pattern = (r"XH1 contrast tick=(\d+) reg=(0x[0-9a-f]+) addr=(0x[0-9a-f]+) "
@@ -421,7 +430,7 @@ def check_contrast(log, state, output, sweep=False, scene=None, *, with_position
         sigma = abs(pos - target) / 256
         expected = round(96 * 1024 * math.exp(-0.5 * (sigma * math.pi / 4)**2))
         if disc:
-            expected = round(abs(disc_amplitude(pos - target)) * 1024)
+            expected = round(abs(disc_amplitude(pos - target)) * 1024 / (8 if dim else 1))
         if scene == "flat" or (track == "occluded" and MOVE <= tick < VISIBLE):
             expected = 0
         if (reg != int(output, 16) or half not in (0, 1) or start != offset
@@ -685,6 +694,7 @@ def main():
                         help="reply to 0x21 selector 0x10 with frame or instantaneous position")
     parser.add_argument("--phase-trace", action="store_true", help="observe phase AF task entries and message IDs")
     parser.add_argument("--disc", action="store_true", help="use FujiMod disc blur on the virtual grating")
+    parser.add_argument("--dim", action="store_true", help="reduce simulated scene light and disc signal to 1/8")
     parser.add_argument("--track", choices=("fixed", "move", "reverse", "occluded",
                                             "delayed-fixed", "delayed-move", "delayed-reverse"),
                         help="hold S1 for 1200 ms. Delayed profiles shift motion and scoring by five frames")
@@ -701,6 +711,8 @@ def main():
     args = parser.parse_args()
     if args.phase_trace and not args.scan:
         parser.error("--phase-trace requires --scan")
+    if args.dim and not args.disc:
+        parser.error("--dim requires --disc")
     if args.disc and (not args.scan or args.scene == "flat"):
         parser.error("--disc requires --scan and a textured target")
     if args.rescan_factor != 1 and not args.track:
@@ -740,6 +752,8 @@ def main():
         env["XNE_XH1_PHASE_TRACE"] = "1"
     if args.disc:
         env["XNE_XH1_DISC"] = "1"
+    if args.dim:
+        env["XNE_XH1_DIM"] = "1"
     if args.track:
         env["XNE_XH1_TRACK"] = args.track.removeprefix("delayed-")
         if track_delay(args.track):
@@ -811,8 +825,9 @@ def main():
             print("AF groups selected by predicate:", phase_routes(receipt["stderr"]))
     if args.disc:
         print("Disc observations and negative amplitudes:",
-              check_disc(receipt["stderr"], args.track, args.scene, args.sweep))
-        check_disc_frame(folder / "latest-bank0.png", receipt["stderr"], args.track, args.scene, args.sweep)
+              check_disc(receipt["stderr"], args.track, args.scene, args.sweep, dim=args.dim))
+        check_disc_frame(folder / "latest-bank0.png", receipt["stderr"], args.track, args.scene,
+                         args.sweep, dim=args.dim)
     manual = args.selector == "m"
     continuous = args.selector == "c"
     if args.travel:
@@ -854,7 +869,8 @@ def main():
     if args.contrast:
         reads = {}
         samples = check_contrast(receipt["stderr"], state, args.contrast, args.sweep, args.scene,
-                                 with_positions=True, track=args.track, read_frames=reads, disc=args.disc)
+                                 with_positions=True, track=args.track, read_frames=reads,
+                                 disc=args.disc, dim=args.dim)
         if args.track:
             if __package__:
                 from .observe_xh1_focus import observe_rescans

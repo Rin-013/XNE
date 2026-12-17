@@ -1,0 +1,166 @@
+{
+  "base_commit": "60541a0",
+  "host": "Darwin 27.2.0 arm64, Python 3.13.7",
+  "seed": null,
+  "instructions_per_run": 950000000,
+  "fixture_sha256": {
+    "xh1-lens-bound-fixture.patch": "8d8fd6da6730b9e6d9c56bbd4be317c692d2a647e68ee4e22be9b5b80027d35c",
+    "xh1-lens-dim-fixture.patch": "05210546e18ebba46111c90430943524f83dc898ff85f8646a0bb66cb0d99fa8"
+  },
+  "runs": {
+    "af_c": {
+      "fixture": "bound",
+      "scale": 1,
+      "end_tick": 3059021550,
+      "per_core_instructions": [
+        542937474,
+        407062526
+      ],
+      "verified_disc_events": 394,
+      "contrast_samples": 33,
+      "max_sample": 97015,
+      "green_frames": 10,
+      "peak_contrast": 78.24,
+      "minimum_contrast_on_green": 9.46,
+      "final_contrast": 10.56,
+      "destinations": [
+        0,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014
+      ],
+      "zero_check_then_code_3": 8,
+      "C_at_scan_setup": [
+        0,
+        6,
+        6,
+        6
+      ],
+      "predicate_routes": {
+        "28": 6
+      },
+      "tracking": {
+        "initial_position": 1014,
+        "visible_frames": 27,
+        "mean_absolute_error": 441.41,
+        "missed_frames": 27,
+        "first_three_in_tolerance_ticks": null,
+        "reversals": 4,
+        "release_position": 1510,
+        "release_error": 102
+      }
+    },
+    "af_s": {
+      "fixture": "bound",
+      "scale": 1,
+      "end_tick": 3043971906,
+      "per_core_instructions": [
+        530925099,
+        419074901
+      ],
+      "verified_disc_events": 359,
+      "contrast_samples": 14,
+      "max_sample": 84992,
+      "green_frames": 12,
+      "peak_contrast": 78.24,
+      "minimum_contrast_on_green": 78.24,
+      "final_contrast": 78.24,
+      "destinations": [
+        0,
+        2048,
+        1014
+      ],
+      "zero_check_then_code_3": 1,
+      "C_at_scan_setup": [
+        0
+      ],
+      "predicate_routes": {
+        "28": 1
+      }
+    },
+    "af_c_dim": {
+      "fixture": "dim",
+      "scale": 0.125,
+      "end_tick": 3062071149,
+      "per_core_instructions": [
+        543876809,
+        406123191
+      ],
+      "verified_disc_events": 398,
+      "contrast_samples": 33,
+      "max_sample": 12127,
+      "green_frames": 10,
+      "peak_contrast": 9.95,
+      "minimum_contrast_on_green": 1.05,
+      "final_contrast": 1.05,
+      "destinations": [
+        0,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014
+      ],
+      "zero_check_then_code_3": 8,
+      "C_at_scan_setup": [
+        0,
+        6,
+        6,
+        6
+      ],
+      "predicate_routes": {
+        "28": 6
+      },
+      "tracking": {
+        "initial_position": 1014,
+        "visible_frames": 27,
+        "mean_absolute_error": 440.74,
+        "missed_frames": 27,
+        "first_three_in_tolerance_ticks": null,
+        "reversals": 4,
+        "release_position": 1511,
+        "release_error": 103
+      }
+    },
+    "af_s_dim": {
+      "fixture": "dim",
+      "scale": 0.125,
+      "end_tick": 3044216925,
+      "per_core_instructions": [
+        532286239,
+        417713761
+      ],
+      "verified_disc_events": 359,
+      "contrast_samples": 14,
+      "max_sample": 10624,
+      "green_frames": 12,
+      "peak_contrast": 9.95,
+      "minimum_contrast_on_green": 9.95,
+      "final_contrast": 9.95,
+      "destinations": [
+        0,
+        2048,
+        1014
+      ],
+      "zero_check_then_code_3": 1,
+      "C_at_scan_setup": [
+        0
+      ],
+      "predicate_routes": {
+        "28": 1
+      }
+    }
+  },
+  "firmware": "X-H1 2.15",
+  "upstream": "f10731754c03ee7ddfe2aa751c7b8d1907c86b92",
+  "bus": "strict",
+  "scope": "Synthetic scene light and disc grating, no calibrated noise or physical lens. Application entry only."
+}

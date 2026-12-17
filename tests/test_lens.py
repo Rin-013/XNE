@@ -133,6 +133,17 @@ class FeedbackTests(unittest.TestCase):
         log = ("XH1 contrast tick=2970400000 reg=0x1bc addr=0x3f480310 pos=1024 value=98304\n"
                "XH1 stats tick=2970500000 core=0 pc=0xcafe addr=0x3f480314 size=4\n")
         self.assertEqual(check_contrast(log, state, "1bc"), [98304])
+        dim = "XH1 dim zones=true scale=125\n" + log.replace("98304", "12288")
+        with self.assertRaisesRegex(ValueError, "scene light"):
+            check_contrast(dim, state, "1bc", disc=True, dim=True)
+        engine = state["bus"]["devices"][0]["state"]
+        engine["light"] = 125
+        self.assertEqual(check_contrast(dim, state, "1bc", disc=True, dim=True), [12288])
+        with self.assertRaisesRegex(ValueError, "scene light"):
+            check_contrast(dim.replace("true", "false"), state, "1bc", disc=True, dim=True)
+        with self.assertRaisesRegex(ValueError, "contrast output"):
+            check_contrast(dim.replace("12288", "98304"), state, "1bc", disc=True, dim=True)
+        del engine["light"]
         with self.assertRaisesRegex(ValueError, "contrast output"):
             check_contrast(log, state, "1bc", sweep=True)
         for scene, position in (("early", 640), ("late", 1408)):

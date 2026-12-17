@@ -2562,3 +2562,60 @@ Each run matched its prior control in per-core instruction counts,
 end tick, ordered lens and scene events and final frame bytes. The
 extra probes left the AF-C failure unchanged at 27 misses in 27
 scored frames. The emulator fixtures and raw outputs remain local.
+
+## Reduced scene light
+
+Use the local dim fixture with the same AF-S and moving AF-C inputs
+as the route experiment. Omit `--dim` for the normal-light control.
+For AF-S replace `--selector c --track delayed-move` with `--selector s`.
+
+```sh
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late \
+  --contrast 1c0 --scan --sample frame --virtual-limit --travel near \
+  --scan-limit --scan-factor 3 --selector c --track delayed-move \
+  --disc --phase-trace --dim
+```
+
+In the separate FujiMod checkout the dim fixture sets the statistics
+engine's scene-light factor to 0.125 with zone sums enabled. It divides
+the signed disc amplitude by eight before both rendering and contrast
+generation. The grating mean falls from 126 to 29.75, preserving video
+black at 16. The replay checks the saved light level, the signed blur
+response, the final 64 × 48 central crop and the contrast writes matched
+to guest reads. This is a deterministic signal reduction. It omits shot
+noise, read noise and calibrated sensor response.
+
+[Four strict 950M-instruction runs](../evidence/xh1-af-light.json)
+measured the following results. Contrast here is the standard deviation
+of luminance in the central crop. The sample column is the maximum
+synthetic value matched to a guest read from output 0x1c0.
+
+| Trial | Max sample | Green frames | Peak contrast | Minimum contrast on green | Tracking misses |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| AF-S normal | 84,992 | 12 | 78.24 | 78.24 | — |
+| AF-S dim | 10,624 | 12 | 9.95 | 9.95 | — |
+| AF-C normal | 97,015 | 10 | 78.24 | 9.46 | 27/27 |
+| AF-C dim | 12,127 | 10 | 9.95 | 1.05 | 27/27 |
+
+The AF-S destination remained 1014 for target 1024. The earlier
+difference between virtual positions and guest sample positions
+persists. Both AF-C runs alternated between 1014 and 2048 after the
+initial scan. Eight of ten green images had less than 15% of their
+run's peak contrast in each moving trial. The independent positional
+score uses the delayed motion window. The indicator alone cannot
+establish tracking.
+
+### Which check produced code 3
+
+The new probes rule out the earlier hypothesis about the comparison
+at 0x1961eb0 for these runs. At 0x1961e00 the call to 0x1ac00e4
+returned zero, taking the branch straight to 0x1961eb8. The guest
+stored 3 at 0x1e61965 from 0x1961ec4 and returned 3 at 0x1962298.
+All eight observed calls per AF-C replay and the single call per AF-S
+replay followed that path. No calls reached 0x1961eb0.
+
+At the first scan setup, 0x19636dc observed C equal to zero and R0
+equal to one. On all three repeat setups in AF-C, C was 6 and R0 was
+zero. That earlier check cleared D directly on the repeat path. Other
+calls that returned 3 occurred outside this setup path. Neither the
+light reduction nor the mode change yielded a phase task message.

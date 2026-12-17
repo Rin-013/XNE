@@ -36,6 +36,28 @@ class DiscTests(unittest.TestCase):
         self.assertAlmostEqual(disc_amplitude(-512), -6.573108038, places=7)
         self.assertEqual(disc_amplitude(512), disc_amplitude(-512))
 
+    def test_dim_disc_preserves_black_and_scales_amplitude(self):
+        from io import BytesIO
+        from tools.xh1_live_view import check_disc_frame
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("requires Pillow")
+
+        log = ("XH1 disc tick=2996000000 pos=1024 diameter=0 phase=0 amp=12\n"
+               "XH1 target tick=2996000000 position=1024\n")
+        self.assertEqual(check_disc(log, dim=True), (1, 0))
+        with self.assertRaises(ValueError):
+            check_disc(log)
+        frame = Image.new("L", (720, 480))
+        period = bytes([30, 26, 16, 6, 2, 6, 16, 26])
+        frame.paste(Image.frombytes("L", (64, 48), period * 384), (328, 216))
+        with BytesIO() as image:
+            frame.save(image, "PNG")
+            check_disc_frame(image, log, dim=True)
+            with self.assertRaises(ValueError):
+                check_disc_frame(image, log)
+
     def test_match_render_and_statistics_independently(self):
         row = "XH1 disc tick=2996000000 pos=512 diameter=10.8 phase=-3.6 amp=-6.573108038\n"
         log = (row + "XH1 target tick=2996000000 position=512\n" +

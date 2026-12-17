@@ -69,7 +69,10 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] Exercise [FujiMod disc optics and trace phase tasks](docs/xh1-startup-analysis.md#disc-optics-and-phase-af-tasks).
   Slower scanning restored AF-S. All four phase tasks started without
   observed message loads. Phase detection remains unverified.
-- [ ] Resolve repeated AF-C hunting and exercise low light. Repeat the
+- [x] [Reduce simulated light to one eighth](docs/xh1-startup-analysis.md#reduced-scene-light)
+  and verify image contrast and guest samples. AF-S held peak contrast.
+  AF-C missed 27 of 27 scored frames under both light levels.
+- [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
 ## 2. Check deployment feasibility early (M1, M4, M6)
