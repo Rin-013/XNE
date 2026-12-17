@@ -1286,3 +1286,64 @@ and follow-up polls. The local trial logs have SHA-256 digests
 and `5118297759ce234db11f8576ad8499800dfd3f29a82f04d4d9de8759e05410a3`
 in order of increasing lead. These are offline predictions on a
 calibrated chart at a stationary endpoint. No firmware was run.
+
+### Moving focus path
+
+**Exploratory analysis on the same turn cases.** In normal light the
+turn fit with the clipping check held 655 of 1,000 primary reversals
+with a moving path. Holding the arrival forecast succeeded 26 times
+and holding the forecast one period ahead succeeded 63 times. This
+exceeds the 296-case fixed-position ceiling because the scoring
+positions can now differ. No new observation arrives during the path.
+
+The [path replay](../tools/check_xh1_path.py) forms a proposed velocity
+from the difference between the two forecasts at the original decision.
+Start at the arrival estimate when the virtual travel ends. Limit
+velocity to ±32 or ±64 virtual units per period and position to 0–2048.
+Round at each of the three original render times, including the
+fractional delay before the first render. If either forecast is absent,
+keep the recorded destination throughout. The comparison assumes
+instant changes of velocity, no additional latency and exact following.
+The rates are hypothetical. Neither FujiMod nor an X-H1 executed a path.
+
+Each cell counts successful three-render holds out of 1,000 with the
+clipping check. The [full results](../evidence/xh1-af-path.csv) include
+seven predictors, mean absolute error over all three renders and total
+travel from the first render to the third, averaged across trials.
+Gains and losses use holding the arrival forecast as the baseline.
+
+| Light and motion | Arrival | One period ahead | Rate 32 | Rate 64 |
+|---|---:|---:|---:|---:|
+| Normal, ordinary motion | 99 | 109 | 208 | 194 |
+| Normal, turn at frame four | 32 | 113 | 631 | 748 |
+| Normal, turn at frame five | 26 | 63 | 418 | 655 |
+| Normal, turn at frame six | 20 | 30 | 252 | 409 |
+| Normal, hidden turn | 0 | 0 | 0 | 0 |
+| Normal, fast stop | 925 | 925 | 925 | 925 |
+| Normal, slow stop | 947 | 946 | 937 | 937 |
+| Dim, ordinary motion | 74 | 61 | 74 | 72 |
+| Dim, turn at frame five | 5 | 4 | 33 | 41 |
+| Dim, hidden turn | 1 | 1 | 1 | 1 |
+| Dim, fast stop | 561 | 557 | 547 | 547 |
+| Dim, slow stop | 569 | 546 | 524 | 524 |
+
+At rate 64 the primary normal-light turn gained 59.2 percentage
+points over the one-period hold (95% paired interval +54.8 to +63.3,
+same bootstrap with seed 89000). Mean frame error fell from 70.64
+to 56.26. The trend predictor held 275 and fixed FocusNet 58 at
+that rate. The normal hidden-turn error rose from 313.27 to 316.07.
+In dim light removing the clipping check improved primary turn
+success from 41 to 140 but reduced fast stops from 547 to 516.
+No moving path is enabled by default.
+
+Reproduce at `5d9f4a1` with the preceding environment and checkpoint.
+
+```sh
+python -m tools.check_xh1_path --model artifacts/focusnet.pt > artifacts/path.csv
+cmp artifacts/path.csv evidence/xh1-af-path.csv
+```
+
+An independent calculation from the two archived forecast logs
+verified all 560 rows and checked the rate bounds. This is a
+post hoc comparison. Test on new episodes with acceleration and
+settling constraints before interpreting the gains as usable tracking.

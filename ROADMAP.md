@@ -106,8 +106,11 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Distinguish observed turns from stops](docs/evaluation.md#turn-results).
   Refitting after a turn reduced normal-light error. Clipping checks
   protected stops but prevented all dim-light gains.
-- [ ] Test a moving focus path against holding one position for three
-  renders. Keep it offline and check stops and hidden turns.
+- [x] [Compare moving focus paths with fixed positions](docs/evaluation.md#moving-focus-path).
+  Ideal motion helped observed turns in normal light. Hidden turns
+  still failed and dim stops regressed.
+- [ ] Test moving paths on fresh trials with bounded acceleration,
+  settling delay and direction changes. Measure errors and travel.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
