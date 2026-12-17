@@ -3675,3 +3675,58 @@ holds and any recommendation made outside ±32 at the observation
 time. Count abstentions as lost opportunities, never as sharp holds.
 An accepted observation cannot predict motion just after capture.
 These two bands and repeated timing are simulator assumptions.
+
+### Stationary interval results
+
+From `e7726d8`, run `.venv/bin/python -m tools.check_xh1_stationary`
+for calibrated sequences, then append `--noise` or `--validation` for
+the development or validation trials. The rules are diagnostic only.
+
+| Trajectory | Original sharp / 32 | Corrected | Monitor only | Both | Drives omitted with both | Last error with both |
+|---|---:|---:|---:|---:|---:|---:|
+| Fixed | 6 | 6 | 29 | 29 | 3 | 2 |
+| Move | 1 | 3 | 1 | 9 | 1 | 26 |
+| Occluded | 1 | 3 | 1 | 9 | 1 | 26 |
+| Reverse | 0 | 0 | 0 | 0 | 0 | 1024 |
+
+The fixed branch diverged at the first monitored rescan. Move and
+occluded shared the same last approach. With a corrected virtual
+position of 1434, the synthetic fine score changed from 90,788 to
+97,992, above the 97,831 threshold. The extra six sharp samples all
+follow the omitted request. The target was stationary throughout
+those samples. There is no evidence that the actual guest would stay
+still or that the override bounds could authorize this change.
+
+With the target at 1408 when the observation is made, ±48 units per
+period of motion starting immediately afterward leaves exactly the
+same first score. On clean readings the first loss of tolerance comes
+one period later for −48 and two for +48. With the original latency
+the detector cannot see even the first lost frame before it happens.
+
+Each entry below gives the fine / ratio / guarded count out of 100
+paired noise trials. A wrong renewal accepts a sample outside ±32.
+For −8, the first renewed frame is at error 34. With +8, every frame
+remains within tolerance, so that direction cannot test rejection.
+
+| Scene | Full seven-sample hold at rest | Any wrong renewal at −8 | At −48 | At +48 |
+|---|---:|---:|---:|---:|
+| Normal | 52 / 35 / 29 | 38 / 31 / 31 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Dim | 10 / 9 / 0 | 24 / 35 / 0 | 10 / 23 / 0 | 11 / 22 / 0 |
+| Lower contrast | 0 / 32 / 13 | 0 / 23 / 16 | 0 / 0 / 0 | 0 / 0 / 0 |
+
+The guard rejected every dim trial at entry. The absolute threshold
+did the same on the lower-contrast chart. Keep all three rules offline.
+On Darwin 27.2.0 arm64 with Python 3.13.7 and NumPy 2.5.5 the 4,500
+validation rows had SHA-256
+`08cfd571172315add851a961e02971dedd6af33c09d671764b5e625841480c9b`.
+
+### Finer grating protocol
+
+On new paired seeds 223000–223099, change the fine stripe period
+from eight pixels to four, leaving the coarse period at 32. Compute
+the fine modulation threshold for each frequency under the Gaussian
+fixture at 32 units of defocus. Keep phases, noise draws, motion,
+clip checks, crop size and timing paired. Compare full stationary
+holds and wrong renewals under all three rules, especially at −8.
+Report false renewals on faster departures and the dim control too.
+Do not use the eight-pixel distance lookup on the new pattern.
