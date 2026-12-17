@@ -2873,3 +2873,74 @@ Prefer less travel and fewer reversals at rest without losing stationary
 holds, increasing failures after motion in any dim noise profile, or
 increasing wrong corrections. Check the window during motion separately.
 Do not change the default based on these synthetic trials.
+
+### Shorter probe results
+
+**Keep the 160-unit control.** The shorter probes helped recover after
+motion but lost stationary recoveries. In the [paired trials](../evidence/xh1-af-probe-length.csv),
+the stationary columns cover 600 dim episodes per method. Each moving
+column counts failures in 1,200 dim episodes. A failure means no three
+consecutive frames within 32 units in frames 28–35. Travel is the mean
+absolute distance moved after the initial approach, including partial
+moves through frame 35.
+
+| Weak probe | Stationary travel | Late reversals at rest | Stationary holds | Stationary failures | Departure failures | Resumed failures | Frozen after turns failures |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 160 | 220.3 | 166 | 388 | 114 | 837 | 611 | 464 |
+| 128 | 187.2 | 169 | 384 | 136 | 780 | 573 | 441 |
+| Distance | 144.4 | 138 | 379 | 163 | 771 | 487 | 444 |
+| Distance + 32 | 186.4 | 174 | 387 | 138 | 782 | 585 | 441 |
+
+Matching the estimated distance reduced failures on resumed motion by
+10.3 percentage points (95% paired interval 6.8–14.1), but raised
+stationary failures by 8.2 points (4.8–11.7). Across the 7,320 frames
+from 20 through 28 with actual displacement after resumption, mean
+absolute error fell from 99.92 to 97.22. The share within tolerance
+went from 21.24% to 21.00%. A better recovery count cannot establish
+better tracking while moving.
+
+In 103 stationary trials the first differing probe began before frame
+30 with the lens already in tolerance. Five frames after the decision,
+93 were back in tolerance under the control, 81 with 128, 22 with
+distance and 79 with the added margin. The margin also increased
+wrong first corrections from 13 to 28 on resumed motion. The control
+made 1,323 such corrections and the margin rule made 1,258.
+
+All four methods made the same wrong finishing move on one dim Gaussian
+trial with fixed column offsets (seed 161019, resumed motion, sign −1).
+At frames 23 and 24 the phase-specific clipping fit reported a distance
+of 112 and the pooled noise fit reported zero. At command time 24.2
+the lens was at 1231.90 and the target at 1241.85. The controller
+ordered a further −96 units. This is a counterexample to treating
+the earlier zero wrong finishes as a guarantee.
+
+Reproduce at `ec12ea6` on Darwin 27.2.0 arm64, Python 3.13.7, NumPy 2.5.5.
+
+```sh
+python -m tools.check_xh1_resume --lengths --validation > artifacts/lengths.csv
+cmp artifacts/lengths.csv evidence/xh1-af-probe-length.csv
+```
+
+Two runs matched. A separate scoring calculation verified all 38,400
+paths and 240 rows, including pre-departure agreement. Normal-light
+paths matched across methods. Flat crops triggered no drives. The
+previous anchor table reproduced. Local trace SHA-256 was
+`e56c71faa6180bf672736eabebf1daa04bcef2bb57b4a8608f280c955f454e9b`.
+All 235 tests and both 40-episode seed 42 benchmarks passed.
+
+### Checking a disputed finishing move
+
+Compare the same local guard with an optional veto only on a proposed
+finishing step after a capped probe return. When a clipped image gives
+a pooled estimate at or below 32 units, withhold the additional move.
+An unavailable pooled estimate gives no new evidence. Do not change
+the probe length, the first return or other tracking decisions. Keep
+the disagreement above as a known regression case outside validation.
+
+Use seeds 163000–163099 on all prior branches, two optical models and
+three noise conditions. Resample whole seeds 2,000 times using 164000.
+Count wrong and correct finishing moves suppressed and check changes
+to recovery failures, late reversals and stationary holds. A veto
+can leave the lens short of a moving target. Require no increase in
+failures for any dim motion branch and noise profile before considering
+a change.
