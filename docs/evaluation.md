@@ -1777,3 +1777,68 @@ rate and lower post-stop error on turns than the single correction
 and the range-only alternative in both lights. Check for any additional
 late reversals or loss of stationary holds relative to a single correction.
 Treat all lens limits, scene bounds and thresholds as synthetic.
+
+### Repeated chart feedback results
+
+**Repeated observations recovered focus after previously invisible
+turns, but searches sometimes continued after focus had recovered.**
+The two-reading rule missed the stability criteria. Keep it offline.
+
+The [replay](../tools/check_xh1_loop.py) polls at 0.2 periods after
+each exposure. Each [new drive](../tools/xh1_loop.py) starts and ends
+at rest with symmetric acceleration and braking. Changes in direction
+count across pauses. A valid defocus distance above 32 units (64
+on clipped crops) triggers the immediate rule. The guarded and
+range-only rules require two consecutive such readings. If the chart
+bounds allow only one sign, move up to 256 units toward that estimate.
+If both signs fit, the range-only rule abstains. The other rules
+probe 160 units toward the chart center. After settling, choose the
+sign requiring the smaller target displacement from either prior
+candidate, with a margin over 32. Reject implausible jumps and expire
+the comparison after three periods. The smaller shift is a hypothesis
+that can fail during motion.
+
+Each turn row has 400 trials. A failure means no three-frame run
+within 32 units from frame 20 through 35. A late hold requires all
+eight frames 28–35 within tolerance. Delay counts periods from frame
+20 to the third good frame among successes. Some subjects may have
+reached the simulated travel limit earlier. Reversals here count
+only extra motion starting in frames 28–34, including probe returns.
+
+| Light and rule | In tolerance on 15–19 | Post-stop mean error | Failures | Median / p95 delay | Late holds | Late reversals |
+|---|---:|---:|---:|---:|---:|---:|
+| Normal, single | 0% | 483.60 | 400 | — | 0 | 0 |
+| Normal, range only | 0.20% | 164.85 | 327 | 5 / 11 | 69 | 0 |
+| Normal, immediate | 4.25% | 59.21 | 25 | 5 / 14 | 322 | 115 |
+| Normal, guarded | 2.40% | 92.15 | 71 | 7 / 13 | 261 | 141 |
+| Dim, single | 1.60% | 435.16 | 400 | — | 0 | 0 |
+| Dim, range only | 1.90% | 168.73 | 340 | 5 / 12 | 53 | 0 |
+| Dim, immediate | 13.00% | 74.56 | 107 | 6 / 14 | 152 | 408 |
+| Dim, guarded | 6.15% | 96.27 | 161 | 6 / 14 | 159 | 198 |
+
+Guarded late holds gained 48.0 percentage points over range alone
+in normal light (95% paired interval +40.75 to +55.5) and 26.5 in
+dim light (+20.25 to +32.75). The [full table](../evidence/xh1-af-loop.csv)
+includes continuing, slow and stationary controls. Guarded stationary
+holds went from 191 to 200 of 200 in normal light and from 168 to
+164 of 200 in dim light, with 39 late reversals in the latter.
+
+Exploratory breakdown of the dim stationary cases found that 95
+of 100 runs in each blur model had a three-frame hold in frames
+20–27. Of those, 28 Gaussian and zero disc runs missed the final
+eight-frame hold. Aggregate late reversals can reflect either
+continued searching or renewed motion after an earlier hold.
+
+Reproduce at `b791a94` with the preceding environment.
+
+```sh
+python -m tools.check_xh1_loop --validation > artifacts/loop.csv
+cmp artifacts/loop.csv evidence/xh1-af-loop.csv
+```
+
+Two runs matched. A separate integration verified 11,200 trajectories,
+delivery timing, the initial three frames, bounds and all 32 result
+rows. The single-correction table reproduced unchanged. Complete loss,
+late deliveries and flat crops triggered no additional moves in unit
+tests. Local log SHA-256 is
+`038aab80f3978f9d7ff47fc697267273b1fe58932680355fd2c1f87ff74b279a`.

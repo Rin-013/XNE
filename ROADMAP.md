@@ -122,8 +122,11 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Hold the slow forecast at arrival](docs/evaluation.md#holding-a-slow-forecast-results).
   This passed the short drift and stop checks. Late changes after the
   final input remain undetected.
-- [ ] Test repeated observations beyond three frames. Preserve position
-  and speed at each correction and measure hunting after the last stop.
+- [x] [Test repeated observations and hunting](docs/evaluation.md#repeated-chart-feedback-results).
+  Bounded probes recovered focus after turns but sometimes restarted
+  searches on a stationary dim chart.
+- [ ] Test a noise-calibrated restart threshold on stationary subjects
+  and check its cost on moving subjects.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
