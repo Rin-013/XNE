@@ -502,3 +502,65 @@ groups against the guarded version without increasing p95, preserves
 normal results and accepts no more harmful estimates under sustained
 contrast mismatch. Separately report failures after contrast changes.
 None of these repeated virtual decisions measures stock performance.
+
+### Dim chart results
+
+With at least 16 black pixels in the 3,072-pixel crop, estimate noise
+from the within-phase variance of the brighter stripe bins. Recover the
+mean before black clipping in each bin with three iterations of the
+censored Gaussian mean equation. This assumes independent Gaussian
+noise and ignores white clipping. The nearest-only control skips the
+mean correction. Both compare the two responses by Euclidean distance.
+Reject a distance above 0.06 or a second match within 0.01 of the best
+more than 128 units away. Retain the reference agreement check and
+deadline. Reject a noise estimate above 60% of mean intensity.
+A flat gray control exposed a separate error in the original lookup.
+Its zero contrast could match a minimum of both disc responses and
+produce position 184. Both two-band paths now abstain when neither
+modulation reaches 0.06. These thresholds are simulator choices.
+
+| Quarter brightness | Original guarded MAE | Nearest only MAE | Corrected MAE | Guarded → corrected p95 |
+|---|---:|---:|---:|---:|
+| Gaussian retreat | 80.47 | 42.49 | 43.14 | 254.00 → 100.23 |
+| Gaussian advance | 290.96 | 65.99 | 19.50 | 514.00 → 42.35 |
+| Gaussian still | 115.43 | 31.11 | 15.50 | 130.00 → 32.00 |
+| Disc retreat | 191.77 | 178.53 | 84.56 | 370.42 → 297.89 |
+| Disc advance | 447.40 | 407.38 | 125.06 | 778.00 → 584.53 |
+| Disc still | 293.29 | 279.74 | 78.18 | 394.00 → 394.00 |
+
+Normal-light decisions remained identical. All three guarded methods
+abstained on every sustained mismatch. The corrected fit passed the
+specified comparison against the original guard, but lost narrowly
+to nearest-only on Gaussian retreat. It also made many more proposals
+in dim light (1,377 versus 256 of 1,500). Of these, 107 were worse
+than the guest destination versus 18 previously. A smaller average
+error does not guarantee fewer bad decisions.
+
+**A later change of contrast still fooled the fit.** With correct
+contrast at the reference frame and a 20% loss afterward, the
+corrected fit proposed 552 estimates, 164 worse than the guest,
+versus 58 and 12 with the original guard. Keep this offline.
+The check cannot tell a change in the target pattern from defocus.
+
+Reproduce the [7,500 paired trials](../evidence/xh1-chart-noise.csv)
+with `python -m tools.check_xh1_chart --noise` at `7155e0b` using the
+same Python and NumPy versions as above. See protocol `8dcf25d`.
+The local per-trial CSV SHA-256 is
+`07e507af6543574652ef68872183904d2a96e8c736cdd42dbe747f34e16e8c13`.
+An independent aggregation reproduced all 120 summary rows.
+
+### Scoring after simulated travel
+
+Reuse the same 7,500 decisions for a timing sensitivity check without
+changing proposals. Assume one uninterrupted approach from 2048 to
+each candidate, beginning at the archived request and lasting the
+fixture's 2,880,000 ticks. The synthetic target continues at its drawn
+speed until total displacement reaches 384, then holds. Score absolute
+error at arrival and the fraction of trials within 32 virtual units at
+each of the first three consecutive render ticks at or after arrival.
+The three-frame count requires all three in tolerance. Compare the
+archived destination, guarded estimate and corrected estimate with the
+same fallback. Include the number of proposals worse than the archived
+destination at arrival. Check observation eligibility at request
+separately. This hypothetical single drive cannot establish a guest
+AF indication or repeated tracking.
