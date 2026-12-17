@@ -4122,3 +4122,44 @@ and `single`. All five outputs repeated byte for byte on Darwin
 matched 1,296 temporal rows using separate phase fits, harmonic
 comparisons and stopping logic with the same chart and measurement
 code. All 48 lens summary rows matched the 4,800 trial records.
+
+### X-H1 spatial variance protocol
+
+The first spatial experiment kept the shape of the residuals but
+assigned their amplitude. Now estimate a scale from the uncompressed
+ISO 800 [public sample 2538](../evidence/hardware.json). The image
+reports firmware 1.01. The check is exploratory. Previous work used
+other areas of this same photograph and an independent review
+considered tile screens across the whole file.
+
+* Subtract the recorded black level of 1023 in floating point. Use
+  complete 48 × 48 tiles in the same active area as before. Assign
+  alternate 8 × 8 groups of tiles to fit and check by checkerboard
+  parity. Keep all measurements of one tile together.
+* Reject zero and near-clipped values (at least 16000 before subtraction).
+  Separate the 36 repeating phases. Fit planes to the 18 phases with
+  even column offset. Require pooled residual RMS at most 28% of their
+  mean signal and absolute horizontal and vertical lag products at
+  most 10% of residual power at a six-pixel step. These thresholds
+  were chosen after a pilot on the fit partition.
+* Use the odd columns for measurement. For each disjoint 2 × 2 block
+  within a phase, compute half the difference of the two diagonal
+  sums. Its coefficients cancel a plane and have unit squared norm.
+  Average the squared contrasts within each tile. Estimate a common
+  variance to signal ratio by the median tile ratio on the fit side.
+  Compare against vertical and horizontal second differences scaled
+  by 1/√6 and repeat the check with screen and measurement phases
+  exchanged. Report counts and median relative RMS error by signal
+  band, including sparse or missing bands. Use this scale in a
+  sensitivity test only if median absolute relative RMS error stays
+  below 15% in each check band with at least 20 tiles, for both
+  phase assignments. Keep the original fit fixed.
+* Assume a linear conversion from the entire 14-bit interval above
+  black to 0–255 for one simulator run and four times that conversion
+  gain for another. Add independent Gaussian noise before rounding.
+  Neither conversion, the independence assumption nor the choice of
+  grayscale is verified for camera AF. Test both against the previous
+  signal-dependent stress setting with noise before rounding, using
+  the same lens replay and scores as the rounding comparison. Use
+  new paired seeds 234000–234099. Check both directions, stationary
+  targets and both optical models. Do not replace the stress setting.
