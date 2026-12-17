@@ -152,7 +152,7 @@ def trial(record, profile, fraction, delay):
         drive.poll(fault + delay)
         halt = drive.halt
         # A hypothetical fresh guest request repeats the recorded destination.
-        # There is no second observed request after either substitution.
+        # The separate tracking replay uses the uninterrupted guest schedule.
         tick = drive.epoch + ceil(halt.ready * FRAME) + 1
         if not drive.handoff(token+1, tick, 2*scan["guest"], deadline=tick):
             raise ValueError("Failed to hand control back to the guest")

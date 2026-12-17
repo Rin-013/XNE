@@ -655,8 +655,9 @@ periods since the fault. Each column gives a separate sampled maximum.
 | Slow | 0.25 | 165.83 | 1.381 | 1.881 | 6.171 |
 
 The last column assumes a **synthetic** fresh request for 1278, one
-tick after rounding the ready time up to the next tick. Neither scan
-records a further guest request. For any phase of this cubic approach,
+tick after rounding the ready time up to the next tick. The archived
+uninterrupted runs actually requested 2048 next, as detailed below.
+For any phase of this cubic approach,
 a conservative travel bound is `V*delay + V²/(2*a)` using the peak
 speed `V = 1.5*614/duration`. At a quarter-period delay this gives
 154.87 units for ramp and pause and 166.03 for slow, rounded up.
@@ -686,3 +687,90 @@ On Darwin 27.2.0 arm64 with Python 3.13.7, NumPy 2.5.5 and PyTorch
 2.15.0, all 258 tests passed. Both 40-episode seed 42 benchmarks
 matched prior outputs. The 24,000-trial [travel comparison](evaluation.md#travel-changes-the-ranking)
 also reproduced byte for byte after the change to the cubic.
+
+### Interrupting tracking
+
+The earlier contrast summary ended at the last paired observation.
+The full archived runs contain [later guest drives](../evidence/xh1-af-next.csv).
+For move, reverse and occlusion, the last three 0x56 requests matched
+the logged virtual travel starts and the [destination sequences](../evidence/xh1-af-rescan.json).
+In the moving and occluded runs, the guest requested 1278 at tick
+3025107416, 2048 at 3029827094 and 1022 after release at 3037926540.
+That leaves 5.8995975 frame periods between the first two requests.
+The reversal control had no approved substitution.
+
+These times come from **uninterrupted** X-H1 2.15 emulator runs.
+The [host replay](../tools/check_xh1_tail.py) uses them as a fixed
+schedule. The firmware has never seen these simulated interruptions.
+It could change its timing or its next destination in response.
+
+At `f5f7ace`, queue a synthetic tracking rate of ±64 units per period
+after each approved approach to 1434. A timestamped observation must
+arrive before restart and be less than one period old. The timestamps,
+rates, expiry and braking profiles are test assumptions. No subject
+position or future request timing goes into the tracking plan.
+
+#### Missing feedback checks
+
+For the [stalled poller comparison](../evidence/xh1-af-tail-window.csv),
+stop polling at restart until the next recorded guest request. The
+initial observation was captured 0.25 periods before restart and
+arrived 0.125 periods before it. The longer control permits three
+periods of travel at the requested rate including acceleration, then
+decelerates. The limited variant plans both ramps and settling within
+the remaining 0.75 periods of fresh feedback. Its peak speed cannot
+exceed half the available motion time times the acceleration limit.
+Later updates cannot extend a programmed move.
+
+| Profile | Longer control travel by next request | Limited travel | Time to settle with limit |
+|---|---:|---:|---:|
+| Ramp | 141.49 | 36.62 | 0.75 |
+| Pause | 125.49 | 20.62 | 0.75 |
+| Slow | 44.66 | 2.81 | 0.75 |
+
+Across two schedules, two directions and three profiles the longer
+control was still moving in all 12 cases. It braked and discarded the
+busy request. The limited move accepted all 12 requests at their
+recorded ticks. All 72 missing, late or stale launch controls stayed
+at 1434 until the next guest request. The limited move is the default
+for this offline interruption fixture only. Its short travel could
+hurt tracking. No improvement in focus quality is established.
+
+#### Interruptions throughout a longer tracking move
+
+The [separate stress sweep](../evidence/xh1-af-tail-stop.csv) keeps
+the longer control to exercise acceleration, cruise and deceleration.
+Synthetic feedback arrives every half period with an eighth-period
+delay until the fault. Abort at 129 equally spaced times from restart
+to rest, with detection delays of zero or a quarter period. Cancel
+any queued restart, preserve elapsed dwell and brake once. A move
+already braking retains its scheduled endpoint. Stop calculations
+allow only floating-point roundoff at the travel limits.
+
+Maximum travel after a fault increased from 5.69 to 21.69 units on
+ramp and pause and from 11.38 to 27.38 on slow with delayed detection.
+The longest time to rest was 0.606 periods. Of 3,096 cases, 1,536
+detections were after the next recorded request and were scored for
+motion only. Of the remaining 1,560 cases, 1,168 accepted the next
+request. The other 392 were braking or settling, discarded the request
+and accepted the later post-release command. An aborted controller
+stayed disabled throughout.
+
+Independent rational arithmetic reproduced the stop positions,
+distances and times within 1e−10. The local case CSV SHA-256 was
+`897353b1639dd22e25f104d690a124301d0f55bf841d2cab56b77afe3667566e`.
+Another 297,216 samples checked tracking near either end stop and
+25,000 randomized cases checked the feedback window (seed 194000).
+Reproduce with Python 3.13.7 on a POSIX host.
+
+```sh
+python -m tools.check_xh1_tail > artifacts/tail-stop.csv
+cmp artifacts/tail-stop.csv evidence/xh1-af-tail-stop.csv
+python -m tools.check_xh1_tail --windows > artifacts/tail-window.csv
+cmp artifacts/tail-window.csv evidence/xh1-af-tail-window.csv
+```
+
+On Darwin 27.2.0 arm64, all 264 tests passed. Both reports, the
+previous 1,548 approach interruptions and the 24,000-trial travel
+comparison reproduced byte for byte. Both 40-episode seed 42
+benchmarks matched prior results with NumPy 2.5.5 and PyTorch 2.15.0.
