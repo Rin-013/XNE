@@ -42,12 +42,10 @@ def measure(crop):
     return tuple(result)
 
 
-def estimate(model, modulation, position, captured, displayed, decision, *, bands="both"):
-    """Only the upper stop resolves the direction of defocus in this fixture."""
+def _lookup(model, modulation, bands):
     if bands not in ("both", "fine", "coarse"):
         raise ValueError("Unknown chart bands")
-    if (modulation is None or position != 2048 or not 0 <= captured <= displayed < decision
-            or 2 * (decision - captured) > 3 * FRAME):
+    if modulation is None:
         return None
     fine, coarse = modulation
     matches = [d for d, a, b in calibration(model)
@@ -55,4 +53,20 @@ def estimate(model, modulation, position, captured, displayed, decision, *, band
                and (bands == "fine" or abs(b - coarse) <= .02)]
     if not matches or matches[-1] - matches[0] > 128:
         return None
-    return position - (matches[0] + matches[-1]) // 2
+    return 2048 - (matches[0] + matches[-1]) // 2
+
+
+def consistent(model, baseline, position, peak):
+    """Use the prior endpoint crop only as evidence against bad calibration."""
+    if position != 2048 or peak is None:
+        return False
+    anchor = _lookup(model, baseline, "both")
+    return anchor is not None and abs(peak - anchor) <= 64
+
+
+def estimate(model, modulation, position, captured, displayed, decision, *, bands="both"):
+    """Only the upper stop resolves the direction of defocus in this fixture."""
+    if (position != 2048 or not 0 <= captured <= displayed < decision
+            or 2 * (decision - captured) > 3 * FRAME):
+        return None
+    return _lookup(model, modulation, bands)

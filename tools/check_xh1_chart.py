@@ -7,12 +7,12 @@ from statistics import mean
 
 from .check_xh1_contrast_age import observations
 from .observe_xh1_focus import checked_peak, check_new_output
-from .xh1_chart import BAND_SIZE, PERIODS, estimate, measure
+from .xh1_chart import BAND_SIZE, PERIODS, consistent, estimate, measure
 from .xh1_live_view import FRAME, disc_amplitude, grating_score
 
 
 CONDITIONS = {"normal": (1, 4, 1), "dim": (.25, 12, 1), "mismatch": (1, 4, .8)}
-METHODS = ("guest", "fit", "veto", "fine", "coarse", "both")
+METHODS = ("guest", "fit", "veto", "fine", "coarse", "both", "guarded")
 
 
 def chart(error, disc, phases, noise, condition):
@@ -64,7 +64,9 @@ def trial(scan, model, condition, direction, seed):
     def render(tick):
         return chart(position - target(tick), disc, phases, rng.normal(size=(48, 64)), condition)
 
-    baseline = stripe_range(render(frame))
+    reference = render(frame)
+    baseline = stripe_range(reference)
+    calibrated = consistent(model, measure(reference), points[-1][0], original)
     estimates = [None] * 3
     samples = range(produced + FRAME, decision - lag, FRAME)
     for tick in samples:
@@ -75,12 +77,14 @@ def trial(scan, model, condition, direction, seed):
         if tick == samples[-1]:
             evidence = measure(crop)
             estimates = [estimate(model, evidence, position, tick, tick + lag, decision, bands=b)
-                         for b in METHODS[3:]]
-    return target(row["tick"]), (row["guest"], original, veto, *estimates)
+                         for b in ("fine", "coarse", "both")]
+    guarded = estimates[-1] if calibrated else None
+    return target(row["tick"]), (row["guest"], original, veto, *estimates, guarded)
 
 
-def report(seeds, output):
+def report(seeds, output, *, guard=False):
     writer = csv.writer(output, lineterminator="\n")
+    methods = ("both", "guarded") if guard else METHODS[:-1]
     writer.writerow(["model", "condition", "direction", "method", "n", "mae", "p95",
                      "abstained", "worse_than_guest"])
     for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
@@ -88,7 +92,8 @@ def report(seeds, output):
         for condition in CONDITIONS:
             for direction, label in ((-1, "retreat"), (1, "advance"), (0, "still")):
                 trials = [trial(scan, model, condition, direction, seed) for seed in seeds]
-                for i, method in enumerate(METHODS):
+                for method in methods:
+                    i = METHODS.index(method)
                     errors, abstained, worse = [], 0, 0
                     for target, choices in trials:
                         value = choices[i]
@@ -103,6 +108,11 @@ def report(seeds, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--validation", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--validation", action="store_true")
+    mode.add_argument("--guard", action="store_true", help="run the calibration check on fresh trials")
     args = parser.parse_args()
-    report(range(66000, 66250) if args.validation else range(65000, 65050), sys.stdout)
+    if args.guard:
+        report(range(67000, 67250), sys.stdout, guard=True)
+    else:
+        report(range(66000, 66250) if args.validation else range(65000, 65050), sys.stdout)

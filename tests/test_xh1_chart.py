@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from tools.xh1_chart import BAND_SIZE, calibration, estimate, measure
+from tools.xh1_chart import BAND_SIZE, calibration, consistent, estimate, measure
 from tools.xh1_live_view import FRAME, disc_amplitude
 
 
@@ -50,6 +50,14 @@ class ChartTests(unittest.TestCase):
                      (2048, 0, 1, 1), (2048, 0, 2, 1), (2048, 0, latest, latest+1)):
             self.assertIsNone(estimate("gaussian", scores, *args))
 
+    def test_baseline_can_only_reject(self):
+        scores = calibration("gaussian")[40][1:]
+        self.assertTrue(consistent("gaussian", scores, 2048, 1408 + 64))
+        self.assertFalse(consistent("gaussian", scores, 2048, 1408 - 65))
+        self.assertFalse(consistent("gaussian", scores, 2048, None))
+        self.assertFalse(consistent("gaussian", scores, 2047, 1408))
+        self.assertFalse(consistent("gaussian", None, 2048, 1408))
+
     def test_trial_is_paired_and_causal(self):
         try:
             import numpy
@@ -60,7 +68,9 @@ class ChartTests(unittest.TestCase):
             _, scan = [s for s in observations() if s[0]["run"] == name]
             here, predictions = trial(scan, model, "normal", 0, 65000)
             self.assertEqual(here, 1408)
-            self.assertEqual(predictions[-1], here)
+            self.assertEqual(predictions[-2:], (here, here))
+            _, mismatch = trial(scan, model, "mismatch", -1, 65000)
+            self.assertIsNone(mismatch[-1])
             back, _ = trial(scan, model, "normal", -1, 65000)
             ahead, _ = trial(scan, model, "normal", 1, 65000)
             self.assertAlmostEqual(back + ahead, 2 * here)
