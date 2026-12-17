@@ -3102,3 +3102,27 @@ seeds took median batch averages of 211 µs per estimate for the control,
 231 µs for full subtraction and 258 µs for the weighted method. This
 excludes rendering and scheduling. These results depend on a known,
 aligned chart and simulated noise. They do not measure X-H1 hardware.
+
+### Early restart protocol
+
+On development seeds 169000–169029, try starting a new move on one
+strong reading. Keep the ordinary two-reading rule for weaker readings.
+Compare the local estimate, weighted column correction and two variants
+of the weighted controller. Both require a clipped crop and a positive
+shared column weight. The early variant requires at least the earlier
+[clipped p99](../evidence/xh1-af-restart-calibration.csv) plus 32 units
+(144 Gaussian, 96 disc). The confirmed variant also requires the local
+estimate on the same crop to exceed 64. The estimates share pixels.
+This changes neither the direct path above 160 with a unique candidate
+nor the rules for pending probes and finishing moves.
+
+Freeze both rules for seeds 170000–170099. Use the preceding shared
+column trial design and resample whole seeds 2,000 times with seed
+171000. The primary comparison is missed three-frame recoveries after
+departure in dim light with shared offsets, against the weighted controller.
+Check final three frames in tolerance, all eight frames held, sharpness
+on frames 20–28 where target position changed since the previous frame,
+stationary false probes, travel, late reversals and return direction.
+Retain the default unless recovery improves without a stationary or
+motion penalty. Keep flat scenes, normal light and independent noise
+as controls. These are synthetic host experiments.

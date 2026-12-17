@@ -3,13 +3,14 @@ from dataclasses import dataclass
 from math import isfinite, sqrt
 
 from .calibrate_xh1_restart import calibration
-from .xh1_chart import BAND_SIZE, defocus, measure
+from .xh1_chart import BAND_SIZE, column_weight, defocus, measure
 from .xh1_travel import PROFILES, UPPER
 
 PROFILE = PROFILES["pause"]
 MAX_STEP = 256
 PROBE = 160
 LAG = .2
+EARLY_RESTART = ("early", "confirmed")
 
 
 @dataclass(frozen=True)
@@ -85,8 +86,11 @@ class Tracker:
         self.model = model
         self.local = local
         self.columns = columns
-        if restart is not None and (method != "direct" or restart not in ("wait", "contrast", "stable")):
+        rules = ("wait", "contrast", "stable") + EARLY_RESTART
+        if restart is not None and (method != "direct" or restart not in rules):
             raise ValueError("Expected a direct controller with a known restart rule")
+        if restart in EARLY_RESTART and not (local and columns == "shared"):
+            raise ValueError("Early restart needs the shared column estimate")
         self.restart = restart
         if probe_rule not in (None, "fixed128", "distance", "margin32"):
             raise ValueError("Unknown virtual probe length")
@@ -129,7 +133,7 @@ class Tracker:
     def wait_for_third(self, frame, position, crop, distance, clipped):
         """Defer a weak restart by at most one consecutive reading."""
         previous, self.anchor = self.anchor, None
-        if not self.restart or distance is None or not clipped:
+        if not self.restart or self.restart in EARLY_RESTART or distance is None or not clipped:
             return False
         weak = 64 < distance <= 112
         if self.restart == "wait":
@@ -152,6 +156,18 @@ class Tracker:
             self.anchor = frame, position, reference, lower
             return weak and not (lower and dropped)
         return weak
+
+    def early_restart(self, crop, distance, clipped):
+        """Allow one reading well beyond the sharp chart's simulated noise range."""
+        if self.restart not in EARLY_RESTART or not clipped:
+            return False
+        # Clipped p99 in xh1-af-restart-calibration.csv plus 32 chart units.
+        if distance < (96 if self.model == "disc" else 144) or not column_weight(crop):
+            return False
+        if self.restart == "confirmed":
+            local = defocus(self.model, crop, local=True)
+            return local is not None and local > 64
+        return True
 
     def trigger(self, frame, distance, clipped, defer=False):
         self.count = self.count+1 if self.warning == frame-1 else 1
@@ -218,7 +234,8 @@ class Tracker:
                 return None
         else:
             direct = self.method == "direct" and len(choices) == 1 and distance > PROBE
-            if not direct and not self.trigger(frame, distance, clipped, defer):
+            if (not direct and not self.trigger(frame, distance, clipped, defer)
+                    and not self.early_restart(crop, distance, clipped)):
                 return None
             self.warning = self.close = self.anchor = None
             if len(choices) == 2:

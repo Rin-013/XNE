@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from tools.check_xh1_chart import chart
-from tools.check_xh1_probe import (ANCHOR, COLUMNS, LENGTHS, RECOVER, VETO,
+from tools.check_xh1_probe import (ANCHOR, COLUMNS, EARLY, LENGTHS, RECOVER, VETO,
                                    RecoveryTrace, Step, observations)
 from tools.check_xh1_resume import PROFILES, episode, near_probes, resume_time, score
 from tools.xh1_loop import Tracker
@@ -26,6 +26,39 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(original.steps[:3], veto.steps[:3])
         self.assertEqual(veto.positions[13], veto.positions[12])
         self.assertLess(original.positions[13], original.positions[12])
+
+    def test_single_reading_needs_strong_shared_defocus(self):
+        def run(distance, *, model="gaussian", clipped=True, weight=.8, local=80, rule="confirmed"):
+            tracker = Tracker("direct", model, local=True, columns="shared", restart=rule)
+            crop = bytes([0 if clipped else 50])*3072
+            with patch.object(tracker, "distance", return_value=distance), \
+                    patch("tools.xh1_loop.column_weight", return_value=weight), \
+                    patch("tools.xh1_loop.defocus", return_value=local):
+                return tracker.observe(14, 1408, crop)
+
+        probe = Step(14.2, 1408, -160, True)
+        self.assertEqual(run(144), probe)
+        self.assertEqual(run(96, model="disc"), probe)
+        self.assertEqual(run(144, rule="early", local=None), probe)
+        self.assertIsNone(run(128))
+        self.assertIsNone(run(80, model="disc"))
+        self.assertIsNone(run(144, local=64))
+        self.assertIsNone(run(144, local=None))
+        self.assertIsNone(run(144, clipped=False))
+        self.assertIsNone(run(144, weight=0))
+        self.assertIsNone(run(144, rule=None))
+        self.assertIsNone(run(432))
+
+    def test_confirmation_keeps_normal_two_frame_restart_and_direct_moves(self):
+        tracker = Tracker("direct", "gaussian", local=True, columns="shared", restart="confirmed")
+        with patch.object(tracker, "distance", side_effect=[144, 144, 16, 192]), \
+                patch("tools.xh1_loop.column_weight", return_value=.8), \
+                patch("tools.xh1_loop.defocus", return_value=48) as local:
+            self.assertIsNone(tracker.observe(14, 1408, bytes(3072)))
+            self.assertEqual(tracker.observe(15, 1408, bytes(3072)), Step(15.2, 1408, -160, True))
+            self.assertIsNone(tracker.observe(17, 1248, bytes(3072)))
+            self.assertEqual(tracker.observe(18, 1024, bytes(3072)), Step(18.2, 1024, 192))
+            local.assert_called_once()
 
     def test_probe_length_only_changes_ambiguous_clipped_readings(self):
         def run(rule, position, distance, clipped=True):
@@ -86,7 +119,7 @@ class ResumeTests(unittest.TestCase):
         _, scan = [s for s in observations() if s[0]["run"] == "move_1"]
         def run(mode, sign):
             return episode(scan, "gaussian", "dim", mode, 146001, sign, "columns",
-                           methods=ANCHOR + LENGTHS[1:] + COLUMNS[1:])
+                           methods=ANCHOR + LENGTHS[1:] + COLUMNS[1:] + EARLY[2:])
         first, before, _ = run("still", 0)
         when = resume_time(146001)
         k = int(when)-11
@@ -95,7 +128,7 @@ class ResumeTests(unittest.TestCase):
             self.assertEqual(first[:k], second[:k])
             self.assertGreater(sign*(second[k]-first[k]), 0)
             self.assertEqual(len(set(second[16:])), 1)
-            for m in ANCHOR + LENGTHS[1:] + COLUMNS[1:]:
+            for m in ANCHOR + LENGTHS[1:] + COLUMNS[1:] + EARLY[2:]:
                 self.assertEqual(before[m].positions[:k], after[m].positions[:k])
                 self.assertEqual([s for s in before[m].steps if s.start < when],
                                  [s for s in after[m].steps if s.start < when])

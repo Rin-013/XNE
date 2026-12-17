@@ -9,7 +9,7 @@ from statistics import mean
 from .calibrate_xh1_restart import calibration
 from .check_xh1_loop import END, FIRST, FRAME, STOP, Trace, fixture, observations, scores
 from .xh1_chart import BAND_SIZE, defocus
-from .xh1_loop import LAG, MAX_STEP, PROBE, PROFILE, Step, Tracker, candidates, match
+from .xh1_loop import EARLY_RESTART, LAG, MAX_STEP, PROBE, PROFILE, Step, Tracker, candidates, match
 from .xh1_travel import UPPER
 
 METHODS = ("settled", "deferred", "queued")
@@ -24,6 +24,7 @@ ANCHOR = ("local_guard", "wait", "contrast", "stable")
 LENGTHS = ("local_guard", "fixed128", "distance", "margin32")
 VETO = ("local_guard", "pooled_veto")
 COLUMNS = ("local_guard", "full", "shared")
+EARLY = ("local_guard", "shared") + EARLY_RESTART
 DURATIONS = (.125, .5)
 
 
@@ -216,16 +217,17 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     predict = method in ("lead", "refresh")
     delayed = method in ("two", "three")
     finish = method if method in RECOVER[1:] + GUARDS[1:] else None
-    local_guard = method in ANCHOR + LENGTHS + VETO + COLUMNS
+    local_guard = method in ANCHOR + LENGTHS + VETO + COLUMNS + EARLY_RESTART
     if local_guard:
         finish = "interim"
     handoff = method in CLIPPING or bool(finish) or predict or delayed
     direct = method in HANDOFF or handoff
+    columns = "shared" if method in EARLY_RESTART else method
     tracker = Tracker("direct" if method == "direct" or direct else "guarded", model,
                       finish=finish, exposure=duration, local=method == "local" or local_guard,
-                      restart=method if method in ANCHOR[1:] else None,
+                      restart=method if method in ANCHOR[1:] + EARLY_RESTART else None,
                       probe_rule=method if method in LENGTHS[1:] else None,
-                      columns=method if method in COLUMNS[1:] else None)
+                      columns=columns if columns in COLUMNS[1:] else None)
     trace_type = ArrivalTrace if handoff else HandoffTrace if direct else Trace
     if finish:
         trace_type = RecoveryTrace

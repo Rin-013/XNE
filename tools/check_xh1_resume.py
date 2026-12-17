@@ -6,7 +6,7 @@ import sys
 
 from .check_xh1_forecast import resume_time
 from .check_xh1_loop import FIRST, STOP
-from .check_xh1_probe import (ANCHOR, CLIPPING, COLUMNS, GUARDS, LENGTHS, RECOVER, VETO,
+from .check_xh1_probe import (ANCHOR, CLIPPING, COLUMNS, EARLY, GUARDS, LENGTHS, RECOVER, VETO,
                               observations, trial)
 
 LAST_STOP = 28
@@ -41,14 +41,16 @@ def near_probes(truth, trace):
 
 
 def report(seeds, output, *, guards=False, clipping=False, anchor=False, lengths=False, veto=False,
-           shared=False):
+           shared=False, early=False):
     methods = CLIPPING if clipping else GUARDS if guards else RECOVER
     modes = ("double_turn", "resume", "still", "flat")
     extra = []
-    movement = lengths or shared
+    movement = lengths or shared or early
     departure = anchor or movement or veto
     if departure:
-        methods = COLUMNS if shared else LENGTHS if lengths else VETO if veto else ANCHOR
+        methods = LENGTHS if lengths else VETO if veto else ANCHOR
+        if early or shared:
+            methods = EARLY if early else COLUMNS
         modes += ("depart",)
         extra.append("near_probes")
     if movement:
@@ -99,6 +101,7 @@ if __name__ == "__main__":
     group.add_argument("--lengths", action="store_true", help="shorten ambiguous dim probes near focus")
     group.add_argument("--veto", action="store_true", help="check a disputed finishing move")
     group.add_argument("--shared", action="store_true", help="compare shared column corrections")
+    group.add_argument("--early", action="store_true", help="allow one strong reading to restart tracking")
     args = parser.parse_args()
     start = 147000 if args.anchor else 143000 if args.clipping else 139000 if args.guards else 136000
     if args.lengths:
@@ -107,6 +110,9 @@ if __name__ == "__main__":
         start = 163000
     if args.shared:
         start = 166000
-    seeds = range(start, start+100) if args.validation else range(start-1000, start-980)
+    if args.early:
+        start = 170000
+    dev_count = 30 if args.early else 20
+    seeds = range(start, start+100) if args.validation else range(start-1000, start-1000+dev_count)
     report(seeds, sys.stdout, guards=args.guards, clipping=args.clipping,
-           anchor=args.anchor, lengths=args.lengths, veto=args.veto, shared=args.shared)
+           anchor=args.anchor, lengths=args.lengths, veto=args.veto, shared=args.shared, early=args.early)
