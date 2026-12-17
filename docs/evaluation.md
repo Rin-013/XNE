@@ -2505,3 +2505,34 @@ timing of the additional corrections, and all 216 rows. Local raw
 log SHA-256 is
 `f0c0effe58a4b3c1c5c928646afc8091b8d1950168de329354468b7c23105828`.
 All 198 tests and both seed 42 benchmarks passed.
+
+### Recovery when the subject moves again trial design
+
+Start with the same two reversals and the pause at frame 20. On the
+resume branch, reverse again at a uniformly chosen instant from 20
+to 26 (independent generator [seed, 7]). Use the earlier speed and
+bounds, then stop at frame 28. Keep the matched frozen branch, a
+stationary subject and the flat control. Require paired decisions
+before the restart. Use one eighth period exposure and all existing
+delivery, movement and optical assumptions. Compare handoff with
+pair and triple without retuning.
+
+Stress the previous independent constant noise with two alternatives
+at every chart reading. First, scale its variance by 0.25 plus 0.75
+times the pixel signal relative to mid-gray for that brightness.
+Second, retain this dependence and replace 10% of the mid-gray
+variance with a fixed offset per column, sampled once from [seed, 8].
+These approximate signal-dependent and correlated errors in rendered
+pixels. Neither is a measured X-H1 noise model.
+
+Score all frames 20–27 for time within tolerance and mean error.
+Measure recovery from 28 through 35, including failure to hold three
+consecutive frames, all eight frames in tolerance and reversals
+starting from 28. Count new corrections, how many start during
+resumed motion, wrong directions at launch, and wrong directions
+among them. Compare pair primarily against handoff on resumed motion.
+Require no wrong-way corrections, no increase in failures, late
+reversals or mean error, no lost stationary holds and no flat-scene
+moves across both lights and noise alternatives. Preserve the frozen
+comparison with the same scoring windows. Develop on seeds 135000–135019,
+validate on 136000–136099 and use 2,000 paired draws with seed 137000.
