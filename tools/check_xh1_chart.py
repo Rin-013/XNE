@@ -16,15 +16,22 @@ METHODS = ("guest", "fit", "veto", "fine", "coarse", "both", "guarded")
 NOISE_METHODS = ("both", "guarded", "nearest", "corrected")
 
 
-def chart(error, disc, phases, noise, condition):
+def chart(error, disc, phases, noise, condition, *, flat=False):
     """Independent pixel generation at arbitrary offsets and spatial phases."""
     import numpy as np
 
     light, sigma, contrast = (.25, 12, .8) if condition == "dim_mismatch" else CONDITIONS[condition]
+    # A sequence represents exposure samples, all with equal weight.
+    offsets = error if isinstance(error, tuple) else (error,)
+    if not offsets:
+        raise ValueError("Empty exposure")
     rows = []
     for period, phase in zip(PERIODS, phases, strict=True):
         w = math.tau / period
-        amp = disc_amplitude(error, period) if disc else 96 * math.exp(-.5 * (error*w/256)**2)
+        # Disc response can cross zero. Integrate before taking magnitudes.
+        amp = 0 if flat else sum(
+            disc_amplitude(d, period) if disc else 96 * math.exp(-.5 * (d*w/256)**2)
+            for d in offsets) / len(offsets)
         row = 110 + contrast * amp * np.cos(w * np.arange(64) + phase)
         y = np.floor(.5 + light * row).astype(int)
         rows.append((298 * y + 128) >> 8)

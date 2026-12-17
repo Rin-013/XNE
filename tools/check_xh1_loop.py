@@ -60,7 +60,7 @@ def replay(initial, ready, previous_sign, model, method, delays, image):
     return trace
 
 
-def trial(scan, model, light, mode, seed, sign, *, methods=METHODS):
+def fixture(scan, model, light, mode, seed, sign):
     import numpy as np
 
     if mode == "mismatch":
@@ -78,12 +78,22 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS):
     delays = schedules(seed, END+1)["loss"]
     noise = np.random.default_rng([seed, 5]).normal(size=(END-FIRST+1, 48, 64))
 
+    def scene(t):
+        return target(scan[1]+min(t, STOP)*FRAME)
+
+    return initial, ready, previous_sign, delays, noise, render, scene
+
+
+def trial(scan, model, light, mode, seed, sign, *, methods=METHODS):
+    initial, ready, previous_sign, delays, noise, render, scene = fixture(
+        scan, model, light, mode, seed, sign)
+
     def image(i, position):
         # Reuse the exposure geometry after the stop, with new noise every frame.
         return render(min(i, STOP), position, noise=noise[i-FIRST], mismatch=mode == "mismatch")
 
     traces = {m: replay(initial, ready, previous_sign, model, m, delays, image) for m in methods}
-    truth = [target(scan[1]+min(i, STOP)*FRAME) for i in range(FIRST, END+1)]
+    truth = [scene(i) for i in range(FIRST, END+1)]
     return truth, traces
 
 
