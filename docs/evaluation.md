@@ -3851,3 +3851,37 @@ In dim light at ±48 it also renewed incorrectly on 16 of 600
 opportunities per direction, up from zero. Keep the log fit opt-in
 for calibrated virtual scans only. No change to guest control or
 real-camera behavior was tested.
+
+### Spatial noise and AF-C holds
+
+Use the [public ISO 800 X-H1 RAF](../evidence/hardware.json) numbered
+2538. Work from the uncompressed mosaic, excluding the margins. Divide
+the 6000 × 4000 area starting at (16, 16) into complete 384 × 288
+rectangles, numbered from zero in row order. Select smooth areas using
+phase (1, 1) of the repeating 6 × 6 pattern. Subtract a plane and
+divide by residual RMS. Require absolute mean products below 0.1 at
+one phase step horizontally and vertically and no absolute residual
+above five RMS. Exclude rectangles with any native sample outside
+(0, 16000). This selects six bright regions. Detrend and normalize
+each of the 36 phases separately, then restore the original layout.
+Texture, gradients and processing can remain in these spatial residuals.
+
+Use the 108 nonoverlapping horizontal pairs of 64 × 48 crops, one
+starting pair per seed from 227000 through 227107. Compare intact
+residuals with independent pixel permutations within each crop. Either
+repeat the pair or draw six more without replacement. Reuse the same
+phases and draw order across tests. Both time models are hypothetical.
+Apply the existing chart's signal-dependent scales in normal and dim
+light. Add no synthetic column offsets. Neither these scales nor the
+chart's pixel spacing are measured AF properties.
+
+Replay the centered approach from the preceding experiment. Compare
+the four-pixel fine rule on the first crop alone against averaging
+simultaneous fine scores from both crops. Require both scores for
+the average. Test a stationary subject and departures by 8 or 48
+per period after observation one. In a separate depth control the
+neighbor stays sharp as the subject departs. Stop at the first failed
+check. Count full stationary holds, retained sharp observations and
+incorrect renewals outside ±32, including all opportunities in the
+denominators. Reject pooling as a default on any increase in false
+renewals. No guest request changes or inference of X-H1 AF latency.
