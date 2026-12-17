@@ -60,6 +60,25 @@ class ResumeTests(unittest.TestCase):
             self.assertEqual(tracker.observe(18, 1024, bytes(3072)), Step(18.2, 1024, 192))
             local.assert_called_once()
 
+    def test_early_probe_can_leave_a_departing_subject_outside_tolerance(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("chart generation needs numpy")
+        _, scan = [s for s in observations() if s[0]["run"] == "move_1"]
+        truth, traces, _ = episode(scan, "gaussian", "dim", "depart", 169004, -1, "columns",
+                                   methods=EARLY)
+        shared = traces["shared"]
+        self.assertEqual(shared.steps[0], Step(26.2, 1440, -160, True))
+        self.assertEqual(shared.positions[-1], 1056)
+        self.assertEqual(score(truth, shared)[3], 0)
+        for method in EARLY[2:]:
+            fast = traces[method]
+            self.assertEqual(shared.positions[:14], fast.positions[:14])
+            self.assertEqual(fast.steps[0], Step(25.2, 1440, -160, True))
+            self.assertEqual(fast.positions[-1], 1088)
+            self.assertEqual(score(truth, fast)[3], 1)
+
     def test_probe_length_only_changes_ambiguous_clipped_readings(self):
         def run(rule, position, distance, clipped=True):
             tracker = Tracker("direct", "gaussian", probe_rule=rule)
