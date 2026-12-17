@@ -145,7 +145,15 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Finish capped probe returns](docs/evaluation.md#finishing-a-capped-probe-return-results)
   on fresh agreement. Recovery improved after turns, but all extra
   moves began after the simulated subject stopped.
-- [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
+- [x] [Restart the subject](docs/evaluation.md#recovery-when-the-subject-moves-again-results)
+  with signal-dependent noise and fixed column offsets. Extra corrections
+  sometimes went the wrong way. [Intermediate images](docs/evaluation.md#checking-the-remaining-direction-results)
+  eliminated observed direction errors but missed some dim recoveries.
+- [x] [Estimate clipping per chart phase](docs/evaluation.md#brightness-dependent-clipping-results).
+  More valid dim readings restored recovery but led to more searches.
+- [ ] Test whether a sustained change from the last sharp image can
+  distinguish subject movement from a false restart after a hold.
+- [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
 ## 2. Check deployment feasibility early (M1, M4, M6)

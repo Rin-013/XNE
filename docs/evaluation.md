@@ -2690,3 +2690,72 @@ no extra stationary failures or late reversals, no lost stationary
 holds, no wrong-direction finishes or flat-scene moves, and no
 regression in recovery with constant noise. Compare the original
 and local estimators directly. Treat the combined rule as secondary.
+
+### Brightness-dependent clipping results
+
+**The local estimate restored feedback but also restarted searches.**
+Keep it experimental. It reduced recovery failures under signal-dependent
+noise and column offsets, yet lost sustained holds after renewed motion.
+The normal-light handoff and local paths matched exactly.
+
+The [estimator](../tools/xh1_chart.py) uses the mean and sample variance
+of pixels at the same chart phase. For a standard normal variable Z
+and signal-to-noise ratio z, the first two moments of max(0, Z + z)
+are φ(z) + z Φ(z) and Φ(z) plus z times the first moment. Here φ and
+Φ denote the standard normal density and cumulative probability.
+Five iterations adjust the estimated noise scale from the variance
+and subtract the expected clipping bias. This assumes repeated samples
+of the same brightness, ignores white clipping and does not remove
+fixed column offsets.
+
+Each [dim condition](../evidence/xh1-af-clipping.csv) below pools
+400 trials. Recovery requires three consecutive frames within
+tolerance from 28 to 35. A hold requires all eight. Values show
+original handoff / local clipping correction. Error is in virtual units.
+
+| Noise and motion | Recovery failures | Mean error 28–35 | Holds | Late reversals |
+|---|---:|---:|---:|---:|
+| Constant, frozen | 152 / 158 | 57.09 / 57.44 | 127 / 130 | 244 / 235 |
+| Constant, resumed | 247 / 235 | 52.27 / 51.50 | 42 / 46 | 274 / 274 |
+| Signal, frozen | 361 / 185 | 153.48 / 55.90 | 36 / 126 | 67 / 217 |
+| Signal, resumed | 276 / 210 | 76.55 / 48.57 | 102 / 40 | 25 / 280 |
+| Columns, frozen | 319 / 221 | 122.38 / 78.80 | 59 / 100 | 80 / 280 |
+| Columns, resumed | 276 / 216 | 80.85 / 52.99 | 74 / 51 | 72 / 303 |
+
+On resumed dim signal-dependent trials, local estimation cut failures
+by 16.5 percentage points (95% paired interval 9.0 to 24.2) but
+reduced holds by 15.5 points (9.5 to 21.0). Stationary dim trials
+also exposed renewed hunting. Late reversals increased from zero to
+30 under signal-dependent noise and from four to 88 with column
+offsets, each across 200 trials. Constant dim stationary failures
+increased from 13 to 16.
+
+With intermediate direction checks added, none of the 800 additional
+finishing corrections began in the wrong direction. Only 99 began
+during resumed motion. This metric covers those corrections alone.
+The combined rule reduced frozen dim signal-dependent failures to
+136 but left 213 failures and only 39 holds on the resumed branch.
+Flat images triggered no new drives.
+
+A diagnostic with two consecutive dim readings at the same position
+used seeds 145000–145099, the first two post-approach noise arrays
+and the direct tracker. With signal-dependent noise on a Gaussian
+chart, at 160 units from focus the local rule moved in 100 trials
+versus 13 originally. At exact focus it also moved in seven versus
+zero. With column offsets it moved unnecessarily in 18 of 100.
+The next check should distinguish a real change in contrast from
+a noisy restart once focus has been acquired.
+
+Reproduce at `fc99f03` on Darwin 27.2.0 arm64 with Python 3.13.7
+and NumPy 2.5.5.
+
+```sh
+python -m tools.check_xh1_resume --clipping --validation > artifacts/clipping.csv
+cmp artifacts/clipping.csv evidence/xh1-af-clipping.csv
+```
+
+Two runs matched. The prior direction table reproduced. A separate
+calculation verified 21,600 paths and 144 rows. Local log SHA-256 is
+`7af0be045c0b5e1f7cf89604a25f8c0832d914ec6103405a3def4cb11c3891b3`.
+All 207 tests and both 40-episode seed 42 benchmarks passed. No new
+firmware, emulator or physical camera measurement is implied.
