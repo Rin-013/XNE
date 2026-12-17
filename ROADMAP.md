@@ -100,9 +100,12 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Compare preview jitter and lost frames](docs/evaluation.md#missing-preview-results).
   One newer frame helped on the disc scan. Retaining history across
   gaps improved slow drift but overshot fast stops. Keep resetting.
-- [ ] Test whether limiting extrapolation after gaps can preserve slow
-  tracking without overshooting on stops. Check repeated proposals
-  after stopping as well as the initial error.
+- [x] [Limit extrapolation and check repeated proposals](docs/evaluation.md#limiting-overshoot-results).
+  Checking direction on every decision improved fast stops and reduced
+  post-stop reversals against the resetting line. Early turns regressed.
+- [ ] Test whether recent direction changes distinguish a turn from
+  a stop. Compare with fixed FocusNet, the trend estimator and the
+  limited line on visible turns and keep the hidden-turn control.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

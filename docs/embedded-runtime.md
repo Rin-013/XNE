@@ -183,3 +183,18 @@ stack frame for the fit. Its assembly calls `__aeabi_ldivmod` twice.
 A compatible integer division runtime is required to link this object.
 The stack estimate excludes the helper. There is no verified target
 build, runtime cost or camera ABI.
+
+### Optional projection limit
+
+`xne_fit5_bounded` applies the [experimental stop rule](evaluation.md#limiting-overshoot-results)
+after the integer fit. With a nonzero `gaps_only` argument it changes
+only windows with an interior missing transmission. Leading padding
+does not count. A zero argument applies the check at every decision.
+The original `xne_fit5` interface and defaults are unchanged.
+
+The C replay and Python agreed on all three variants at 112,000
+deadlines, including abstentions. A separate run with address and
+undefined behavior sanitizers and seed 80019 matched 25,000 exact
+rational test cases per limited variant. The Cortex-A7 compile check
+reported 40 bytes of wrapper stack in addition to the existing fit
+and division helper. No target execution or lens commands were involved.

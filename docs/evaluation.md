@@ -1108,3 +1108,73 @@ or p95 error, and no regression in subsequent error, reversal count,
 within-tolerance count or coverage on any stop. Report shifted stops
 and reversals separately. These are checks on proposed positions.
 No controller is driving a lens.
+
+### Limiting overshoot results
+
+**The limit passed the planned stop checks against the resetting line.
+Keep it experimental.** In normal light it held only one early reversal
+out of 1,000. FocusNet held 41. The trend estimator made fewer changes
+of direction after stopping, and the latest observation alone held more
+of the main stops. These results do not establish a single best tracker.
+
+The [comparison](../evidence/xh1-af-stops.csv) uses 16,000 synthetic
+trials under jitter and loss. Each entry below gives normal / dim
+success counts out of 1,000 per light. A stop requires a destination
+within 32 units throughout three renders. Pairs require success on
+both a slow drift and its matching stop. The recorded destination
+replaces an unavailable first proposal.
+
+| Predictor | Stop at frame 4 | Frame 5 | Frame 6 | Slow pairs | Early reversal |
+|---|---:|---:|---:|---:|---:|
+| Latest observation | 967 / 658 | 967 / 632 | 966 / 648 | 304 / 188 | 0 / 0 |
+| Reset on gaps | 824 / 445 | 453 / 314 | 243 / 221 | 684 / 179 | 17 / 13 |
+| Preserve spacing | 787 / 439 | 280 / 279 | 24 / 142 | 794 / 196 | 2 / 13 |
+| Limit only across gaps | 840 / 474 | 453 / 346 | 229 / 243 | 780 / 204 | 2 / 12 |
+| Limit at every decision | 962 / 556 | 925 / 550 | 879 / 526 | 713 / 205 | 1 / 9 |
+| Alpha-beta | 647 / 473 | 431 / 379 | 298 / 307 | 646 / 210 | 0 / 5 |
+| Trend | 967 / 647 | 967 / 603 | 796 / 533 | 182 / 159 | 17 / 9 |
+| Fixed FocusNet | 681 / 341 | 771 / 371 | 693 / 366 | 150 / 101 | 41 / 16 |
+
+Against reset, applying the limit at every decision gained 47.2 percentage
+points on the main stop in normal light (paired 95% interval +42.1 to
++52.4) and 23.6 in dim light (+19.8 to +27.5). For slow pairs the gains
+were 2.9 points (−1.0 to +7.0) and 2.6 (+0.3 to +5.1). On continuing
+slow motion alone the normal-light count fell from 738 to 720.
+
+In a follow-up check, count overshoot when the proposed position lies
+more than 32 units past the target along its original direction. On
+frame-five stops, excluding fallback, the limit cut overshoots from
+505 to 42 among 966 normal proposals and 394 to 184 among 876 dim
+proposals. Undershoots fell from 9 to 0 and 170 to 144 respectively.
+The gap-only rule left 514 and 400 overshoots.
+
+Across the 12 subsequent polls on the main stop, mean direction changes
+fell from 1.774 to 1.279 in normal light and 3.922 to 3.716 in dim
+light. Accepted mean error fell from 7.65 to 5.74 and 51.00 to 33.09.
+Within-tolerance counts rose from 11,225 to 11,565 and 5,346 to 6,483
+out of 12,000. Coverage stayed at 11,608 and 10,474. Of these, 1,978
+and 1,695 repeated the previous capture. Each poll recomputes the
+forecast from the available history at the new horizon. These counts
+measure suggestions while the virtual lens remains at the endpoint.
+They cannot establish how much a moving lens would hunt.
+
+On ordinary motion, mean / p95 arrival error moved from 95.13 / 248.00
+to 92.00 / 248.00 in normal light and 146.65 / 550.25 to 146.50 / 537.01
+in dim light. On early normal-light reversals the success rate fell by
+1.6 points (−2.8 to −0.6). On reversals hidden until the decision the
+limited line succeeded zero times in normal light and twice in dim
+light. No predictor had access to the change before the decision.
+
+Use protocol `e4a6b69` and code `b9c119e` with the previous environment
+and checkpoint.
+
+```sh
+python -m tools.check_xh1_delivery --validation --stops --model artifacts/focusnet.pt > artifacts/stops.csv
+cmp artifacts/stops.csv evidence/xh1-af-stops.csv
+```
+
+A separate calculation checked all 288 rows, including the simulated
+arrival masks, repeated inputs and shifted endpoints. A second run
+reproduced the new CSV and the prior delivery CSV byte for byte. The local
+per-trial log has SHA-256
+`b9d5b8bde0fd1f19f0f607fc44a0c942729967728183bad422b10b1f8a37cf78`.
