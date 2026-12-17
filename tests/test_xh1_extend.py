@@ -111,3 +111,56 @@ class ExtendTests(unittest.TestCase):
         self.assertEqual((base[0], extra[0]), (0, 1))
         self.assertEqual((base[-2], extra[-2]), (1, 0))
         self.assertLess(extra[-1], base[-1])
+
+    def test_first_settled_reverse_only(self):
+        def run(*, end=1760, delta=256, frame=31, position=None, crop=CROP,
+                distance=144, exposure=.125):
+            t = Tracker("direct", "disc", finish="recheck", exposure=exposure, local=True)
+            t.extension = Step(28.2, end-delta, delta)
+            with patch.object(t, "distance", return_value=distance):
+                step = t.observe(frame, end if position is None else position, crop)
+            self.assertIsNone(t.extension)
+            return t, step
+
+        for end, delta, result in ((1760, 256, -144), (1056, -256, 144)):
+            t, step = run(end=end, delta=delta)
+            self.assertEqual(step, Step(31.2, end, result))
+            self.assertTrue(t.rechecked)
+            self.assertFalse(t.finished or t.extended_return)
+            with patch.object(t, "distance", return_value=144):
+                self.assertIsNone(t.observe(33, end+result, CROP))
+            self.assertFalse(t.rechecked)
+        for params in (dict(frame=30), dict(frame=32), dict(position=1759),
+                       dict(crop=None), dict(crop=CROP[:-1]), dict(distance=None),
+                       dict(end=1408), dict(end=1056), dict(distance=112),
+                       dict(distance=136, exposure=.5), dict(crop=bytes(16)+CROP[16:]),
+                       dict(frame=30, delta=200)):  # exposure straddles ready
+            with self.subTest(**params):
+                t, step = run(**params)
+                self.assertIsNone(step)
+                self.assertFalse(t.rechecked)
+        self.assertTrue(run(distance=160)[0].rechecked)
+        t, step = run(distance=168)
+        self.assertEqual(step.delta, -168)
+        self.assertFalse(t.rechecked)  # already handled by direct mode
+
+    def test_settled_recheck_recovers_without_changing_parent_launch(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("requires NumPy")
+        from tools.check_xh1_extend import RECHECK, cases, episode, observations
+        _, scan = (s for s in observations() if s[0]["run"] == "move_1")
+        rows = dict(cases(scan, "gaussian", "normal", "raf_1x", 238024,
+                          late=True, recheck=True))
+        base, hold, revised = rows["late_return", -1]
+        self.assertEqual((base[0], hold[0], revised[0]), (0, 1, 0))
+        self.assertEqual(revised[10:13], (1, 0, 1))
+        self.assertIn(("variable_return", 1), rows)
+        _, traces, _ = episode(scan, "gaussian", "normal", "late_return", 238024,
+                               -1, "raf_1x", methods=RECHECK)
+        t = traces["recheck"]
+        self.assertEqual(t.extensions, traces["after_hold"].extensions)
+        self.assertEqual(t.rechecks[0].start, 31.2)
+        self.assertLess(t.extensions[0].ready, 31-.125)
+        self.assertEqual(t.rechecks[0].delta, 144)

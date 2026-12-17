@@ -10,7 +10,7 @@ from .calibrate_xh1_restart import calibration
 from .check_xh1_forecast import CONTINUING_MOTION
 from .check_xh1_loop import END, FIRST, FRAME, STOP, Trace, fixture, observations, scores
 from .xh1_chart import BAND_SIZE, defocus
-from .xh1_loop import (EARLY_RESTART, INTERMEDIATE, LAG, MAX_STEP, PROBE, PROFILE,
+from .xh1_loop import (EARLY_RESTART, HOLD_RULES, INTERMEDIATE, LAG, MAX_STEP, PROBE, PROFILE,
                        Step, Tracker, candidates, match)
 from .xh1_travel import UPPER
 
@@ -119,6 +119,8 @@ class ArrivalTrace(HandoffTrace):
 class RecoveryTrace(ArrivalTrace):
     finishes: list[Step] = field(default_factory=list)
     extensions: list[Step] = field(default_factory=list)
+    rechecks: list[Step] = field(default_factory=list)
+    wrong_rechecks: int = 0
     wrong_starts: list[float] = field(default_factory=list)
     returns: list[Step] = field(default_factory=list)
     wrong_returns: int = 0
@@ -223,7 +225,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     local_guard = method in ANCHOR + LENGTHS + VETO + COLUMNS + EARLY_RESTART
     if local_guard:
         finish = "interim"
-    if method in ("extend", "after_hold"):
+    if method in ("extend",) + HOLD_RULES:
         local_guard = True
         finish = method
     handoff = method in CLIPPING or bool(finish) or predict or delayed
@@ -313,6 +315,8 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
         else:
             pending = tracker.pending
             step = tracker.observe(i, position, crop)
+            if tracker.rechecked:
+                trace.rechecks.append(step)
             if finish and pending and i - pending[0] <= 3 and step and not step.probe:
                 trace.returns.append(step)
             if tracker.finished:
@@ -362,6 +366,8 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS,
                 actual = scene(first.start + 2*first.ramp)
                 trace.arrival_error = abs(first.origin+first.delta-actual)
             if isinstance(trace, RecoveryTrace):
+                trace.wrong_rechecks = sum((scene(s.start)-s.origin)*s.delta <= 0
+                                           for s in trace.rechecks)
                 trace.wrong_starts = [s.start for s in trace.finishes
                                       if (scene(s.start)-s.origin)*s.delta <= 0]
                 trace.wrong_returns = sum((scene(s.start)-s.origin)*s.delta <= 0

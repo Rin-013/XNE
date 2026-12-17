@@ -4388,3 +4388,41 @@ d61916996adf84c4539acee397e8e8be8b17e104342f94bad8ee5d2b57f8dc31
 34ee1c224625625c37e4aaa369b0fad4209f50ba1d1ecda7d590eab5ea43cccb
 67430e92d50627f8a5e6a8e6ee14944c2b6c1bd9458a93a44a48b1a89bc577b0
 ```
+
+### Rechecking focus after a virtual extension
+
+All 44 losses in the previous fixed reversal test had a delivered
+frame with only one plausible direction at the first settled exposure.
+The original controller waited for another reading. For example, in
+238024 the drive launched at 28.2 and settled at 30.137. Frame 31
+supported reversing by 144 units. Acting at 31.2 instead of 32.2
+restored three sharp frames. The controller sees no target coordinates.
+
+Allow one earlier reverse only after a prior-hold extension and only on
+the first exposure entirely after settling at the expected endpoint.
+Require a single possible direction opposite the preceding drive.
+Distances above 160 already trigger an immediate drive. Missing feedback
+expires the opportunity. Leave all other restart rules alone.
+
+On the same development seeds, allowing just measurement uncertainty
+plus movement over exposure and delivery gained 46 recoveries and
+lost 21 against the prior-hold rule. All 21 losses involved reacting
+to a still-moving target at frame 30. Reserve one additional period
+at the assumed maximum target speed of 64 units per period. This
+restored 43 of the 44 original losses with no new losses against
+prior hold. The remaining miss on 238063 involved a fresh probe
+after two estimated errors of 40 even though the actual error was
+under 7. With the reverse motion lasting a random 2–5 periods,
+the revised rule gained 37 and lost 11 against the local controller.
+These are development observations, all on seeds 238000–238099.
+
+Freeze this second rule for seeds 239000–239099. Compare the local
+controller, prior hold and the settled recheck on identical inputs.
+Use the previous controls and fixed reversals plus the variable
+duration drawn independently from stream 9. Check identical paths
+before the first changed drive and score wrong directions at launch.
+Keep the 28–35 recovery window and report the final three frames
+separately, since motion can now last until frame 33. Count gains
+and losses against both baselines. Keep the candidate experimental
+if any wrong extra drive or lost recovery occurs. These tests use
+archived scan timing and simulated optics only.

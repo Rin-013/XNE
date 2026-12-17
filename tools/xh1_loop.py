@@ -1,6 +1,6 @@
 """Repeated virtual chart feedback after an initial drive. No device interface."""
 from dataclasses import dataclass
-from math import isfinite, sqrt
+from math import ceil, isfinite, sqrt
 
 from .calibrate_xh1_restart import calibration
 from .xh1_chart import BAND_SIZE, column_weight, defocus, measure
@@ -11,7 +11,8 @@ MAX_STEP = 256
 PROBE = 160
 LAG = .2
 EARLY_RESTART = ("early", "confirmed")
-INTERMEDIATE = ("interim", "extend", "after_hold")
+HOLD_RULES = ("after_hold", "recheck")
+INTERMEDIATE = ("interim", "extend") + HOLD_RULES
 
 
 @dataclass(frozen=True)
@@ -107,6 +108,8 @@ class Tracker:
         self.remainder = None
         self.finished = False
         self.extended_return = False
+        self.extension = None
+        self.rechecked = False
         self.held_probe = False
         self.held_at = self.last_sharp = None
         self.sharp_count = 0
@@ -206,6 +209,8 @@ class Tracker:
 
     def observe(self, frame, position, crop):
         self.direct_target = None
+        extension, self.extension = self.extension, None
+        self.rechecked = False
         previous, self.remainder = self.remainder, None
         reachable, self.reachable = self.reachable, None
         self.finished = False
@@ -217,7 +222,7 @@ class Tracker:
             self.held_at = self.last_sharp = None
             return None
         distance = self.distance(crop)
-        if self.finish == "after_hold":
+        if self.finish in HOLD_RULES:
             self.record_hold(frame, position, distance)
         clipped = crop.count(0) >= 16
         defer = self.wait_for_third(frame, position, crop, distance, clipped)
@@ -242,7 +247,10 @@ class Tracker:
                 self.extended_return = extend
                 self.warning = self.close = self.anchor = None
                 remaining = distance if extend else min(distance, abs(target-position))
-                return Step(frame+LAG, position, sign*min(remaining, MAX_STEP))
+                drive = Step(frame+LAG, position, sign*min(remaining, MAX_STEP))
+                if extend and self.finish == "recheck":
+                    self.extension = drive
+                return drive
         if not self.pending and self.method in ("calibrated", "fast"):
             floor = calibration(self.model)[clipped][-1]
         if distance is None or distance <= floor:
@@ -263,6 +271,18 @@ class Tracker:
                 return None
         else:
             direct = self.method == "direct" and len(choices) == 1 and distance > PROBE
+            # One chance to reverse on the first fully settled exposure.
+            # Reserve one extra period of possible target motion before
+            # skipping the second warning. Larger errors already drive.
+            if (extension and frame == ceil(extension.ready+self.exposure)
+                    and position == extension.origin+extension.delta
+                    and floor + 64*(1+LAG+self.exposure) < distance <= PROBE
+                    and len(choices) == 1):
+                target, = choices
+                if (target-position)*extension.delta < 0:
+                    self.rechecked = True
+                    self.warning = self.close = self.anchor = None
+                    return Step(frame+LAG, position, target-position)
             if (not direct and not self.trigger(frame, distance, clipped, defer)
                     and not self.early_restart(crop, distance, clipped)):
                 return None
@@ -272,7 +292,7 @@ class Tracker:
                     return None
                 # Move toward the chart center without assuming a defocus sign.
                 self.pending = frame, choices
-                self.held_probe = self.finish == "after_hold" and self.held_at is not None
+                self.held_probe = self.finish in HOLD_RULES and self.held_at is not None
                 self.held_at = self.last_sharp = None
                 length = PROBE
                 if self.probe_rule and clipped and 64 < distance <= 112:
