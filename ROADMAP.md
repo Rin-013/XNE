@@ -242,7 +242,10 @@ Only offline work is currently authorized.
 - [x] Test [low-light ranking and edge previews](docs/burst.md#low-light-frame-selection)
   on held-out synthetic JPEG bursts. Noise correction improved selection
   when noise varied, with additional processing time on the Mac.
-- [ ] Test low-light tracking on moving subjects. Check keeper rate,
+- [x] [Follow a selected detail across a moving burst](docs/burst.md#following-a-moving-detail)
+  on the Mac. Synthetic JPEGs exposed missed rotations and switches
+  to a look-alike moving along a parallel path.
+- [ ] Test low-light tracking on real moving subjects. Check keeper rate,
   missed edges and processing delay on independently labeled X-H1 exports.
   Report fixed framing separately.
 - [x] Add [offline focus stacking](docs/stacking.md) for exported brackets.

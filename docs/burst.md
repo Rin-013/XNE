@@ -150,3 +150,94 @@ and NumPy 2.5.5.
 .venv/bin/python -m tools.check_low_light
 .venv/bin/python -m tools.check_low_light --large
 ```
+
+## Following a moving detail
+
+Use [the tracked picker](../README.md#follow-a-moving-subject-in-a-burst)
+on equal-sized JPEGs or 8-bit PNGs. Pass the files in capture order.
+Select a textured area on the subject in the first image. Keep as much
+background as possible outside the box. Coordinates are left, top, right
+and bottom after orientation. Right and bottom are exclusive. Avoid
+long narrow strips. Start a new series if the subject changes size or
+rotates significantly.
+
+Inspect the cyan box on the preview before accepting the winner. The
+tracker follows a grayscale pattern. It cannot tell two identical
+subjects apart. A skipped file means the tracker did not find a reliable
+match. A scored file can still contain the wrong subject. If only the
+first frame matched, it wins by default. For a group crossing paths,
+split the burst and reselect the subject after the crossing.
+
+### Method
+
+The [tracker](../xne/tracking.py) keeps the first patch unchanged.
+It reduces the template to at most 64 pixels on the long side, requires
+at least 16 on the short side and smooths the grayscale proxy. The
+initial standard deviation must reach three grayscale levels. It finds
+the best normalized correlation within one box width and height of the
+previous match. After a miss the search extends to two widths and heights.
+The match needs a correlation of at least 0.65 and a margin of 0.08 over
+the next peak outside a neighborhood extending a third of the box in
+each direction. The original full-resolution crop receives the selected
+sharpness score.
+
+In the development examples a reversing look-alike stole the track
+in all eight bursts. The tracker now skips an apparent reversal when
+the velocity changes by more than 0.6 box lengths per frame. Displacements
+are normalized by width and height and averaged across missed frames.
+After two misses the next search ignores velocity. A true reversal can
+therefore cost two frames. These settings are experimental.
+
+### Generated moving burst checks
+
+Each row uses 40 eight-frame 640 × 480 JPEG bursts. The target translates
+55 pixels horizontally per frame with smaller vertical shifts, except
+in the stationary control. The first box is 112 × 96. All methods use
+the same low-light score. A keeper must select a visible target with
+at least 0.75 intersection over union with its known box and a blur
+radius of 0.4 or 0.7 pixels. The fixed picker always uses the starting
+box, so a sharp frame at the wrong location cannot count. The known
+box control scores the true location on visible frames only. It selected
+a keeper in all 40 bursts per condition.
+
+| Scene | Fixed keepers | Tracked keepers | Visible frames skipped | Wrong visible matches | Median tracked ms/file |
+|---|---:|---:|---:|---:|---:|
+| Still | 40 | 40 | 0 / 320 | 0 | 2.16 |
+| Moving | 7 | 40 | 0 / 320 | 0 | 2.31 |
+| Hidden for two frames | 7 | 40 | 0 / 240 | 0 | 2.77 |
+| Hidden, look-alike turns back | 6 | 40 | 0 / 240 | 0 | 2.73 |
+| Hidden, look-alike continues | 7 | 6 | 0 / 240 | 0 | 2.31 |
+| Rotating 4° per frame | 7 | 31 | 146 / 320 | 2 | 3.02 |
+| Subject reverses direction | 7 | 40 | 80 / 320 | 0 | 2.85 |
+
+The subject was absent on frames four and five in the three hidden
+conditions. Tracking skipped both frames and found the target on frame
+six in all 40 bursts with no decoy or a reversing decoy. A sharp copy
+continuing along a parallel path 30 pixels away produced **80 wrong
+matches in 80 hidden frames** and won 34 bursts. Recovery on frame six
+did not undo those wrong picks. The rotating subject also produced one
+winner at an incorrect location.
+
+The generator uses quarter brightness, Gaussian noise with standard
+deviation 10–14, quality 92 and the eight shuffled blur radii above.
+At least one sharp frame remains visible. Synthetic targets are
+rectangular patches with repeated lines and circles. These results
+cannot establish accuracy on people, eyes, animals or X-H1 exports.
+
+Four additional moving bursts at 6000 × 4000 RGB produced four tracked
+keepers and one fixed keeper. Median processing cost including loading
+was 122 ms per file tracked and 116 ms fixed. Timing excludes startup,
+image generation and preview output. The small moving fixed control
+took 1.45 ms per file.
+
+Reproduce from commit `3a7fcae` with Pillow 13.0.0 and NumPy 2.5.5
+on Python 3.13.7, Darwin 27.2.0 arm64. The development seeds were
+151000–151007 and 151010. Validation used 152000–152039 and 153000–153003.
+The small test reproduced all 6,720 rows excluding timing. The local
+CSV without timing had SHA-256
+`aa198af829d3f1e0bb91c2b86055f11beb6841c3b93748115268ca2293bcb703`.
+
+```sh
+.venv/bin/python -m tools.check_tracking --validation
+.venv/bin/python -m tools.check_tracking --validation --large
+```

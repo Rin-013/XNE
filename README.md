@@ -119,6 +119,24 @@ Check the first few files at full size. Green indicates local contrast.
 Faint or very fine detail can be missed. See the [low-light checks](docs/burst.md#low-light-frame-selection)
 for measured limits. Scores from the two modes use different scales.
 
+### Follow a moving subject in a burst
+
+Use `--track` with Pillow and NumPy. Supply the files in shooting order.
+Replace the example coordinates with a tight box around distinctive
+detail in the first oriented image, in pixels from the top left.
+
+```sh
+.venv/bin/python -m xne.sharpness path/to/burst/*.JPG --low-light \
+  --track --box 2040 1440 2760 2160 --preview best-moving.png
+```
+
+Each ranked filename includes the box used to score that frame. The
+preview outlines the winning box in cyan and marks edges in green.
+Uncertain matches are listed separately and skipped. Check that the
+box stayed on your subject. Similar subjects, rotation, sudden reversals
+and changes in scale can fool the tracker. See the
+[moving burst checks](docs/burst.md#following-a-moving-detail).
+
 ### Check how long a burst stays sharp
 
 Use a numbered sequence and separate sharp and soft references of the
