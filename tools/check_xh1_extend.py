@@ -12,6 +12,7 @@ from .xh1_loop import LAG
 PROFILES = ("signal_before_rounding", "raf_1x", "raf_4x", "columns")
 METHODS = ("local_guard", "extend")
 RECHECK = ("local_guard", "after_hold", "recheck")
+RETREAT = ("local_guard", "recheck", "retreat")
 METRICS = ("failed", "held", "late", "near_probes", "moves", "wrong_finishes",
            "extensions", "wrong_extensions", "wrong_returns", "active_mae")
 
@@ -23,10 +24,14 @@ def results(truth, trace):
             len(trace.extensions), wrong_extensions, trace.wrong_returns, error)
 
 
-def cases(scan, model, light, profile, seed, *, after_hold=False, late=False, recheck=False):
+def cases(scan, model, light, profile, seed, *, after_hold=False, late=False, recheck=False,
+          retreat=False):
     restart = resume_time(seed)
+    recheck = recheck or retreat
     after_hold = after_hold or recheck or late
-    methods = RECHECK if recheck else RECHECK[:2] if after_hold else METHODS
+    methods = RECHECK[:2] if after_hold else METHODS
+    if recheck:
+        methods = RETREAT if retreat else RECHECK
     modes = ("still", "flat", "depart", "resume") + (("turnback",) if after_hold else ())
     if late:
         modes = ("late_return", "variable_return") if recheck else ("late_return",)
@@ -56,7 +61,11 @@ def cases(scan, model, light, profile, seed, *, after_hold=False, late=False, re
             start = trial.extensions[0].start if trial.extensions else float("inf")
             if before(base, start) != before(trial, start):
                 raise ValueError("Paths differ before the first extension")
-            if recheck:
+            if retreat:
+                veto = trial.retreats[0]+LAG if trial.retreats else float("inf")
+                if before(traces["recheck"], veto) != before(trial, veto):
+                    raise ValueError("Paths differ before the first veto")
+            elif recheck:
                 reverse = trial.rechecks[0].start if trial.rechecks else float("inf")
                 if before(traces["after_hold"], reverse) != before(trial, reverse):
                     raise ValueError("Paths differ before the first settled reversal")
@@ -65,6 +74,8 @@ def cases(scan, model, light, profile, seed, *, after_hold=False, late=False, re
                 values = results(truth, trace)
                 if recheck:
                     values += (len(trace.rechecks), trace.wrong_rechecks)
+                if retreat:
+                    values += (len(trace.retreats),)
                 if not late:
                     return values
                 errors = [abs(round(x)-y) for x, y in zip(trace.positions[-3:], truth[-3:])]
@@ -73,16 +84,20 @@ def cases(scan, model, light, profile, seed, *, after_hold=False, late=False, re
             yield (mode, sign), tuple(metrics(traces[m]) for m in methods)
 
 
-def report(seeds, profiles, out, *, raw=False, after_hold=False, late=False, recheck=False):
+def report(seeds, profiles, out, *, raw=False, after_hold=False, late=False, recheck=False,
+           retreat=False):
     writer = csv.writer(out, lineterminator="\n")
-    labels = RECHECK if recheck else METHODS
+    recheck = recheck or retreat
+    labels = RETREAT if retreat else RECHECK if recheck else METHODS
     metrics = METRICS + (("rechecks", "wrong_rechecks") if recheck else ())
+    metrics += ("vetoes",) if retreat else ()
     metrics += ("final_three", "final_mae") if late else ()
     averages = {i for i, name in enumerate(metrics*len(labels)) if name.endswith("_mae")}
+    comparison = "recheck" if retreat else "hold"
     writer.writerow(("noise", "model", "light", "motion", "direction", "seed" if raw else "n",
                      *(m+"_"+field for m in labels for field in metrics),
                      "recoveries_gained", "recoveries_lost", "holds_lost",
-                     *(("gained_vs_hold", "lost_vs_hold") if recheck else ())))
+                     *(("gained_vs_"+comparison, "lost_vs_"+comparison) if recheck else ())))
     for profile in profiles:
         for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
             _, scan = (s for s in observations() if s[0]["run"] == name)
@@ -90,7 +105,8 @@ def report(seeds, profiles, out, *, raw=False, after_hold=False, late=False, rec
                 groups = {}
                 for seed in seeds:
                     for key, runs in cases(scan, model, light, profile, seed,
-                                           after_hold=after_hold, late=late, recheck=recheck):
+                                           after_hold=after_hold, late=late, recheck=recheck,
+                                           retreat=retreat):
                         baseline, new = runs[0], runs[-1]
                         change = baseline[0]-new[0]
                         values = (*chain.from_iterable(runs), int(change > 0), int(change < 0),
@@ -114,12 +130,16 @@ if __name__ == "__main__":
     parser.add_argument("--after-hold", action="store_true", help="require three focused readings before a probe")
     parser.add_argument("--late", action="store_true", help="turn back after frame 28 with the hold check")
     parser.add_argument("--recheck", action="store_true", help="test one settled reverse after an extension")
+    parser.add_argument("--retreat", action="store_true", help="skip extensions on a visible retreat")
     parser.add_argument("--raw", action="store_true", help="one row per paired seed")
     parser.add_argument("--profile", choices=PROFILES)
     args = parser.parse_args()
     start = 238000 if args.after_hold or args.late else 237000
-    if args.recheck:
+    if args.retreat:
+        start = 240000
+    elif args.recheck:
         start = 239000
     seeds = range(start, start+100) if args.validation else range(236000, 236020)
     report(seeds, [args.profile] if args.profile else PROFILES, sys.stdout,
-           raw=args.raw, after_hold=args.after_hold, late=args.late, recheck=args.recheck)
+           raw=args.raw, after_hold=args.after_hold, late=args.late, recheck=args.recheck,
+           retreat=args.retreat)

@@ -11,7 +11,7 @@ MAX_STEP = 256
 PROBE = 160
 LAG = .2
 EARLY_RESTART = ("early", "confirmed")
-HOLD_RULES = ("after_hold", "recheck")
+HOLD_RULES = ("after_hold", "recheck", "retreat")
 INTERMEDIATE = ("interim", "extend") + HOLD_RULES
 
 
@@ -110,6 +110,7 @@ class Tracker:
         self.extended_return = False
         self.extension = None
         self.rechecked = False
+        self.retreated = False
         self.held_probe = False
         self.held_at = self.last_sharp = None
         self.sharp_count = 0
@@ -211,6 +212,7 @@ class Tracker:
         self.direct_target = None
         extension, self.extension = self.extension, None
         self.rechecked = False
+        self.retreated = False
         previous, self.remainder = self.remainder, None
         reachable, self.reachable = self.reachable, None
         self.finished = False
@@ -243,14 +245,19 @@ class Tracker:
             if (step.ready <= frame <= int(step.start)+3
                     and position == step.origin+step.delta
                     and forward in choices and (extend or abs(forward-target) <= 32)):
-                self.finished = True
-                self.extended_return = extend
-                self.warning = self.close = self.anchor = None
-                remaining = distance if extend else min(distance, abs(target-position))
-                drive = Step(frame+LAG, position, sign*min(remaining, MAX_STEP))
-                if extend and self.finish == "recheck":
-                    self.extension = drive
-                return drive
+                if (extend and self.finish == "retreat" and reachable.frame == frame-1
+                        and len(reachable.choices) == 1):
+                    last, = reachable.choices
+                    self.retreated = sign*(last-forward) >= 16
+                if not self.retreated:
+                    self.finished = True
+                    self.extended_return = extend
+                    self.warning = self.close = self.anchor = None
+                    remaining = distance if extend else min(distance, abs(target-position))
+                    drive = Step(frame+LAG, position, sign*min(remaining, MAX_STEP))
+                    if extend and self.finish in ("recheck", "retreat"):
+                        self.extension = drive
+                    return drive
         if not self.pending and self.method in ("calibrated", "fast"):
             floor = calibration(self.model)[clipped][-1]
         if distance is None or distance <= floor:

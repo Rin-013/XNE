@@ -120,6 +120,7 @@ class RecoveryTrace(ArrivalTrace):
     finishes: list[Step] = field(default_factory=list)
     extensions: list[Step] = field(default_factory=list)
     rechecks: list[Step] = field(default_factory=list)
+    retreats: list[int] = field(default_factory=list)
     wrong_rechecks: int = 0
     wrong_starts: list[float] = field(default_factory=list)
     returns: list[Step] = field(default_factory=list)
@@ -317,6 +318,8 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
             step = tracker.observe(i, position, crop)
             if tracker.rechecked:
                 trace.rechecks.append(step)
+            if tracker.retreated:
+                trace.retreats.append(i)
             if finish and pending and i - pending[0] <= 3 and step and not step.probe:
                 trace.returns.append(step)
             if tracker.finished:

@@ -164,3 +164,33 @@ class ExtendTests(unittest.TestCase):
         self.assertEqual(t.rechecks[0].start, 31.2)
         self.assertLess(t.extensions[0].ready, 31-.125)
         self.assertEqual(t.rechecks[0].delta, 144)
+
+    def test_retreat_veto_needs_last_frame_and_one_direction(self):
+        for sign in (-1, 1):
+            for age, offsets, veto in ((1, (112,), True), (1, (104,), False),
+                                       (2, (112,), False), (1, (112, 120), False)):
+                t = Tracker("direct", "disc", finish="retreat", exposure=.125, local=True)
+                end = 1408+sign*96
+                t.held_probe = True
+                t.remainder = Step(26.2, end-sign*256, sign*256), end+sign*48
+                t.reachable = Reachable(29-age, {end+sign*d for d in offsets}, 32)
+                with patch.object(t, "distance", return_value=96):
+                    step = t.observe(29, end, CROP)
+                self.assertEqual(t.retreated, veto)
+                self.assertEqual(t.extended_return, not veto)
+                self.assertEqual(step is None, veto)
+                self.assertEqual(t.extension, step)
+
+    def test_retreat_veto_preserves_stopped_departure(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("requires NumPy")
+        from tools.check_xh1_extend import cases, observations
+        _, scan = (s for s in observations() if s[0]["run"] == "delayed-move")
+        args = scan, "disc", "normal", "raf_1x", 239019
+        for late, mode, failures in ((False, "depart", [1, 0, 0]),
+                                     (True, "variable_return", [0, 1, 0])):
+            runs = dict(cases(*args, late=late, retreat=True))[mode, 1]
+            self.assertEqual([run[0] for run in runs], failures)
+            self.assertEqual(runs[-1][12], int(late))
