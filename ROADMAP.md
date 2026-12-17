@@ -309,6 +309,9 @@ Only offline work is currently authorized.
 - [x] [Check for brief subject switches](docs/burst.md#checking-a-steady-path)
   in exported bursts. The optional motion check reduced wrong picks
   on offset paths but excluded sharp frames during genuine sidesteps.
+- [x] [Reacquire a selected detail after missed frames](docs/burst.md#reacquiring-a-detail-after-a-gap).
+  The wider search found 39 of 40 clean returns on the first frame
+  back. A lone identical replacement could win, so keep it opt-in.
 - [ ] Test low-light tracking on real moving subjects. Check keeper rate,
   missed edges and processing delay on independently labeled X-H1 exports.
   Report fixed framing separately.

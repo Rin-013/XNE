@@ -160,6 +160,12 @@ matched frames on each side. Leave it off for erratic motion. It can
 drop a genuine sidestep and miss a copy on the same path. See the
 [subject switch tests](docs/burst.md#checking-a-steady-path).
 
+If your subject disappeared for several frames and came back farther
+away, try `--track --reacquire` with the same first-frame box. After
+two misses the picker searches farther from the last match. Check the
+winning box against your subject before discarding any frames. A lone
+look-alike can win after a gap. See the [recovery tests](docs/burst.md#reacquiring-a-detail-after-a-gap).
+
 ### Check how long a burst stays sharp
 
 Use a numbered sequence and separate sharp and soft references of the

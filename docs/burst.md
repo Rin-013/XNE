@@ -337,3 +337,65 @@ Count matches on return, skipped visible frames, matches during the
 gap, wrong winners, keepers and median time per file. Include a
 separate full-resolution clean return. The known-box reference sees
 only the intended subject. No camera input or personal images.
+
+### Recovery results
+
+For a single distinctive subject that leaves view briefly, run from
+the XNE directory with files in shooting order. Replace the example
+coordinates with your subject's box in the first image.
+
+```sh
+.venv/bin/python -m xne.sharpness path/to/burst/*.JPG --low-light \
+  --track --reacquire --box 2040 1440 2760 2160 --preview recovered.png
+```
+
+**Check the subject in the cyan box after a gap.** The wider search
+matches appearance and cannot establish identity. It keeps the last
+good box as its center and resets to the ordinary search after a
+match. It needs no camera connection and leaves the originals alone.
+
+Each pair below shows ordinary / wider search across 40 bursts. A
+keeper requires the intended subject, box overlap of at least 0.75
+and one of the two sharpest blur classes. The [full results](../evidence/burst-reacquire.csv)
+also include the known-box reference and per-file timings.
+
+| Return | Correct on frame 7 | Correct on frame 8 | Wrong winners | Keepers |
+|---|---:|---:|---:|---:|
+| Clean | 0 / 39 | 0 / 39 | 0 / 0 | 34 / 40 |
+| Copy also visible on frame 7 | 0 / 0 | 0 / 39 | 9 / 0 | 31 / 40 |
+| Only a replacement appears | — | — | 0 / 21 | 34 / 19 |
+
+For a clean return, keepers improved by 15 percentage points (95%
+paired interval 5–27.5). With both subjects visible on frame 7, the
+wider search ranked no frame-7 copy. The ordinary search scored 39
+of them. Both methods incorrectly scored three of 160 empty frames
+in each gap scenario. The clean and replacement cases had 320
+byte-identical JPEG pairs. Only the labels changed. With the replacement,
+the wider search scored the copy in 78 of 80 frames. The two sharpest
+images could both be copies in that case. Keeper counts were unchanged
+across all seven ordinary scenarios, including just four keepers in
+40 bursts with a parallel look-alike.
+
+In a separate four-burst check at 6000 × 4000 RGB, wider search
+recovered all four subjects on return. Ordinary tracking recovered
+none. Both still picked four keepers because sharp frames were
+available before the gap. Median processing took 123 / 127 ms per
+file including JPEG loading. Small clean returns took 3.41 / 3.38 ms.
+These are indicative Mac timings during other work. All tests used
+generated images. Accuracy on real X-H1 exports remains unmeasured.
+
+Reproduce at `3631432` with Darwin 27.2.0 arm64, Python 3.13.7,
+Pillow 13.0.0 and NumPy 2.5.5. Large seeds were 216000–216003.
+
+```sh
+.venv/bin/python -m tools.check_tracking --reacquire --validation
+.venv/bin/python -m tools.check_tracking --reacquire --validation --large
+```
+
+Two small runs matched across 9,600 rows excluding timing. Local CSV
+SHA-256 without the timing column was
+`f5cc10f033dcd89373d1404095966766d29c76a7231c5dab575ea2111d1ab0bd`
+for small and
+`a2f55b58d0db1f79ede27d1069834eaa495c5062207c37611499bf44dd535916`
+for large. The 6,720 previous ordinary tracking rows and both seed 42
+benchmarks reproduced. All 277 tests passed.
