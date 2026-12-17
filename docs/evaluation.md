@@ -1451,3 +1451,40 @@ cmp artifacts/travel.csv evidence/xh1-af-travel.csv
 Two runs matched byte for byte. A separate NumPy calculation integrated
 acceleration from the local forecast log and verified all 3,192 rows.
 Log SHA-256 is `c4237f4a8fbe9ade7ec04026e05845b33e2e5f030116bfe69e4ad2067ab233cd`.
+
+### Feedback during travel trial design
+
+Use the same two virtual scans, lighting, directions and frame loss
+as the acceleration trial. Freeze development seeds 93000–93049 and
+validation seeds 94000–94249. Compare the clipping-checked turn fit
+at rate 64 and a quarter-period pause against one revision after two
+new frames. Keep the nominal arrival and all three render times fixed.
+Use moving, slow, frame-five and off-grid stops and turns, slow stops,
+and a stop or reversal at the initial decision. Include a reversal
+after the revision as a blind control. Matched late changes must share
+the initial path. The blind control must also share the revised path.
+
+Render frames nine and ten at their actual simulated lens positions,
+using the original chart phases. Assume instantaneous exposures and
+known positions. Give each frame the same jitter and loss model as
+the earlier inputs. Evaluate once at frame ten plus 0.2 periods.
+Keep the original path on a missing initial forecast, missing, stale
+or invalid new input, or ambiguous sign. Resolve unsigned defocus
+only with the synthetic scene bounds (1024–1792), allowing 32 units
+of measurement error, and a maximum target speed of 64 per period.
+These assumptions require separate verification for any real subject.
+
+Compare using every valid pair with revising only on unclipped pairs
+that disagree with the original forecast. Treat a change of at most
+12 units as stationary. Include a control that runs the same motion
+planner on the original destination and velocity. Respect speed and
+acceleration through the transition, preserve position and velocity,
+brake before reversing, and retain the pause. Count late arrivals.
+
+Primary test is the selective revision against the unchanged path
+on late turns and late stops. Require more three-frame holds and
+lower mean frame error on both without fewer holds on moving or
+previously stopped targets or more reversals after a stop, in each
+light. Report gains, losses, p95, travel and reversals through the
+third render. Resample paired seeds as before with seed 95000. One
+revision cannot demonstrate sustained tracking or rule out hunting.
