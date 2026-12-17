@@ -13,7 +13,7 @@ LAG = .2
 EARLY_RESTART = ("early", "confirmed")
 HOLD_RULES = ("after_hold", "recheck", "retreat")
 INTERMEDIATE = ("interim", "extend") + HOLD_RULES
-RETURN_RULES = ("trend", "corroborated")
+RETURN_RULES = ("trend", "corroborated", "matched")
 
 
 @dataclass(frozen=True)
@@ -116,7 +116,8 @@ class Tracker:
             raise ValueError("Probe trend needs a known rule and exposure")
         self.return_rule = return_rule
         self.last_reading = self.trend = None
-        self.corroborated = self.redirected = False
+        self.middle_target = None
+        self.redirected = False
         self.anchor = None
         if finish not in (None, "pair", "triple", "endpoints") + INTERMEDIATE:
             raise ValueError("Unknown probe return rule")
@@ -162,12 +163,18 @@ class Tracker:
     def survey_probe(self, frame, position, crop):
         """Use the in-flight image only as a check. Never drive from it."""
         trend = self.trend
-        if (trend and frame == trend.frame+1
+        self.middle_target = None
+        if (trend and self.pending and frame == trend.frame+1
                 and trend.step.start <= frame-self.exposure < frame < trend.step.ready
                 and crop is not None and len(crop) == 2*BAND_SIZE):
             distance = self.distance(crop)
-            self.corroborated = (distance is not None
-                                 and trend.agrees(frame, position, distance) is not None)
+            if distance is None:
+                return
+            middle = trend.agrees(frame, position, distance)
+            if self.return_rule == "matched":
+                if match(self.pending[1], candidates(position, distance), 1) != middle:
+                    return
+            self.middle_target = middle
 
     def wait_for_third(self, frame, position, crop, distance, clipped):
         """Defer a weak restart by at most one consecutive reading."""
@@ -242,7 +249,7 @@ class Tracker:
         self.direct_target = None
         reading, self.last_reading = self.last_reading, None
         trend, self.trend = self.trend, None
-        corroborated, self.corroborated = self.corroborated, False
+        middle, self.middle_target = self.middle_target, None
         self.redirected = False
         extension, self.extension = self.extension, None
         self.rechecked = False
@@ -313,7 +320,7 @@ class Tracker:
             if target is None:
                 return None
             if (trend and trend.frame == prior and len(choices) == 2
-                    and (self.return_rule == "trend" or corroborated)
+                    and (self.return_rule == "trend" or middle is not None)
                     and frame == ceil(trend.step.ready+self.exposure)
                     and position == trend.step.origin+trend.step.delta
                     and (target-position)*trend.velocity < 0
@@ -321,7 +328,9 @@ class Tracker:
                 # Keep the settled magnitude. Change only the sign of a
                 # short return if the moving estimate supports the far side.
                 forward = trend.agrees(frame, position, distance)
-                if forward is not None and forward != target:
+                if (forward is not None and forward != target
+                        and (self.return_rule != "matched"
+                             or match({middle}, choices, frame-prior-1) == forward)):
                     self.redirected = True
                     target = forward
         else:

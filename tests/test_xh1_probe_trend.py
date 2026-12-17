@@ -34,7 +34,7 @@ class ProbeTrendTests(unittest.TestCase):
             t, step = self.run_probe(origin=origin, prior=origin)
             self.assertTrue(t.redirected)
             self.assertEqual(step, Step(17.2, origin+sign*160, sign*80))
-            self.assertFalse(t.pending or t.trend or t.corroborated)
+            self.assertFalse(t.pending or t.trend or t.middle_target)
             self.assertIsNone(t.observe(19, step.origin+step.delta, None))
             self.assertFalse(t.redirected)
         self.assertTrue(self.run_probe(rule="trend", mid=None)[0].redirected)
@@ -52,12 +52,20 @@ class ProbeTrendTests(unittest.TestCase):
                 t.observe(14, 1408, CROP)
                 step = t.observe(15, 1408, CROP)
                 t.survey_probe(16, 1312, CROP)
-                self.assertTrue(t.corroborated)
+                self.assertIsNotNone(t.middle_target)
                 # No poll at 17. The long exposure would overlap settling.
                 self.assertEqual(step.ready <= 17-width, width == .125)
                 drive = t.observe(18, 1248, CROP)
                 self.assertEqual(t.redirected, width == .5)
                 self.assertEqual(drive.delta, -144 if width == .5 else 144)
+
+    def test_both_matches_required_even_if_projection_fits(self):
+        for mid, redirect in ((88, True), (104, False), (64, False), (None, False)):
+            if mid is not None:
+                self.assertTrue(self.run_probe(mid=mid)[0].redirected)
+            t, step = self.run_probe(rule="matched", mid=mid)
+            self.assertEqual(t.redirected, redirect)
+            self.assertEqual(step, Step(17.2, 1248, -80 if redirect else 80))
 
     @patch("tools.check_xh1_probe.early_move", return_value=None)
     def test_deadline_ties_and_survey_do_not_move_the_lens(self, _):

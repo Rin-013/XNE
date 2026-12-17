@@ -266,7 +266,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
                          and current and abs(current.delta) == MAX_STEP)
         recheck = i == refresh_frame and len(trace.steps) == 1 and (delayed or i-duration < ready)
         survey = finish in INTERMEDIATE and tracker.remainder is not None and i < ready
-        check_probe = return_rule == "corroborated" and tracker.trend is not None and i < ready
+        check_probe = return_rule in ("corroborated", "matched") and tracker.trend is not None and i < ready
         moving = survey or check_probe or midway or recheck or ((during_probe or during_direct)
                                                  and current.start < i-duration and i < current.ready)
         if not early and not moving and i-duration < ready:

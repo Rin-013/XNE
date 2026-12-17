@@ -10,6 +10,7 @@ from .check_xh1_resume import score
 from .check_xh1_rounding_loop import before
 
 METHODS = ("local_guard", "trend", "corroborated", "probe_lead")
+MATCHED = ("local_guard", "corroborated", "matched")
 MODES = ("still", "flat", "depart", "resume", "turnback", "late_return", "variable_return")
 FIELDS = ("returns", "wrong", "redirects", "wrong_redirects", "failed", "held",
           "late", "moves", "final_three", "travel", "active_mae", "rest_mae",
@@ -35,7 +36,7 @@ def metrics(truth, trace, baseline, base_score):
             int(base_score[4] > held))
 
 
-def report(seeds, profiles, out, *, raw=False, duration=.125):
+def report(seeds, profiles, out, *, raw=False, duration=.125, methods=METHODS):
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(("noise", "model", "light", "motion", "duration", "method",
                      *(("direction", "seed") if raw else ("n",)), *FIELDS))
@@ -45,11 +46,11 @@ def report(seeds, profiles, out, *, raw=False, duration=.125):
             for light in ("normal", "dim"):
                 for mode in MODES:
                     key = profile, model, light, mode, duration
-                    runs = {m: [] for m in METHODS}
+                    runs = {m: [] for m in methods}
                     for seed in seeds:
                         for sign in ((0,) if mode in ("still", "flat") else (-1, 1)):
                             truth, traces, _ = trial(scan, model, light, mode, seed, sign,
-                                                     methods=METHODS, noise_profile=profile,
+                                                     methods=methods, noise_profile=profile,
                                                      durations=(duration,))[duration]
                             base = traces["local_guard"]
                             base_score = score(truth, base)
@@ -70,9 +71,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
     parser.add_argument("--raw", action="store_true")
+    parser.add_argument("--matched", action="store_true", help="require agreement at both steps of the probe")
     parser.add_argument("--profile", choices=PROFILES)
     parser.add_argument("--duration", type=float, choices=DURATIONS, default=.125)
     args = parser.parse_args()
-    seeds = range(241000, 241100) if args.validation else range(240000, 240020)
+    start = 242000 if args.matched else 241000
+    seeds = range(start, start+100) if args.validation else range(240000, 240020)
     report(seeds, [args.profile] if args.profile else PROFILES, sys.stdout,
-           raw=args.raw, duration=args.duration)
+           raw=args.raw, duration=args.duration, methods=MATCHED if args.matched else METHODS)
