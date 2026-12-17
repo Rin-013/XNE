@@ -368,3 +368,78 @@ extends the lifetime of the previous fit.
   lower mean error than both legacy methods without increasing p95
   before preferring the proposed method in a condition. The repeated
   histories cannot establish time to lock, tracking gains or stock AF.
+
+### Chart results
+
+The two patterns together beat the checked fit and the preview veto
+on mean error without increasing p95 in all six normal-light cases,
+two of six dim cases and **none of six contrast mismatch cases**.
+Do not use this estimator on arbitrary images or assume a calibrated
+lens. The test only covers a known target at one end of simulated travel.
+
+| Normal light | Checked fit MAE | Veto MAE | Both bands MAE | Both bands p95 | Worse than recorded destination / 250 |
+|---|---:|---:|---:|---:|---:|
+| Gaussian retreat | 195.55 | 83.92 | 13.52 | 26.89 | 25 |
+| Gaussian advance | 144.10 | 292.60 | 15.06 | 26.89 | 0 |
+| Disc retreat | 207.67 | 165.44 | 44.03 | 72.00 | 23 |
+| Disc advance | 119.74 | 366.70 | 44.22 | 72.46 | 0 |
+
+Errors use virtual lens units. Positive travel increases target position.
+Both stationary controls had zero error at normal light. Under dim
+Gaussian advance, the fine band alone averaged 19.19. Requiring both
+bands gave 271.36 because 214/250 trials fell back to the recorded
+destination. Reducing chart contrast by 20% was worse in a different
+way. In Gaussian retreat the observer accepted 71/250 estimates and
+**all 71** were worse than the guest. This is a calibration failure
+even though both bands matched the same candidate range.
+
+The [full results](../evidence/xh1-chart-results.csv) include nearest-rank
+p95, abstentions and worse estimates. The same 250 seeds were reused
+across 18 conditions. These are paired sensitivity tests on two
+histories. The final available frame was eight periods after the
+baseline for Gaussian and seven for disc, so comparisons across blur
+families also change the observation age. The veto uses phase-bin
+averages from the noisy fine band and an ideal noiseless nominal
+extra statistic, unaffected by the lighting perturbation. The chart
+estimator receives the blur family and assumes the endpoint held.
+Neither estimator sees the simulated target trajectory.
+
+### Reproducing the chart test
+
+Run the following from commit `15c1821` with NumPy available. The
+[protocol](#focus-distance-from-a-virtual-chart) was frozen in
+`d86d7da`. Before validation, review caught and corrected an onset
+origin error. Use the read tick, 61,992 or 64,150 ticks after capture,
+to start the motion schedule.
+
+```sh
+python -m unittest discover -s tests -p test_xh1_chart.py -v
+python -m tools.check_xh1_chart --validation
+```
+
+The [calibration](../evidence/xh1-chart.csv) comes from 258 native
+synthetic scanouts in the separate FujiMod checkout described above.
+The additional local test patch has SHA-256
+`2f1c0da678fc6b1d0faafd8bbe04bccc850980b9119efb21123330f264ab67ea`.
+No firmware ran. Both modulation values at each distance were
+independently reproduced to seven decimal places from the analytical
+blur model with 8-bit rounding. Validation generates new pixels in
+Python from that same optical model, including brightness scaling before
+video conversion and independent noise afterward. The replay used
+Python 3.13.7, NumPy 2.5.5, Rust 1.101.0 nightly and Darwin 27.2.0 arm64.
+A separate NumPy calculation checked every reported summary against the
+4,500 local trial records in `artifacts/chart/`.
+
+### Checking calibration before motion
+
+For a follow-up on new seeds 67000–67249, retain the same noise,
+simulated motion, decisions and scoring. Before accepting a two-band
+estimate, apply the same chart lookup to the baseline image from the
+last read frame. Require that the lookup resolve and agree with the
+existing checked scan peak to within 64 virtual units, half the allowed
+candidate span. Use this old measurement only to check calibration,
+never to extend freshness. Otherwise abstain and use the recorded
+destination for scoring. Compare accepted estimates worse than guest,
+abstentions, mean error and p95 with and without this rule. Test whether
+the rule eliminates harmful estimates in every mismatch group without
+sacrificing normal-light accuracy. Count any remaining failures.
