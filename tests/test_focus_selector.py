@@ -34,3 +34,54 @@ class FocusSelectorTests(unittest.TestCase):
         self.assertEqual(errors["final_error"], 2)
         with self.assertRaises(ValueError):
             tracking_error("\n".join(rows[1:]), 1024)
+
+
+class TrackingTests(unittest.TestCase):
+    def trial(self, profile):
+        from tools.xh1_live_view import FRAME, MOVE, RELEASE, track_target
+
+        rows = [f"XH1 S1 tick={RELEASE} level=Some(true) stable=1 raw=1",
+                f"XH1 selector tick={RELEASE} pins=[1, 1] stable=0,1,0"]
+        for tick in range(MOVE - FRAME, RELEASE, FRAME):
+            rows.append(f"XH1 target tick={tick} position={track_target(profile, tick)}")
+        return "\n".join(rows)
+
+    def test_ramp_and_reverse(self):
+        from tools.xh1_live_view import measure_tracking, track_target
+
+        self.assertEqual(track_target("move", 3003200000), 1408)
+        self.assertEqual(track_target("reverse", 3019200000), 1216)
+        self.assertEqual(track_target("reverse", 3022400000), 1024)
+        metrics = measure_tracking(self.trial("reverse"), "reverse")
+        self.assertEqual(metrics["reversals"], 1)
+        self.assertEqual(metrics["missed_frames"], 0)
+        self.assertEqual(metrics["first_three_in_tolerance_ticks"], 0)
+
+    def test_missed_target_and_incomplete_hold(self):
+        from tools.xh1_live_view import measure_tracking
+
+        log = self.trial("fixed")
+        metrics = measure_tracking(log, "occluded")
+        self.assertEqual(metrics["release_error"], 384)
+        self.assertEqual(metrics["missed_frames"], 32)
+        self.assertIsNone(metrics["first_three_in_tolerance_ticks"])
+        for bad in (log.replace("stable=1 raw=1", "stable=0 raw=0"),
+                    log.replace("position=1024", "position=256", 1),
+                    log.rsplit("\n", 1)[0]):
+            with self.assertRaises(ValueError):
+                measure_tracking(bad, "move")
+
+    def test_reverse_plan_checks_both_local_bounds(self):
+        from tools.xh1_live_view import check_scan_limit
+
+        first = ("XH1 scan limit tick=11 key=0x1a09a2 value=2048\n"
+                 "XH1 scan read tick=11 index=0 value=2048\n"
+                 "XH1 plan tick=12 pc=0x1a05ee0 addr=0x1da2c84 "
+                 "fields=[3841, 0, 0, 0, 0, 2048, 0] local=[0, 2048, 0, 1]\n")
+        back = ("XH1 plan tick=13 pc=0x1a05ee0 addr=0x1da2c84 "
+                "fields=[3073, 1, 0, 0, 1022, 0, 0] local=[0, 1022, 0, 0]\n")
+        self.assertEqual(check_scan_limit(first + back, True), (0, 2048))
+        for bad in (back.replace("1022", "2049"), back.replace("1022", "512", 1),
+                    back.split(" local")[0]):
+            with self.assertRaises(ValueError):
+                check_scan_limit(first + bad, True)

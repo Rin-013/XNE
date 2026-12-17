@@ -2255,3 +2255,57 @@ A brief pass within 29 units does not demonstrate tracking. The next
 test should hold S1 longer and move the target after first acquisition
 to separate failure to acquire from failure to follow. These results
 do not measure real camera performance.
+
+## AF-C after acquisition
+
+With the local track fixture, run each of `fixed`, `move`, `reverse`
+and `occluded` in place of the final argument.
+
+```sh
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late \
+  --contrast 1c0 --scan --sample frame --virtual-limit --travel near \
+  --scan-limit --scan-factor 2 --selector c --track fixed
+```
+
+Each [strict run](../evidence/xh1-af-tracking.json) completed 950 million
+instructions. S1 was down for 1.2 guest seconds. All four rendered
+position sequences matched from the press through tick 2,996,000,000,
+when the lens was at 1022 for a target at 1024. This establishes initial
+position accuracy for one sample. Sustained acquisition is a separate test.
+
+The grating and contrast output use the same trajectory. Starting at
+2,996,800,000 the moving target advances 48 units per 800,000 ticks for
+eight intervals to 1408. The reverse trial returns at the same rate from
+3,016,000,000. In the occluded trial the grating amplitude is zero during
+the first 16 intervals of motion and rest. The extended statistics and
+read probes continue through tick 3,100,000,000 or the instruction budget.
+
+Score all 32 rendered samples from reappearance at 3,009,600,000
+through the last frame before release at 3,034,800,000. A miss exceeds
+32 units of absolute error. Count direction changes in rendered lens
+positions from the pre-motion sample through release, ignoring pauses.
+The reacquisition metric measures ticks to the first of three consecutive
+samples within tolerance from the scoring start, or from completion of
+the return ramp for reverse. These thresholds are experimental.
+
+| Trial | Misses | Mean absolute error | Error before release | Reversals |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed | 26 | 639.41 | 1024 | 4 |
+| Move | 31 | 436.03 | 640 | 4 |
+| Reverse | 32 | 642.47 | 1024 | 4 |
+| Occluded | 31 | 436.03 | 640 | 4 |
+
+Only the stationary control achieved three consecutive samples within
+tolerance, after 2,400,000 ticks. All trials ended the hold at 2048.
+The seventh post-press destination changed from 1022 to 1278 in all
+moving trials, including when the target had already reversed. Hiding
+the target changed some timing but left the destination sequence intact.
+No moving trial demonstrated sustained tracking.
+
+A descending plan in the stationary run reported endpoints 1022 and 0
+with sorted local bounds 0 and 1022. The checker now verifies each
+pair against those bounds. The initial full scan used 0x1200 and seven
+position callbacks. The three later passes used 0x1210 to request
+2048 and each sampled four times. Test the duration of those passes
+independently while retaining the guest destinations. Neither command
+timing nor the absolute position interpretation is calibrated on hardware.

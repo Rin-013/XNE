@@ -49,8 +49,8 @@ def main():
     budgets = args.budget or [1, 1, 128]
     if any(not 1 <= count <= 950_000_000 for count in budgets):
         parser.error("budget must be between 1 and 950,000,000 instructions")
-    if not 1 <= args.wall_seconds <= 240:
-        parser.error("wall limit must be between 1 and 240 seconds")
+    if not 1 <= args.wall_seconds <= 320:
+        parser.error("wall limit must be between 1 and 320 seconds")
     action_args = []
     if args.actions is not None:
         if not args.actions.is_file():

@@ -208,8 +208,13 @@ def check_scan_limit(log, continuous=False):
     plans = re.findall(r"XH1 plan tick=(\d+) pc=0x1a05ee0 addr=0x1da2c84 "
                        r"fields=\[(?:-?\d+, ){4}(-?\d+), (-?\d+),", log)
     if continuous:
-        if any(not 0 <= int(a) <= int(b) <= 2048 for _, a, b in plans):
-            raise ValueError("Out-of-range continuous scan")
+        # The guest can plan a descending pass. Its local bounds stay sorted.
+        bounds = re.findall(r"XH1 plan tick=\d+ pc=0x1a05ee0 [^\n]* local=\[(-?\d+), (-?\d+),", log)
+        if len(bounds) != len(plans):
+            raise ValueError("Missing continuous scan bounds")
+        for (_, a, b), (low, high) in zip(plans, bounds):
+            if not 0 <= int(low) <= int(high) <= 2048 or sorted((int(a), int(b))) != [int(low), int(high)]:
+                raise ValueError("Out-of-range continuous scan")
         plans = plans[:1]
     if len(plans) != 1 or int(plans[0][0]) < int(read[1]) or plans[0][1:] != ("0", "2048"):
         raise ValueError("Guest did not plan the full virtual scan")
@@ -279,7 +284,49 @@ def stats_reads(log, state):
         yield tick, core, pc, outputs[start], half, offset - start, size
 
 
-def check_contrast(log, state, output, sweep=False, scene=None, *, with_positions=False):
+FRAME = 800_000
+MOVE = 2_996_800_000
+VISIBLE = MOVE + 16 * FRAME
+RETURN = MOVE + 24 * FRAME
+RELEASE = 3_034_800_000
+
+
+def track_target(profile, tick):
+    """Independent target trajectory in virtual lens units."""
+    if profile == "fixed":
+        return 1024
+    advance = min(8 * FRAME, max(0, tick - MOVE))
+    retreat = min(8 * FRAME, max(0, tick - RETURN)) if profile == "reverse" else 0
+    return 1024 + (advance - retreat) * 48 // FRAME
+
+
+def measure_tracking(log, profile):
+    """Score the common visible interval. Require three frames for reacquisition."""
+    if f"XH1 S1 tick={RELEASE} level=Some(true) stable=1 raw=1" not in log.splitlines():
+        raise ValueError("Missing extended S1 hold")
+    check_selector(log, "c", RELEASE)
+    rows = [(int(t), int(x)) for t, x in re.findall(
+        r"^XH1 target tick=(\d+) position=(\d+)$", log, re.MULTILINE)]
+    held = [(t, x) for t, x in rows if MOVE - FRAME <= t < RELEASE]
+    if [t for t, _ in held] != list(range(MOVE - FRAME, RELEASE, FRAME)):
+        raise ValueError("Missing or reordered tracking frames")
+    if abs(held[0][1] - 1024) > 32:
+        raise ValueError("Initial target missed before motion")
+    errors = [(t, abs(x - track_target(profile, t))) for t, x in held if t >= VISIBLE]
+    # Count changes in actual travel direction, ignoring repeated positions.
+    directions = [b > a for (_, a), (_, b) in zip(held, held[1:]) if a != b]
+    start = RETURN + 8 * FRAME if profile == "reverse" else VISIBLE
+    settled = next((t - start for i, (t, _) in enumerate(errors[:-2])
+                    if t >= start and all(e <= 32 for _, e in errors[i:i+3])), None)
+    return dict(initial_position=held[0][1], visible_frames=len(errors),
+                mean_absolute_error=round(sum(e for _, e in errors) / len(errors), 2),
+                missed_frames=sum(e > 32 for _, e in errors),
+                first_three_in_tolerance_ticks=settled,
+                reversals=sum(a != b for a, b in zip(directions, directions[1:])),
+                release_position=held[-1][1], release_error=errors[-1][1])
+
+
+def check_contrast(log, state, output, sweep=False, scene=None, *, with_positions=False, track=None):
     """Match each candidate load to a preceding synthetic frame in the same half."""
     offset, length = {"1bc": (0x310, 80), "1c0": (0x2c70, 32), "1c8": (0x1568, 4)}[output]
     writes = {}
@@ -291,12 +338,14 @@ def check_contrast(log, state, output, sweep=False, scene=None, *, with_position
         phase = max(0, min(tick - 2977600000, 6400000))
         target = 256 + phase * 1536 // 6400000 if sweep else 1024
         target = {"early": 640, "late": 1408, "unreachable": 2816}.get(scene, target)
+        if track:
+            target = track_target(track, tick)
         sigma = abs(pos - target) / 256
         expected = round(96 * 1024 * math.exp(-0.5 * (sigma * math.pi / 4)**2))
-        if scene == "flat":
+        if scene == "flat" or (track == "occluded" and MOVE <= tick < VISIBLE):
             expected = 0
         if (reg != int(output, 16) or half not in (0, 1) or start != offset
-                or not 2970000000 <= tick <= 3020000000 or not 0 <= pos <= 2048
+                or not 2970000000 <= tick <= (3100000000 if track else 3020000000) or not 0 <= pos <= 2048
                 or value != expected):
             raise ValueError("Unexpected synthetic contrast output")
         writes[tick] = (half, (value, pos) if with_positions else value)
@@ -428,6 +477,8 @@ def main():
                         help="scan the virtual range and use the guest's final 0x56 destination")
     parser.add_argument("--sample", choices=("frame", "live"),
                         help="reply to 0x21 selector 0x10 with frame or instantaneous position")
+    parser.add_argument("--track", choices=("fixed", "move", "reverse", "occluded"),
+                        help="hold S1 for 1200 ms and test motion after initial acquisition")
     parser.add_argument("--scene", choices=("flat", "unreachable", "early", "late"),
                         help="choose a fixed grating distance or a flat scene with --scan")
     parser.add_argument("--virtual-limit", action="store_true",
@@ -437,6 +488,9 @@ def main():
     parser.add_argument("--scan-factor", type=int, choices=(1, 2, 3), default=1,
                         help="multiply virtual 0x1200 travel and busy time only")
     args = parser.parse_args()
+    if args.track and (args.selector != "c" or not args.scan_limit or args.sample != "frame"
+                       or args.sweep or args.scene):
+        parser.error("--track requires --selector c --scan-limit --sample frame without --sweep or --scene")
     if args.selector and args.no_press:
         parser.error("--selector needs a half-press to check the guest scanner")
     if args.scan_factor != 1 and not args.scan_limit:
@@ -465,6 +519,8 @@ def main():
     for switch in ("IDLE_PROBE", "DMA_WORD_PROBE", "DMA_COMPLETION_PROBE", "FLASH_TRACE",
                    "DISPLAY_LANDMARKS", "LANGUAGE_PROBE", "KEY_CALIBRATION_PROBE"):
         env["XNE_XH1_" + switch] = "1"
+    if args.track:
+        env["XNE_XH1_TRACK"] = args.track
     if args.selector:
         env["XNE_XH1_SELECTOR"] = args.selector
     if args.virtual_limit:
@@ -494,13 +550,13 @@ def main():
         env["XNE_XH1_BIS"] = "1"
     if not args.no_press:
         env["XNE_XH1_HALF_PRESS"] = "1"
-    print("Running X-H1 2.15 offline. Allow up to four minutes.", flush=True)
+    print("Running X-H1 2.15 offline.", flush=True)
     output = subprocess.check_output([
         sys.executable, root / "tools/xh1_board_probe.py", target / "release/fujimod-emulator",
         "--candidate-callback", target / "debug/fujimod-decompress",
         "--update-flash", "--raw-sections", "--capture-frames", "--budget", "950000000" if args.late else "750000000",
         *(["--registered-lens"] if args.registered_lens else []),
-        "--wall-seconds", "240" if args.late else "180", "--trace-limit", "16384",
+        "--wall-seconds", "320" if args.track else "240" if args.late else "180", "--trace-limit", "16384",
     ], env=env, cwd=root)
     receipt, = json.loads(output)
     folder = Path(receipt["frame_directory"])
@@ -530,7 +586,9 @@ def main():
             counts = check_travel(receipt["stderr"], args.travel, args.no_press, args.scan, args.sample,
                                   absolute=args.scan_limit, scan_factor=args.scan_factor, manual=manual)
             print("Verified drives, replies and targets:", counts)
-            if args.selector and args.scan and args.scene != "flat":
+            if args.track:
+                print("AF-C tracking:", measure_tracking(receipt["stderr"], args.track))
+            elif args.selector and args.scan and args.scene != "flat":
                 target = {"early": 640, "late": 1408, "unreachable": 2816}.get(
                     args.scene, 1792 if args.sweep else 1024)
                 print("Virtual position errors:", tracking_error(receipt["stderr"], target))
@@ -562,7 +620,7 @@ def main():
         print("Statistics reads by output:", dict(sorted(counts.items())))
     if args.contrast:
         samples = check_contrast(receipt["stderr"], state, args.contrast, args.sweep, args.scene,
-                                 with_positions=True)
+                                 with_positions=True, track=args.track)
         if not args.no_press and not manual and not samples:
             raise SystemExit("No reads of the contrast candidate")
         print("Synthetic contrast at sampled frames:", [value for value, _ in samples])

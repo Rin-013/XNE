@@ -63,8 +63,11 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] Verify the [guest focus selector](docs/xh1-startup-analysis.md#focus-selector-and-continuous-autofocus)
   and compare AF-C, AF-S and MF. The first moving AF-C trial failed
   to follow the target and matched the flat control's requests.
-- [ ] Exercise AF-C with motion, reversals, occlusion and low light.
-  Record reacquisition time, tracking error, misses and lens reversals.
+- [x] Measure [AF-C after acquisition](docs/xh1-startup-analysis.md#af-c-after-acquisition)
+  with motion, reversals and occlusion. Record reacquisition, error,
+  misses and lens reversals. All moving trials failed to reacquire.
+- [ ] Resolve repeated AF-C hunting and exercise low light. Repeat the
+  tracking measurements with a calibrated lens and sensor model.
 
 ## 2. Check deployment feasibility early (M1, M4, M6)
 

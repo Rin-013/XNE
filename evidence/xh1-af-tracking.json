@@ -1,0 +1,133 @@
+{
+  "reference": "xh1-af-selector.json",
+  "base_commit": "1612c93",
+  "host": "Darwin 27.2.0 arm64, Python 3.13.7",
+  "seed": null,
+  "fixture_sha256": {
+    "xh1-lens-track-fixture.patch": "9b04c7238cd97b2fbc340fd91ca75970c1921bf82e1e9c9d28aa5d4f270e4fa8"
+  },
+  "instructions_per_run": 950000000,
+  "runs": {
+    "fixed": {
+      "initial_position": 1022,
+      "visible_frames": 32,
+      "mean_absolute_error": 639.41,
+      "missed_frames": 26,
+      "first_three_in_tolerance_ticks": 2400000,
+      "reversals": 4,
+      "release_position": 2048,
+      "release_error": 1024,
+      "held_destinations": [
+        0,
+        2048,
+        1022,
+        2048,
+        1022,
+        2048,
+        1022,
+        2048
+      ],
+      "after_release": [
+        1022,
+        1022
+      ],
+      "sample_counts": [
+        7,
+        4,
+        4,
+        4
+      ],
+      "contrast_samples": 31
+    },
+    "move": {
+      "initial_position": 1022,
+      "visible_frames": 32,
+      "mean_absolute_error": 436.03,
+      "missed_frames": 31,
+      "first_three_in_tolerance_ticks": null,
+      "reversals": 4,
+      "release_position": 2048,
+      "release_error": 640,
+      "held_destinations": [
+        0,
+        2048,
+        1022,
+        2048,
+        1022,
+        2048,
+        1278,
+        2048
+      ],
+      "after_release": [
+        1022
+      ],
+      "sample_counts": [
+        7,
+        4,
+        4,
+        4
+      ],
+      "contrast_samples": 31
+    },
+    "reverse": {
+      "initial_position": 1022,
+      "visible_frames": 32,
+      "mean_absolute_error": 642.47,
+      "missed_frames": 32,
+      "first_three_in_tolerance_ticks": null,
+      "reversals": 4,
+      "release_position": 2048,
+      "release_error": 1024,
+      "held_destinations": [
+        0,
+        2048,
+        1022,
+        2048,
+        1022,
+        2048,
+        1278,
+        2048
+      ],
+      "after_release": [
+        1022
+      ],
+      "sample_counts": [
+        7,
+        4,
+        4,
+        4
+      ],
+      "contrast_samples": 31
+    },
+    "occluded": {
+      "initial_position": 1022,
+      "visible_frames": 32,
+      "mean_absolute_error": 436.03,
+      "missed_frames": 31,
+      "first_three_in_tolerance_ticks": null,
+      "reversals": 4,
+      "release_position": 2048,
+      "release_error": 640,
+      "held_destinations": [
+        0,
+        2048,
+        1022,
+        2048,
+        1022,
+        2048,
+        1278,
+        2048
+      ],
+      "after_release": [
+        1022
+      ],
+      "sample_counts": [
+        7,
+        4,
+        4,
+        4
+      ],
+      "contrast_samples": 31
+    }
+  }
+}
