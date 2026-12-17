@@ -1,6 +1,7 @@
 """Compare guest AF indicators with the virtual grating on the same 720x480 frames."""
 import argparse
 import hashlib
+import math
 from pathlib import Path
 
 
@@ -47,13 +48,46 @@ def scan_contrast(folder):
     return len(hits), peak, held, values[max(values)]
 
 
+def ideal_grating():
+    """Unblurred 64x48 center crop at neutral chroma, after integer Y to RGB conversion."""
+    luma = [round(126 + 96 * math.cos(math.tau * x / 8)) for x in range(8)]
+    return bytes((298 * (y - 16) + 128) >> 8 for y in luma) * (8 * 48)
+
+
+def check_peak(folder):
+    """Require sustained guest lock and exact zero-blur pixels through the last frame."""
+    from PIL import Image
+
+    _, hits = frame_contrast(folder, (328, 216, 392, 264))
+    if len(hits) < 2 or len(hits) != max(hits) - min(hits) + 1:
+        raise ValueError("Expected consecutive green frames")
+    last = max(int(p.stem[-6:]) for p in folder.glob("bank0-??????.png"))
+    expected = ideal_grating()
+    frames = [folder / f"bank0-{i:06d}.png" for i in range(min(hits), last + 1)]
+    for path in [*frames, folder / "latest-bank0.png"]:
+        with Image.open(path) as image:
+            if image.crop((328, 216, 392, 264)).convert("L").tobytes() != expected:
+                raise ValueError(f"{path.name} differs from the unblurred grating")
+    return len(hits), last - min(hits) + 1
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, nargs="+")
-    parser.add_argument("--check-false-lock", action="store_true",
+    checks = parser.add_mutually_exclusive_group()
+    checks.add_argument("--check-peak", action="store_true",
+                        help="require the unblurred central grating from green through the last frame")
+    checks.add_argument("--check-false-lock", action="store_true",
                         help="require the known 1c0 sweep failure in each supplied folder")
     args = parser.parse_args()
     for folder in args.folder:
+        if args.check_peak:
+            try:
+                green, held = check_peak(folder)
+            except (OSError, ValueError) as error:
+                parser.error(f"{folder.name}: {error}")
+            print(folder.name, "green frames", green, "frames at ideal rendered focus", held)
+            continue
         hits = indicated_contrast(folder)
         print(folder.name, "green indicator frames and crop contrast", hits)
         if args.check_false_lock and hits != dict.fromkeys(range(142, 154), 0.0):

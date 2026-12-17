@@ -53,13 +53,13 @@ and recovery are open feasibility questions. There is no installable build.
   A second synthetic limit let the firmware request the full scan.
   Both starts held 95.9% of peak contrast on all 12 green frames.
   Flat, frozen and unreachable scenes showed warnings. Idle stayed idle.
-- [ ] Test scan cadence across the [three stationary targets](evidence/xh1-af-scan.json).
-  The firmware chose 682 for 640 and 930 for 1024 but missed 1408.
-  Both tested starts led to the same forward scan.
-- [ ] Demonstrate stock AF-S lock from near and far starting positions.
-  Require the guest's own lock indication and an independent sharpness
-  peak at the known target. Retain no-press, flat-scene, frozen-lens and
-  unreachable-target controls to catch false locks.
+- [x] Compare [scan durations](evidence/xh1-af-cadence.json) on targets
+  640, 1024 and 1408. Doubling scan duration resolved the missed target
+  and added 19.3% to first-drive-to-settle time on target 1024.
+- [x] Demonstrate [guest AF-S lock](docs/xh1-startup-analysis.md#scan-duration-and-sustained-af-s)
+  from near and far in the virtual fixture. The rendered crop matched
+  the ideal grating throughout 17 green frames. Flat, frozen, unreachable
+  and idle controls stayed unconfirmed. Both starts used a forward scan.
 - [ ] Exercise AF-C with motion, reversals, occlusion and low light.
   Record reacquisition time, tracking error, misses and lens reversals.
 

@@ -280,3 +280,51 @@ XH1 target tick=3200000 position=837"""
                     log.replace("XH1 absolute", "missing")):
             with self.assertRaises(ValueError):
                 check_travel(bad, "near", scan=True, absolute=True)
+
+    def test_scan_factor_changes_only_scan_travel(self):
+        from tools.xh1_live_view import check_travel
+        log = """XH1 S1 tick=1 level=Some(false)
+XH1 lens tick=2 id=0x55 data=0x1200
+XH1 lens tick=3 id=0x56 data=0x800
+XH1 absolute tick=3 target=2048
+XH1 travel tick=3 from=256 to=2048 end=5760003
+XH1 target tick=2880003 position=1152
+XH1 lens tick=6000000 id=0x21 data=0x1
+XH1 position tick=6000000 value=2048
+XH1 lens tick=6100000 id=0x55 data=0x1101
+XH1 lens tick=6200000 id=0x56 data=0x400
+XH1 absolute tick=6200000 target=1024
+XH1 travel tick=6200000 from=2048 to=1024 end=9080000
+XH1 target tick=9300000 position=1024"""
+        self.assertEqual(check_travel(log, "near", scan=True, absolute=True, scan_factor=2), (2, 1, 2))
+        for bad in (log.replace("1152", "2048"), log.replace("9080000", "11960000"),
+                    log.replace("5760003", "2880003")):
+            with self.assertRaises(ValueError):
+                check_travel(bad, "near", scan=True, absolute=True, scan_factor=2)
+
+    def test_peak_requires_sustained_green_and_ideal_pixels(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from tools.check_xh1_lock import check_peak, ideal_grating
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("requires Pillow")
+        expected = bytes([240, 207, 128, 49, 16, 49, 128, 207]) * 384
+        self.assertEqual(ideal_grating(), expected)
+        with TemporaryDirectory() as root, patch("tools.check_xh1_lock.frame_contrast") as trace:
+            folder = Path(root)
+            frame = Image.new("L", (720, 480))
+            frame.paste(Image.frombytes("L", (64, 48), expected), (328, 216))
+            for name in ("bank0-000141.png", "bank0-000142.png", "latest-bank0.png"):
+                frame.save(folder / name)
+            for hits in ({}, {141: 79.1}, {141: 79.1, 143: 79.1}):
+                trace.return_value = {}, hits
+                with self.assertRaises(ValueError):
+                    check_peak(folder)
+            trace.return_value = {}, {141: 79.1, 142: 79.1}
+            self.assertEqual(check_peak(folder), (2, 2))
+            frame.putpixel((328, 216), 239)
+            frame.save(folder / "latest-bank0.png")
+            with self.assertRaisesRegex(ValueError, "unblurred"):
+                check_peak(folder)

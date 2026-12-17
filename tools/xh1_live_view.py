@@ -38,7 +38,8 @@ def check_feedback(log, variant):
     return len(actual)
 
 
-def check_travel(log, mode, no_press=False, scan=False, sample=None, absolute=False):
+def check_travel(log, mode, no_press=False, scan=False, sample=None, absolute=False,
+                 scan_factor=1):
     """Check virtual motion and both consumers against the guest command trace."""
     start = end = 0
     origin = goal = 1792 if mode == "far" else 256
@@ -74,7 +75,8 @@ def check_travel(log, mode, no_press=False, scan=False, sample=None, absolute=Fa
                 direction = {0x12: 1, 0x11: -1}.get(arg >> 8, 0)
             elif cmd == 0x56:
                 drives += 1
-                start, end = tick, tick + 2880000
+                duration = 2880000 * (scan_factor if command == 0x1200 else 1)
+                start, end = tick, tick + duration
                 origin = value
                 step = 0 if mode == "frozen" else direction * extent
                 goal = min(2048, max(0, origin + step))
@@ -369,7 +371,11 @@ def main():
                         help="test a 2048-unit calibration entry on the local scan fixture")
     parser.add_argument("--scan-limit", action="store_true",
                         help="supply the same 2048-unit upper limit to the virtual scan planner")
+    parser.add_argument("--scan-factor", type=int, choices=(1, 2, 3), default=1,
+                        help="multiply virtual 0x1200 travel and busy time only")
     args = parser.parse_args()
+    if args.scan_factor != 1 and not args.scan_limit:
+        parser.error("--scan-factor requires --scan-limit")
     if args.scan_limit and not args.virtual_limit:
         parser.error("--scan-limit requires --virtual-limit")
     if args.virtual_limit and not args.scan:
@@ -398,6 +404,7 @@ def main():
         env["XNE_XH1_VIRTUAL_LIMIT"] = "1"
     if args.scan_limit:
         env["XNE_XH1_SCAN_LIMIT"] = "1"
+        env["XNE_XH1_SCAN_FACTOR"] = str(args.scan_factor)
     if args.scene:
         env["XNE_XH1_SCENE"] = args.scene
     if args.scan:
@@ -446,7 +453,7 @@ def main():
     if args.travel:
         try:
             counts = check_travel(receipt["stderr"], args.travel, args.no_press, args.scan, args.sample,
-                                  absolute=args.scan_limit)
+                                  absolute=args.scan_limit, scan_factor=args.scan_factor)
             print("Verified drives, replies and targets:", counts)
             if args.sample and not args.no_press and "XH1 transfer " in receipt["stderr"]:
                 print("Position transfer delays in ticks:", check_transfers(receipt["stderr"]))

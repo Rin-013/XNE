@@ -2134,3 +2134,63 @@ in that replay, with a 42-unit position error. With `--scene late`
 showed `!AF`. A final move to 991 also occurred for flat and unreachable
 scenes. A move alone does not establish focus. Test scan cadence across
 all three distances before drawing conclusions about the miss.
+
+### Scan duration and sustained AF-S
+
+Use the local long-scan fixture. The private patch hash, host, XNE
+base commit and [replay measurements](../evidence/xh1-af-cadence.json)
+identify the experiment. Each replay runs 950 million instructions
+on the strict bus. The virtual lens stays bounded to 0 through 2048.
+
+```sh
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late \
+  --contrast 1c0 --scan --sample frame --virtual-limit --scan-limit \
+  --travel near --scan-factor 2
+```
+
+Use the frame directory containing the printed run log for the pixel
+check. For example, from a replay directory under `artifacts/` run
+`../../.venv/bin/python ../../tools/check_xh1_lock.py --check-peak .`.
+Run the same near command with `--scene early` or `--scene late` for
+the two shifted targets. Replace `near` with `far` for the far start.
+
+The factor multiplies the simulated duration and busy interval of
+the 0x1200 scan only. At factor 2 this is 5,760,000 virtual ticks.
+The initial and final drives retain 2,880,000 ticks each. The guest
+sets every destination. No scene distance enters the motion model.
+The default remains factor 1. Factor 2 increased position replies
+during the scan from four to seven. The first three longer trials
+lacked the last history write in the trace. We extended the observation
+window and repeated all three. Only complete traces count here.
+
+| Target | Factor 1 result | Factor 2 result | Signed error at factor 2 |
+| ---: | --- | ---: | ---: |
+| 640 | 682 | 631 | −9 |
+| 1024 | 930 | 1022 | −2 |
+| 1408 | !AF | 1390 | −18 |
+
+For all three targets the guest showed its green border and dot on
+17 consecutive frames. Every central 64 by 48 luminance crop from
+the first green frame through the last capture matched the predicted
+unblurred grating byte for byte. The check calculates one eight-pixel
+period at full amplitude with neutral chroma and integer luma conversion.
+It also checks the latest frame. This rejects the earlier 640 result
+even though that run held its own highest observed contrast. Pixel
+quantization makes multiple nearby positions look identical. The
+position error remains measurable. The two-unit difference between
+corrected guest coordinates and supplied samples is still visible.
+
+Both starting positions on target 1024 led to the same forward scan.
+The interval from the first post-press drive request to final simulated
+settling increased from 12,697,858 to 15,145,046 ticks (19.3%).
+This measures a simulator accuracy and time tradeoff. It supplies
+no hardware timing or evidence of faster autofocus on the body.
+
+At factor 2 the frozen, unreachable and flat controls each showed 17
+warning frames and zero green frames. With no press there were no
+post-startup moves and neither indicator appeared. Reproduce with
+`--travel frozen`, or append `--scene unreachable`, `--scene flat`
+or `--no-press` separately to the near command. At factor 3 the near
+start on target 1024 reached 1020 in 18,364,653 ticks and held ideal
+pixels for 12 green frames. This one additional trial gave no accuracy
+advantage over factor 2. No scan factor has been validated on hardware.
