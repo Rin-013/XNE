@@ -1568,3 +1568,51 @@ unchanged path on late turns and late stops without losing holds on
 continuing motion, slow motion or stationary subjects. Keep the blind
 control. Report paired intervals using seed 97000. Check the original
 feedback table for reproducibility after changing the replay.
+
+### Three-reading stop results
+
+**Confirming direction helped stopped subjects but hurt slow drift.**
+The rule met the stop criteria in both lights. It failed the overall
+comparison by losing 230 holds on slow motion in normal light. Keep
+it experimental. The [full comparison](../evidence/xh1-af-consensus.csv)
+uses 1,000 trials per moving case and 500 per stationary case. Stationary
+subjects have no direction, so each seed contributes only two scans.
+
+| Light and motion | Original holds | All pairs | Median | Confirmed | Reversals, original → confirmed |
+|---|---:|---:|---:|---:|---:|
+| Normal, frame-five stop | 913 | 864 | 940 | 953 | 24 → 8 |
+| Normal, slow stop | 950 | 926 | 965 | 968 | 107 → 24 |
+| Normal, slow drift | 761 | 611 | 531 | 531 | 225 → 85 |
+| Normal, late stop | 187 | 643 | 689 | 711 | 411 → 104 |
+| Normal, late turn | 0 | 432 | 398 | 282 | 411 → 408 |
+| Dim, frame-five stop | 548 | 393 | 692 | 752 | 109 → 28 |
+| Dim, slow stop | 539 | 421 | 746 | 788 | 223 → 49 |
+| Dim, slow drift | 364 | 279 | 361 | 397 | 204 → 49 |
+| Dim, late stop | 265 | 314 | 580 | 646 | 288 → 60 |
+| Dim, late turn | 0 | 216 | 95 | 56 | 288 → 127 |
+
+Frame-five stop gains over the original path were 4.0 percentage points
+in normal light (95% paired interval +2.7 to +5.4) and 20.4 in dim
+light (+17.3 to +23.5). Slow stop gains were 1.8 (+1.0 to +2.7)
+and 24.9 (+21.5 to +28.5). The same planner without new estimates
+held 927 and 557 frame-five stops. Stationary holds stayed at 484/500
+in normal light and rose from 280 to 403 in dim light.
+
+On normal slow drift the confirmed rule gained 36 and lost 266 against
+the original (net −23.0 points, interval −27.5 to −18.5). In at least
+248 lost cases the revised rate was zero. The two fresh readings can
+appear stationary even while a subject steadily moves. The extra
+direction requirement also missed more late turns than using all pairs.
+No claim of sustained tracking follows from a single correction.
+
+Reproduce with code at `e46e06b` in the same environment.
+
+```sh
+python -m tools.check_xh1_feedback --stops --validation > artifacts/consensus.csv
+cmp artifacts/consensus.csv evidence/xh1-af-consensus.csv
+```
+
+Both runs matched and the preceding feedback table reproduced exactly.
+A second calculation verified all 176 rows and the matched blind
+paths. Local log SHA-256 is
+`50ef74bcff4d01c797f2dacdad2b55c48e64289f736db706faf585920b4abca2`.

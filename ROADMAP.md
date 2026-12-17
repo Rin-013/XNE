@@ -115,8 +115,10 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Test fresh frames during simulated travel](docs/evaluation.md#feedback-during-travel-results).
   One revision caught late turns and stops in normal light. Previously
   stopped subjects saw extra reversals. The clipping check blocked dim updates.
-- [ ] Distinguish real motion from noise on previously stopped targets
-  before allowing further corrections in the simulator.
+- [x] [Check stopped targets against real motion in the simulator](docs/evaluation.md#three-reading-stop-results).
+  Three readings protected stops but mistook slow drift for noise.
+- [ ] Test whether retaining a consistent slow forecast protects drift
+  without reintroducing reversals at rest.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
