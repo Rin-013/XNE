@@ -60,17 +60,35 @@ def match(before, after, gap):
     return scores[0][1]
 
 
+@dataclass(frozen=True)
+class Reachable:
+    frame: int
+    choices: set
+    uncertainty: int
+
+    def advance(self, frame, choices, uncertainty):
+        if frame <= self.frame:
+            raise ValueError("Chart readings must advance")
+        limit = 64*(frame-self.frame) + self.uncertainty + uncertainty
+        feasible = {y for y in choices if any(abs(y-x) <= limit for x in self.choices)}
+        return Reachable(frame, feasible, uncertainty)
+
+
 class Tracker:
     """Consume one settled crop per poll. The lens state is known in this fixture."""
 
-    def __init__(self, method, model, *, finish=None):
+    def __init__(self, method, model, *, finish=None, exposure=None):
         if method not in ("range", "immediate", "guarded", "calibrated", "fast", "persist", "rapid", "direct"):
             raise ValueError("Unknown chart controller")
         self.method = method
         self.model = model
-        if finish not in (None, "pair", "triple"):
+        if finish not in (None, "pair", "triple", "endpoints", "interim"):
             raise ValueError("Unknown probe return rule")
+        if finish in ("endpoints", "interim") and exposure not in (.125, .5):
+            raise ValueError("Guard needs a known exposure")
         self.finish = finish
+        self.exposure = exposure
+        self.reachable = None
         self.remainder = None
         self.finished = False
         self.pending = None
@@ -78,6 +96,20 @@ class Tracker:
         self.direct_target = None
         self.count = 0
         self.close = None
+
+    def survey(self, frame, position, crop):
+        """Narrow the possible directions without triggering a drive."""
+        if self.finish != "interim" or not self.remainder:
+            return
+        step, _ = self.remainder
+        if (not step.start <= frame-self.exposure < frame < step.ready
+                or crop is None or len(crop) != 2*BAND_SIZE):
+            return
+        distance = defocus(self.model, crop)
+        if distance is not None:
+            choices = candidates(position, distance)
+            floor = 64 if crop.count(0) >= 16 else 32
+            self.reachable = self.reachable.advance(frame, choices, floor)
 
     def trigger(self, frame, distance, clipped):
         self.count = self.count+1 if self.warning == frame-1 else 1
@@ -96,6 +128,7 @@ class Tracker:
     def observe(self, frame, position, crop):
         self.direct_target = None
         previous, self.remainder = self.remainder, None
+        reachable, self.reachable = self.reachable, None
         self.finished = False
         if self.pending and frame-self.pending[0] > 3:
             self.pending = None
@@ -103,18 +136,23 @@ class Tracker:
             self.warning = None
             return None
         distance = defocus(self.model, crop)
+        clipped = crop.count(0) >= 16
+        floor = 64 if clipped else 32
         if previous and distance is not None and distance > 32:
             step, target = previous
             sign = 1 if step.delta > 0 else -1
             forward = position + sign*distance
+            choices = candidates(position, distance)
+            if reachable:
+                choices = reachable.advance(frame, choices, floor).choices
+                if len(choices) != 1 or distance <= floor + 64*(LAG+self.exposure):
+                    choices = set()
             if (step.ready <= frame <= int(step.start)+3
                     and position == step.origin+step.delta
-                    and forward in candidates(position, distance) and abs(forward-target) <= 32):
+                    and forward in choices and abs(forward-target) <= 32):
                 self.finished = True
                 self.warning = self.close = None
                 return Step(frame+LAG, position, sign*min(distance, abs(target-position), MAX_STEP))
-        clipped = crop.count(0) >= 16
-        floor = 64 if clipped else 32
         if not self.pending and self.method in ("calibrated", "fast"):
             floor = calibration(self.model)[clipped][-1]
         if distance is None or distance <= floor:
@@ -149,6 +187,8 @@ class Tracker:
                 self.direct_target = target
         step = Step(frame+LAG, position, max(-MAX_STEP, min(MAX_STEP, target-position)))
         if (returning and self.finish and abs(target-position) > MAX_STEP+32
-                and (self.finish == "pair" or min(abs(x-target) for x in before) <= 32)):
+                and (self.finish != "triple" or min(abs(x-target) for x in before) <= 32)):
             self.remainder = step, target
+            if self.finish in ("endpoints", "interim"):
+                self.reachable = Reachable(frame, choices, floor)
         return step

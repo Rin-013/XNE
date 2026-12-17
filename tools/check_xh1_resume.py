@@ -6,15 +6,15 @@ import sys
 
 from .check_xh1_forecast import resume_time
 from .check_xh1_loop import FIRST, STOP
-from .check_xh1_probe import RECOVER, observations, trial
+from .check_xh1_probe import GUARDS, RECOVER, observations, trial
 
 LAST_STOP = 28
 WIDTH = .125
 PROFILES = ("constant", "signal", "columns")
 
 
-def episode(scan, model, light, mode, seed, sign, profile):
-    return trial(scan, model, light, mode, seed, sign, methods=RECOVER,
+def episode(scan, model, light, mode, seed, sign, profile, *, methods=RECOVER):
+    return trial(scan, model, light, mode, seed, sign, methods=methods,
                  noise_profile=profile, durations=(WIDTH,))[WIDTH]
 
 
@@ -32,7 +32,8 @@ def score(truth, trace, restart=None):
             len(finishes), len(wrong), len(moving), sum(s.start in wrong for s in moving))
 
 
-def report(seeds, output):
+def report(seeds, output, *, guards=False):
+    methods = GUARDS if guards else RECOVER
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["noise", "light", "model", "motion", "method", "n", "active_pct",
                      "active_mae", "rest_mae", "failed", "held", "late", "moves", "finishes",
@@ -43,10 +44,11 @@ def report(seeds, output):
             for light in ("normal", "dim"):
                 for mode in ("double_turn", "resume", "still", "flat"):
                     signs = (0,) if mode in ("still", "flat") else (-1, 1)
-                    metrics = {key: [] for key in RECOVER}
+                    metrics = {key: [] for key in methods}
                     for sign in signs:
                         for seed in seeds:
-                            truth, traces, _ = episode(scan, model, light, mode, seed, sign, profile)
+                            truth, traces, _ = episode(scan, model, light, mode, seed, sign,
+                                                       profile, methods=methods)
                             restart = resume_time(seed) if mode == "resume" else None
                             for key, trace in traces.items():
                                 metrics[key].append(score(truth, trace, restart))
@@ -60,5 +62,8 @@ def report(seeds, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
+    parser.add_argument("--guards", action="store_true", help="check both defocus directions")
     args = parser.parse_args()
-    report(range(136000, 136100) if args.validation else range(135000, 135020), sys.stdout)
+    start = 139000 if args.guards else 136000
+    seeds = range(start, start+100) if args.validation else range(start-1000, start-980)
+    report(seeds, sys.stdout, guards=args.guards)

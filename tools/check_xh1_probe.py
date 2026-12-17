@@ -18,6 +18,7 @@ HANDOFF = ("follow", "margin", "handoff")
 ARRIVAL = ("handoff", "lead", "refresh")
 CONFIRM = ("handoff", "two", "three")
 RECOVER = ("handoff", "pair", "triple")
+GUARDS = ("handoff", "endpoints", "interim")
 DURATIONS = (.125, .5)
 
 
@@ -205,11 +206,11 @@ def early_move(approach, frame, position, crop, width, model, *, choices=None):
 def replay(initial, ready, sign, model, method, delays, image, duration, approach=None):
     predict = method in ("lead", "refresh")
     delayed = method in ("two", "three")
-    finish = method if method in ("pair", "triple") else None
-    handoff = method in RECOVER or predict or delayed
+    finish = method if method in RECOVER[1:] + GUARDS[1:] else None
+    handoff = method == "handoff" or bool(finish) or predict or delayed
     direct = method in HANDOFF or handoff
     tracker = Tracker("direct" if method == "direct" or direct else "guarded", model,
-                      finish=finish)
+                      finish=finish, exposure=duration)
     trace_type = ArrivalTrace if handoff else HandoffTrace if direct else Trace
     if finish:
         trace_type = RecoveryTrace
@@ -230,8 +231,9 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
         during_direct = (direct and tracker.direct_target is not None
                          and current and abs(current.delta) == MAX_STEP)
         recheck = i == refresh_frame and len(trace.steps) == 1 and (delayed or i-duration < ready)
-        moving = midway or recheck or ((during_probe or during_direct)
-                                       and current.start < i-duration and i < current.ready)
+        survey = finish == "interim" and tracker.remainder is not None and i < ready
+        moving = survey or midway or recheck or ((during_probe or during_direct)
+                                                 and current.start < i-duration and i < current.ready)
         if not early and not moving and i-duration < ready:
             continue
         delay = delays[i]
@@ -244,6 +246,9 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
             samples = exposure(i, duration, position, path)
             position = mean(x for _, x in samples)
             crop = image(i, samples)
+        if survey:
+            tracker.survey(i, position, crop)
+            continue
         if midway:
             middle = readings(position, crop, model)
             continue
