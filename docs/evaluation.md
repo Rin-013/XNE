@@ -1545,3 +1545,26 @@ Two runs matched. A separate calculation integrated the logged
 acceleration changes and checked all 100 rows, paired initial paths
 and blind controls. Local log SHA-256 is
 `08459dfba8529edc640a0e35218602a31fe5fe9db1f5dfbbb233f0c228108b07`.
+
+### Three-reading stop test design
+
+Development on feedback seeds 93000–93049 suggested that two readings
+alone exaggerate motion at rest. Include the last estimate available
+at the original decision as a third point. If all three span at most
+24 units, or 64 with clipping on either fresh crop, aim for the median
+and stop. Otherwise use the two-frame correction. Also test requiring
+two changes of the same sign with the last change at least half the
+span threshold. If confirmation fails, stop at the mean of the fresh
+readings if within the threshold of each other, otherwise keep the
+original path. Preserve missing and ambiguous input behavior.
+
+Use validation seeds 96000–96249, the same timings, lights and motions,
+and add a stationary subject. Compare both variants with the unchanged
+path, all valid pairs and selective updates. The direction-confirmed
+variant is primary. Require more three-frame holds and fewer reversals
+on frame-five stops and slow stops than the unchanged and all-pairs
+paths. Check these separately by light. Require improvement over the
+unchanged path on late turns and late stops without losing holds on
+continuing motion, slow motion or stationary subjects. Keep the blind
+control. Report paired intervals using seed 97000. Check the original
+feedback table for reproducibility after changing the replay.
