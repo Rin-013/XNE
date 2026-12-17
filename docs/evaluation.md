@@ -4802,3 +4802,61 @@ and both matches with and without this reduction on 245000–245099.
 Keep the probe limit off. Use the same motion, controls, launch
 checks and rejection criteria. Resample whole seeds 10,000 times
 using seed 246000 for paired changes in recovery and late reversals.
+
+### Half-period results
+
+The [short exposure](../evidence/xh1-af-half-period-short.csv)
+improved with the smaller adjustment, but the
+[long exposure](../evidence/xh1-af-half-period-long.csv) did not.
+Keep both variants experimental. Counts compare each method
+against the local guard on 19,200 paired simulations per exposure.
+
+| Exposure and method | Gained | Lost | Wrong probe starts | Wrong returns | Late reversals |
+|---|---:|---:|---:|---:|---:|
+| Short local | — | — | 11936 | 1228 | 17456 |
+| Both matches | 31 | 13 | 11896 | 1098 | 17483 |
+| Local with half period | 122 | 11 | 11948 | 1226 | 17387 |
+| Both matches with half period | 153 | 24 | 11908 | 1096 | 17427 |
+| Long local or both matches | — | — | 11503 | 1311 | 15959 |
+| Either with half period | 2 | 5 | 11504 | 1310 | 15959 |
+
+On the short local path the correction gained 111 net recoveries
+(95% paired interval 52 to 179) and avoided 69 late reversals
+(27 to 119). It added 12 wrong probe starts and lost two complete
+holds. All 515 shortened moves started toward the target. A separate
+replay verified all 514 affected trajectories. At long exposure the
+net change was −3 recoveries (−8 to 2), with no net change in late
+reversals (−3 to 3). All 233 changed paths were replayed.
+Intervals use percentiles from the specified resampling of whole
+seeds. These figures describe this simulator's motion distribution.
+
+Run at a6ed7bc in the same environment. Summaries were calculated
+from 153,600 raw rows. Append `--raw` for the hashes in order.
+
+```sh
+.venv/bin/python -m tools.check_xh1_probe_trend --validation --half-period
+.venv/bin/python -m tools.check_xh1_probe_trend --validation --half-period --duration .5
+```
+
+```text
+08d5cd8909dd83c04d00843c38977423a07c299d087e65e3412c6c8f32e100b9
+b210ec30f5ded7b9de61ce942770ebf4dff0e483b10bb4b4742f3d117cf8aa41
+```
+
+### Clipping during a return
+
+In the short local comparison, all 11 lost recoveries and both lost
+holds included clipped readings. For instance, on stationary seed
+245056 with dim Gaussian optics and column noise, the lens was at
+1392 and the target at 1408. The chart estimated a distance of 96.
+The three estimates across the probe supported apparent motion and
+shortened a −176 return to −156. The subject never moved.
+
+Use the existing clipping test of at least 16 zeros in a 3,072-byte
+crop. Skip half-period adjustment if any of the three images meets
+that threshold. Restrict the new rule to the short exposure because
+the longer exposure showed no net improvement. Freeze this test
+for seeds 247000–247099 against the local controller and the same
+half-period adjustment without checking clipping. Keep the motion,
+light, noise and rejection criteria. Resample whole seeds 10,000
+times using seed 248000.
