@@ -6,7 +6,7 @@ import sys
 
 from .check_xh1_bracket import textures
 from .check_xh1_probe import exposure, intercept
-from .check_xh1_pupil import RAYS, digitize, disparity, render
+from .check_xh1_pupil import RAYS, digitize, disparity, render, valid_pair
 from .check_xh1_sequence import drives, render as archived
 from .xh1_live_view import FRAME, MOVE, RELEASE, RETURN, VISIBLE, score_tracking, track_target
 from .xh1_loop import LAG, MAX_STEP, Step, UPPER
@@ -14,23 +14,29 @@ from .xh1_loop import LAG, MAX_STEP, Step, UPPER
 SEPARATION = 2*sum(x for x, _ in RAYS)/len(RAYS)
 DISC = 720*.06/(2*2048)
 SCALES = {"disc": DISC, "fine": 1/16, "fraction": DISC, "lead": DISC, "settled": DISC}
+ORIGINAL = tuple(SCALES)
+DENOISE = ("pooled", "centered", "temporal")
+SCALES.update(dict.fromkeys(DENOISE, DISC))
 PROFILES = ("fixed", "move", "reverse", "occluded")
 TIMES = range(MOVE-FRAME, RELEASE, FRAME)
 
 
-def estimate(pair, scale, *, refine):
+def estimate(pair, scale, *, refine, pool=False, center=False, prior=None):
     """Approximate one pixel of disparity by the separation of pupil centroids."""
-    shifts = disparity(pair, refine=refine)
+    shifts = disparity(pair, refine=refine, pool=pool, center=center, prior=prior)
     if shifts is None or abs(shifts[0]-shifts[1]) > (.5 if refine else 1):
         return None
     return round(sum(shifts)/2 / (scale * SEPARATION))
 
 
-def residual(pair):
+def residual(pair, *, center=False):
     """Fit small shifts to the horizontal brightness gradient in each half."""
     import numpy as np
 
     left, right = pair.astype(float).reshape(2, 2, 24, 64)
+    if center:
+        for view in (left, right):
+            view -= view.mean(axis=1, keepdims=True)
     average = (left+right)/2
     gradient = (average[:, :, 2:]-average[:, :, :-2])/2
     power = (gradient*gradient).sum((1, 2))
@@ -46,7 +52,10 @@ def residual(pair):
 def follow(initial, method, read):
     """A separate virtual lens starts at the last pre-motion position."""
     steps, rows = [], []
-    previous = check = None
+    previous = check = rejected = None
+    center = method in ("centered", "temporal")
+    settle = method == "settled" or method in DENOISE
+    scale = SCALES[method]
     for frame, tick in enumerate(TIMES):
         last = steps[-1] if steps else None
         position = last.sample(frame)[0] if last else initial
@@ -54,17 +63,33 @@ def follow(initial, method, read):
         if (last and frame-.125 < last.ready) or tick+FRAME >= RELEASE:
             continue
         pair = read(frame, exposure(frame, .125, position))
-        error = estimate(pair, SCALES[method], refine=method in ("fraction", "lead", "settled"))
+        if method in DENOISE:
+            error = estimate(pair, scale, refine=True, center=center)
+            if error is None:
+                error = estimate(pair, scale, refine=True, pool=True, center=center)
+        else:
+            error = estimate(pair, scale, refine=method in ("fraction", "lead", "settled"))
+        combined = False
         if error is None:
             previous = check = None
-            continue
+            if method != "temporal" or not valid_pair(pair):
+                rejected = None
+                continue
+            if rejected is not None and rejected[0] == frame-1:
+                error = estimate(pair, scale, refine=True, center=True, pool=True, prior=rejected[1])
+            if error is None or abs(error) <= 64:
+                rejected = frame, pair.copy()
+                continue
+            combined = True
+        rejected = None
         target = position+error
         speed = 0 if previous is None else (target-previous[1])/(frame-previous[0])
-        previous = frame, target
-        if method == "settled":
+        # A two-frame measurement never supplies velocity to a later forecast.
+        previous = None if combined else (frame, target)
+        if settle:
             prior, check = check, None
             if abs(error) <= 32:
-                small = residual(pair)
+                small = residual(pair, center=center)
                 if small is not None and abs(small) > 32 and small*error > 0:
                     if prior is not None and abs(small-prior) <= 16:
                         error = small
@@ -74,18 +99,20 @@ def follow(initial, method, read):
         if abs(delta) <= 32:
             continue
         step = Step(frame+LAG, position, delta)
-        if method == "lead" or (method == "settled" and abs(target-position) > 32):
+        if method == "lead" or (settle and not combined and abs(target-position) > 32):
             step = intercept(step, speed, frame-.125/2, limits=(0, UPPER))
         if step.ready <= (RELEASE-TIMES.start)/FRAME:
             steps.append(step)
     return rows, steps
 
 
-def run(texture, seed, profile, initial, method, *, gain=1.):
+def run(texture, seed, profile, initial, method, *, gain=1., missing=None):
     import numpy as np
 
     cache = {}
     def read(frame, samples):
+        if missing is not None and frame % 4 == missing:
+            return None
         # Occlusion is a blank exposure, not an oracle signal to the estimator.
         errors = []
         for t, position in samples:
@@ -117,12 +144,12 @@ def summary(rows, profile):
             sustained, score["first_three_in_tolerance_ticks"])
 
 
-def generated():
+def generated(start=260100):
     """Sixteen independent multiscale textures, each at two contrast levels."""
     import numpy as np
     from PIL import Image
 
-    for seed in range(260100, 260116):
+    for seed in range(start, start+16):
         rng = np.random.default_rng(seed)
         tile = np.zeros((192, 192))
         for width in (12, 24, 48, 96, 192):
@@ -151,7 +178,7 @@ def report(folder, output):
                 patch = 2*index + part
                 seed = (259000+patch) if folder else (260200+index)
                 texture = np.asarray(image.convert("L"), dtype=float)
-                for name in SCALES:
+                for name in ORIGINAL:
                     for label, gain in (("", 1.), ("_dim", .125)):
                         rows, steps = run(texture, seed, profile, initial, name, gain=gain)
                         writer.writerow((sample, patch, seed, profile, name+label,

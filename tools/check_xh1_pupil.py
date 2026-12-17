@@ -12,15 +12,30 @@ from .check_xh1_crossing import CASES, Crossing, shift
 RAYS = [(x/6, y/6) for x in (1, 3, 5) for y in range(-5, 6, 2) if x*x+y*y <= 36]
 
 
-def disparity(pair, *, refine=False):
+def valid_pair(pair):
+    import numpy as np
+    return isinstance(pair, np.ndarray) and pair.shape == (2, 48, 64) and pair.dtype == np.uint8
+
+
+def disparity(pair, *, refine=False, pool=False, center=False, prior=None):
     """Require an unambiguous horizontal shift in both halves of a pair of views."""
     import numpy as np
 
-    if not isinstance(pair, np.ndarray) or pair.shape != (2, 48, 64) or pair.dtype != np.uint8:
+    if not valid_pair(pair) or (prior is not None and not valid_pair(prior)):
         return None
     # Compare changes across four pixels to suppress large uniform regions.
     changes = pair[:, :, 4:].astype(float) - pair[:, :, :-4]
-    a, b = changes.reshape(2, 2, 24, 60)
+    if prior is not None:
+        changes += prior[:, :, 4:].astype(float) - prior[:, :, :-4]
+        changes *= .5
+    changes = changes.reshape(2, 2, 24, 60)
+    if center:
+        # Keep the two half-image checks independent.
+        changes -= changes.mean(axis=2, keepdims=True)
+    if pool:
+        # Average four adjacent rows without smoothing the disparity axis.
+        changes = changes.reshape(2, 2, 6, 4, 60).mean(axis=3)
+    a, b = changes
     scores = []
     for lag in range(-8, 9):
         # Equal support at all lags. Positive means features moved right.
