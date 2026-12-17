@@ -81,6 +81,10 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Time synthetic preview delivery](docs/evaluation.md#synthetic-preview-timing).
   A simulated one-eighth-frame delay exposed three more reversals.
   Rejecting extra estimates increased error under disc blur.
+- [x] [Test a calibrated two-pattern focus chart](docs/evaluation.md#chart-results)
+  against the recorded moving decisions. A baseline consistency check
+  caught the simulated contrast mismatch but increased dim-light error.
+  The chart needs a known endpoint and cannot follow arbitrary subjects.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

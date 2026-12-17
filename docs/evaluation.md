@@ -443,3 +443,32 @@ destination for scoring. Compare accepted estimates worse than guest,
 abstentions, mean error and p95 with and without this rule. Test whether
 the rule eliminates harmful estimates in every mismatch group without
 sacrificing normal-light accuracy. Count any remaining failures.
+
+### Calibration check results
+
+Run `python -m tools.check_xh1_chart --guard` at `a9514d2` to reproduce
+the [paired results](../evidence/xh1-chart-guard.csv). The check was
+specified in `ae5e6b6`. Each condition combines 250 seeds, two blur
+models and three directions including the stationary control.
+
+| Condition | Estimates before → after / 1,500 | Estimates worse than recorded destination before → after |
+|---|---:|---:|
+| Normal | 1,499 → 1,499 | 36 → 36 |
+| Quarter brightness | 806 → 273 | 35 → 10 |
+| 20% contrast loss | 228 → 0 | 99 → 0 |
+
+The agreement check left every normal-light decision unchanged.
+It rejected all estimates under the tested mismatch, including 129
+that were equal to or better than the recorded destination. It cannot
+detect a calibration change that begins after the reference frame.
+
+**Do not enable this rule as a general fallback.** Mean error rose in
+all six dim groups. Under disc blur and positive motion it rose from
+217.76 to 436.15 units. Abstaining more often reduced the count of
+harmful estimates but gave up frequent improvements. The old crop can
+only disqualify a new estimate. No output is sent to a lens.
+
+All 4,500 paired records were checked for unchanged or suppressed
+estimates. The local trial CSV has SHA-256
+`3c8f43119003577c4ebc8bbca8cd6f44ac61718e14b5c664a8f67ed2285b1673`.
+Both chart commands reproduced the committed summaries byte for byte.
