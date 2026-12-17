@@ -137,6 +137,13 @@ box stayed on your subject. Similar subjects, rotation, sudden reversals
 and changes in scale can fool the tracker. See the
 [moving burst checks](docs/burst.md#following-a-moving-detail).
 
+For a subject moving smoothly across an evenly spaced burst, add
+`--steady` to `--track`. It uses earlier and later frames to skip brief
+detours that may indicate a switch to another subject. It needs two
+matched frames on each side. Leave it off for erratic motion. It can
+drop a genuine sidestep and miss a copy on the same path. See the
+[subject switch tests](docs/burst.md#checking-a-steady-path).
+
 ### Check how long a burst stays sharp
 
 Use a numbered sequence and separate sharp and soft references of the

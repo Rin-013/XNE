@@ -245,6 +245,9 @@ Only offline work is currently authorized.
 - [x] [Follow a selected detail across a moving burst](docs/burst.md#following-a-moving-detail)
   on the Mac. Synthetic JPEGs exposed missed rotations and switches
   to a look-alike moving along a parallel path.
+- [x] [Check for brief subject switches](docs/burst.md#checking-a-steady-path)
+  in exported bursts. The optional motion check reduced wrong picks
+  on offset paths but excluded sharp frames during genuine sidesteps.
 - [ ] Test low-light tracking on real moving subjects. Check keeper rate,
   missed edges and processing delay on independently labeled X-H1 exports.
   Report fixed framing separately.

@@ -241,3 +241,77 @@ CSV without timing had SHA-256
 .venv/bin/python -m tools.check_tracking --validation
 .venv/bin/python -m tools.check_tracking --validation --large
 ```
+
+## Checking a steady path
+
+If you expect smooth motion and have an evenly spaced sequence, try
+
+```sh
+.venv/bin/python -m xne.sharpness path/to/burst/*.JPG --low-light \
+  --track --steady --box 2040 1440 2760 2160 --preview steady.png
+```
+
+Use coordinates for your subject in the first frame. Compare with the
+ordinary tracked ranking before discarding any images. Leave off
+`--steady` for abrupt sideways motion, uneven capture intervals or
+missing files. The check uses future frames and runs only on saved bursts.
+
+After matching, the picker examines one to three consecutive frames
+bracketed by two matches on each side. It never bridges a skipped frame.
+The incoming, outgoing and interpolated velocities must agree within
+0.35 box lengths per frame. It checks for a change of at least 0.12 at
+each boundary, then skips the interval if every offset from the straight
+path exceeds 0.20 box lengths along their mean direction. Requiring
+changes at both ends reduced false alarms on smooth bends in development.
+The check does not change the matching process or sharpness scores.
+
+### Subject switch tests
+
+The comparison uses the same low-light score and keeper definition as
+the moving burst tests. Each row below covers 40 new eight-frame bursts
+at 640 × 480. Counts compare ordinary tracking / tracking with
+`--steady`. Only a visible, correctly located subject in one of the
+two sharpest blur classes counts as a keeper.
+
+| Look-alike movement during occlusion | Frames scored on copy | Bursts won by copy | Keepers |
+|---|---:|---:|---:|
+| Previous two-frame case, 30 pixels below the path | 80 / 0 | 35 / 0 | 5 / 40 |
+| Offset 24–48 pixels above or below | 84 / 16 | 37 / 7 | 3 / 33 |
+| Offset 8–16 pixels | 84 / 66 | 36 / 30 | 4 / 10 |
+| Same path | 84 / 84 | 33 / 33 | 7 / 7 |
+
+The last three rows replace the subject for one to three frames at
+varying times. The smallest blur radius falls inside that interval and
+the second smallest falls outside. In the 24–48 pixel case the keeper
+rate rose by 75 percentage points (95% paired interval 60 to 87.5,
+2,000 resamples by seed with seed 156000). At zero offset the copy
+cannot be distinguished by motion.
+
+**The same pixels can represent a genuine sidestep.** Relabeling the
+24–48 pixel copy as the original subject made all 40 winners keepers
+under both rules. However the motion check skipped 68 additional valid
+frames, including 33 of the 40 sharpest frames. It selected the sharpest
+blur class in just seven bursts, down from 37. This is why the check is
+optional.
+
+Both methods selected 40 keepers at rest, 40 in ordinary motion, 40 on
+gentle reversals, 38 on faster reversals, 39 with an empty two-frame
+occlusion, 40 with a reversing decoy and 31 with rotation. The original
+tracker already skipped 80 frames on faster reversals. The added check
+caused no further losses in either reversal control. The ordinary moving
+test took a median 2.34 / 2.37 ms per file on this Mac. None of these
+generated-image results establish identity recognition or camera AF gains.
+
+Run at `c28faa8` on Darwin 27.2.0 arm64, Python 3.13.7, NumPy 2.5.5
+and Pillow 13.0.0. Development used seeds 154000–154007 and validation
+used 155000–155039.
+
+```sh
+.venv/bin/python -m tools.check_tracking --steady --validation
+```
+
+A second run matched all 11,520 rows excluding timing. The local CSV
+without timing had SHA-256
+`3f1f80c3559c737f3e93391ff0e2748d49b84265f3b80cad46d7a69c85cb743f`.
+All 320 pairs of switch and sidestep JPEGs matched byte for byte.
+The previous 6,720 ordinary tracking rows reproduced excluding timing.
