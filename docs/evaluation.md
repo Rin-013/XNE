@@ -2142,3 +2142,33 @@ cmp artifacts/pursuit.csv evidence/xh1-af-pursuit.csv
 Two runs matched and the prior probe results reproduced. A separate
 calculation verified 19,200 paths and 120 rows. Local log SHA-256 is
 `4f7f38d0b1e66a49827d2ddefec9bf3fc9506749f3c2c2c6ed810a0e15d3956c`.
+
+### Initial tracking handoff trial design
+
+Keep the direct-move trials and compare follow with two changes.
+First, only continue when the endpoint error exceeds the noise floor
+plus 64 times the interval from exposure start to the planned
+continuation. This assumes a maximum target speed of 64 per period.
+Test the previous crossing as a regression case.
+
+Second, keep that margin and use delivered frames from frame 12 until
+the first ordinary settled poll. Require a unique sign, measured
+defocus over 160 and a completed initial approach by decision time.
+A large error may cancel the remaining tracking segment. Brake any
+current motion at the previous acceleration cap, respect the full
+quarter-period pause and recalculate from the rest position. Require
+the same direction and margin through restart. Start at most one
+early move, capped at 256. Wait for a new settled reading afterward.
+Never accelerate before a valid delivery or use future target motion.
+
+Use development seeds 116000–116019 and validation seeds 117000–117099.
+Resample paired seeds as before with seed 118000. Compare the combined
+rule primarily with the margin alone at one eighth period exposure.
+Require higher time in tolerance and lower mean error during frames
+15–19 of turns in both lights, no additional recovery failures,
+no lost stationary holds or increased renewed stationary reversals,
+and no wrong-direction early moves or continuations. Record the
+effect on frames 12–14 since an early move may now change them.
+Include both exposure lengths, missing deliveries and the flat
+control. The margin is a simulator assumption. It cannot establish
+the accuracy of a measurement or a hardware safety limit.
