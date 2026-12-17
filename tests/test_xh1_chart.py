@@ -132,3 +132,28 @@ class ChartTests(unittest.TestCase):
             later, updated = trial((request, *scan[1:]), model, "normal", -1, 65000)
             self.assertLess(later, back)
             self.assertEqual(updated, trial(scan, model, "normal", -1, 65000)[1])
+
+    def test_arrival_and_next_three_renders(self):
+        from tools.check_xh1_chart import settled_targets
+        for request, end, first in ((3025107416, 3027987416, 3028000000),
+                                    (3028121085, 3031001085, 3031200000),
+                                    (320000, 3200000, 3200000)):
+            self.assertEqual(settled_targets(lambda tick: tick, request),
+                             (end, (first, first + FRAME, first + 2*FRAME)))
+
+    def test_arrival_reuses_request_predictions(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("noise generation requires numpy")
+        from tools.check_xh1_chart import observations, trial
+        _, scan = [s for s in observations() if s[0]["run"] == "delayed-move"]
+        args = scan, "disc", "dim", -1, 68001
+        current, estimates = trial(*args, noise_test=True)
+        (arrival, frames), later = trial(*args, settle=True)
+        self.assertEqual(later, (estimates[0], estimates[2], estimates[-1]))
+        self.assertLess(arrival, current)
+        self.assertLessEqual(frames[0], arrival)
+        self.assertEqual(frames, (1024, 1024, 1024))
+        self.assertLess(abs(later[2] - current), abs(later[0] - current))
+        self.assertGreater(abs(later[2] - arrival), abs(later[0] - arrival))

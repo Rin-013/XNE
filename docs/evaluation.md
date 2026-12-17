@@ -582,3 +582,41 @@ adjustment for bin means. Clipping and correlated noise can violate
 this approximation. The change rejected all flat crops in both models
 at brightness 21, 25 and 32 for seeds 0–999 and 70000–70999.
 The original dim chart comparison reproduced byte for byte.
+
+### Travel changes the ranking
+
+Run `python -m tools.check_xh1_chart --settle` for the
+[arrival results](../evidence/xh1-chart-arrival.csv) on seeds
+69000–69249. The same decisions were checked against the original
+trial records. None of the proposed destinations was sent to a guest
+or a physical lens. Times and distances are simulator inputs.
+
+| Dim motion | Recorded destination MAE at arrival | Corrected MAE at request → arrival | Three renders within 32, recorded → corrected / 250 |
+|---|---:|---:|---:|
+| Gaussian retreat | 155.45 | 43.14 → 152.60 | 10 → 18 |
+| Gaussian advance | 412.55 | 19.50 → 129.55 | 0 → 17 |
+| Disc retreat | 117.22 | 84.56 → 164.58 | 86 → 19 |
+| Disc advance | 670.78 | 125.06 → 233.59 | 0 → 10 |
+
+In disc retreat, the recorded destination was closer at arrival in
+147 of 250 trials. The corrected observation was already 1.15 frame
+periods old at the request, then travel took 3.6 periods. The target
+continued moving. Only 64 of the 1,000 dim moving trials met the
+three-render condition with the correction versus 96 for the recorded
+destination. With stationary targets the corresponding counts were
+408 and zero out of 500. These are hypothetical tolerance counts and
+cannot establish sustained autofocus. Test a motion forecast over the
+full remaining interval before considering any control integration.
+
+The separate native FujiMod test exercised its travel interpolator
+from 2048 to every integer destination 0–2048 at both request times.
+It checked monotone travel, arrival and the three subsequent render
+positions. The incremental test patch SHA-256 is
+`f8dbca9440581af22ab61e537ca8b5f48fc6053ad91f2c12bd4c6e157592a6a0`.
+No firmware ran. A second calculation checked all 90 summary rows
+against the original forecasts and those native times. Replaying
+the 3,429 nonempty corrected estimates through the C observer with
+assumed full confidence, completion at decision and a 1.5-period age
+limit returned all at request and none at expiry. This checks the
+deadline logic only. Neither actual inference completion time nor
+optical validity is established by that test.

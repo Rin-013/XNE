@@ -39,7 +39,14 @@ def stripe_range(crop):
     return max(bins) - min(bins)
 
 
-def trial(scan, model, condition, direction, seed, *, noise_test=False):
+def settled_targets(target, request):
+    """Score a single uninterrupted hypothetical drive and three subsequent renders."""
+    arrival = request + 2880000
+    first = (arrival + FRAME - 1) // FRAME * FRAME
+    return target(arrival), tuple(target(first + i * FRAME) for i in range(3))
+
+
+def trial(scan, model, condition, direction, seed, *, noise_test=False, settle=False):
     import numpy as np
 
     row, frame, decision, (produced, position, _) = scan
@@ -83,45 +90,56 @@ def trial(scan, model, condition, direction, seed, *, noise_test=False):
             evidence = measure(crop)
             estimates = [estimate(model, evidence, position, tick, tick + lag, decision, bands=b)
                          for b in ("fine", "coarse", "both")]
-            if noise_test:
+            if noise_test or settle:
                 noisy = [estimate_chart(model, reference, original, crop, position, tick,
                                         tick + lag, decision, correct=correct)
                          for correct in (False, True)]
     guarded = estimates[-1] if calibrated else None
+    if settle:
+        return settled_targets(target, row["tick"]), (row["guest"], guarded, noisy[-1])
     if noise_test:
         return target(row["tick"]), (row["guest"], estimates[-1], guarded, *noisy)
     return target(row["tick"]), (row["guest"], original, veto, *estimates, guarded)
 
 
-def report(seeds, output, *, guard=False, noise_test=False):
+def report(seeds, output, *, guard=False, noise_test=False, settle=False):
     writer = csv.writer(output, lineterminator="\n")
     methods = ("both", "guarded") if guard else METHODS[:-1]
     columns = METHODS
     conditions = list(CONDITIONS)
-    if noise_test:
+    if noise_test or settle:
         methods = NOISE_METHODS
         columns = ("guest", *methods)
         conditions.extend(("dim_mismatch", "dim_shift"))
-    writer.writerow(["model", "condition", "direction", "method", "n", "mae", "p95",
-                     "abstained", "worse_than_guest"])
+    if settle:
+        columns = methods = ("guest", "guarded", "corrected")
+    header = ["model", "condition", "direction", "method", "n", "mae", "p95",
+              "abstained", "worse_than_guest"]
+    writer.writerow(header + (["three_frames"] if settle else []))
     for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
         _, scan = [s for s in observations() if s[0]["run"] == name]
         for condition in conditions:
             for direction, label in ((-1, "retreat"), (1, "advance"), (0, "still")):
-                trials = [trial(scan, model, condition, direction, seed, noise_test=noise_test)
+                trials = [trial(scan, model, condition, direction, seed, noise_test=noise_test,
+                                settle=settle)
                           for seed in seeds]
                 for method in methods:
                     i = columns.index(method)
-                    errors, abstained, worse = [], 0, 0
+                    errors, abstained, worse, held = [], 0, 0, 0
                     for target, choices in trials:
                         value = choices[i]
                         abstained += value is None
-                        error = abs(target - (choices[0] if value is None else value))
+                        destination = choices[0] if value is None else value
+                        if settle:
+                            target, frames = target
+                            held += all(abs(t - destination) <= 32 for t in frames)
+                        error = abs(target - destination)
                         worse += error > abs(target - choices[0])
                         errors.append(error)
                     p95 = sorted(errors)[math.ceil(.95 * len(errors)) - 1]
-                    writer.writerow([model, condition, label, method, len(errors),
-                                     f"{mean(errors):.2f}", f"{p95:.2f}", abstained, worse])
+                    row = [model, condition, label, method, len(errors),
+                           f"{mean(errors):.2f}", f"{p95:.2f}", abstained, worse]
+                    writer.writerow(row + ([held] if settle else []))
 
 
 if __name__ == "__main__":
@@ -130,8 +148,11 @@ if __name__ == "__main__":
     mode.add_argument("--validation", action="store_true")
     mode.add_argument("--guard", action="store_true", help="run the calibration check on fresh trials")
     mode.add_argument("--noise", action="store_true", help="test the black-clipping correction")
+    mode.add_argument("--settle", action="store_true", help="score after one virtual approach")
     args = parser.parse_args()
-    if args.noise:
+    if args.settle:
+        report(range(69000, 69250), sys.stdout, settle=True)
+    elif args.noise:
         report(range(69000, 69250), sys.stdout, noise_test=True)
     elif args.guard:
         report(range(67000, 67250), sys.stdout, guard=True)

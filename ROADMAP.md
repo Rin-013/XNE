@@ -85,6 +85,11 @@ and recovery are open feasibility questions. There is no installable build.
   against the recorded moving decisions. A baseline consistency check
   caught the simulated contrast mismatch but increased dim-light error.
   The chart needs a known endpoint and cannot follow arbitrary subjects.
+- [x] [Check dim observations after simulated lens travel](docs/evaluation.md#travel-changes-the-ranking).
+  Black clipping correction improved request-time estimates, but
+  moving targets met the three-frame tolerance less often at arrival.
+- [ ] Test whether predicting motion through arrival improves the
+  three-frame results without introducing hunting when the subject stops.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
