@@ -9,8 +9,8 @@ from fractions import Fraction
 from pathlib import Path
 
 from tools.check_xh1_delivery import (FRAME, fit5, forecast, limit_projection,
-                                      observations, schedules, trials)
-from tools.check_xh1_forecast import episode
+                                      observations, schedules, trials, turn_projection)
+from tools.check_xh1_forecast import episode, scene
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,6 +26,63 @@ def exact_line(slots, period, horizon):
 
 
 class DeliveryTests(unittest.TestCase):
+    def test_turn_refit_requires_a_pivot_and_preserves_spacing(self):
+        for sign in (-1, 1):
+            def values(*offsets):
+                return [None if x is None else 1000 + sign*x for x in offsets]
+            # The pivot is the second sample, with a lost slot just after it.
+            x = values(0, 16, None, -16, -32)
+            self.assertEqual(turn_projection(x, 4*FRAME, 999), 1000 - sign*96)
+            self.assertEqual(turn_projection(values(0, 16, None, -15, -32), 4*FRAME, 999), 999)
+            self.assertEqual(turn_projection(values(0, 16, 32, 48, 32), 4*FRAME, 999), 999)
+            self.assertEqual(turn_projection(values(0, 16, 32, 32, 32), 4*FRAME, 999), 999)
+            self.assertEqual(turn_projection(values(0, 16, 32, 48, 64), 4*FRAME, 999), 999)
+
+    def test_clipping_only_matters_on_delivered_slots(self):
+        samples = [500, 532, 520, 484, 460, 800]
+        delays = [0, 0, None, 0, 0, 0]
+        for lead in (0, 1):
+            def replay(flags):
+                return forecast(samples, delays, 0, 4*FRAME + 320000,
+                                clipped=flags, lead=lead)[1]
+            p = replay([False, False, True, False, False, True])
+            self.assertEqual(p["turn"], 364 - lead*24)
+            self.assertEqual(p["clear_turn"], p["turn"])
+            self.assertNotEqual(p["bounded"], p["turn"])
+            for i in (0, 1, 3, 4):
+                veto = replay([j == i for j in range(6)])
+                self.assertEqual(veto["clear_turn"], p["bounded"])
+                self.assertEqual(veto["turn"], p["turn"])
+        with self.assertRaises(ValueError):
+            forecast(samples, delays, 0, FRAME, clipped=[])
+
+    def test_turns_match_stops_through_pivot_and_hidden_inputs_are_identical(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("noise generation requires numpy")
+        for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
+            _, scan = [s for s in observations() if s[0]["run"] == name]
+            for sign in (-1, 1):
+                args = scan, model, "normal", sign, 86000
+                for i, turn, stop in ((4, "four_reverse", "stop4"), (5, "reverse", "stop"),
+                                      (6, "six_reverse", "stop6")):
+                    target, a = scene(*args, turn)
+                    held, b = scene(*args, stop)
+                    self.assertEqual(list(a(i+1, 0, 1)), list(b(i+1, 0, 1)))
+                    t = scan[1]+i*FRAME
+                    self.assertEqual(target(t), held(t))
+                    self.assertEqual(held(t+FRAME), held(t))
+                    self.assertGreater(sign*(target(t)-target(t+FRAME)), 0)
+                    self.assertAlmostEqual(target(t-FRAME), target(t+FRAME))
+                for lead in (0, 1):
+                    def decision(mode):
+                        return trials(scan, model, "normal", mode, 86000, sign,
+                                      turn_lead=lead)["loss"][1]
+                    original, hidden = decision("moving"), decision("late_reverse")
+                    self.assertEqual(original[2], hidden[2])
+                    self.assertNotEqual(original[0], hidden[0])
+
     def test_limit_requires_two_changes_in_the_forecast_direction(self):
         for sign in (-1, 1):
             def value(x):

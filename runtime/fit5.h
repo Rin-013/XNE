@@ -14,4 +14,8 @@ int xne_fit5(const int16_t slots[5], uint32_t period, uint32_t horizon,
    a missing transmission separates observations in the five slots. */
 int xne_fit5_bounded(const int16_t slots[5], uint32_t period, uint32_t horizon,
                      int gaps_only, uint16_t *position);
+/* Refit from an observed turn. A set bit vetoes the refit for that
+   reading (bit zero = newest). Zero disables the quality veto. */
+int xne_fit5_turn(const int16_t slots[5], uint32_t period, uint32_t horizon,
+                  uint8_t clipped, uint16_t *position);
 #endif

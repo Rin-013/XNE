@@ -60,3 +60,27 @@ int xne_fit5_bounded(const int16_t slots[5], uint32_t period, uint32_t horizon,
     else if (raw < latest - limit) *position = (uint16_t)(latest - limit);
     return 0;
 }
+
+int xne_fit5_turn(const int16_t slots[5], uint32_t period, uint32_t horizon,
+                  uint8_t clipped, uint16_t *position) {
+    if (xne_fit5_bounded(slots, period, horizon, 0, position)) return -1;
+    for (int i = 0; i < 5; ++i)
+        if (slots[i] >= 0 && (clipped & (1u << (4-i)))) return 0;
+    int pivot = 4, direction = 0, changes = 0;
+    for (int i = 3; i >= 0; --i) {
+        if (slots[i] < 0) continue;
+        int step = slots[pivot] - slots[i];
+        int minimum = 16 * (pivot-i);
+        if (step > -minimum && step < minimum) break;
+        if (direction * step < 0) {
+            if (changes < 2) break;
+            int16_t suffix[5] = {-1, -1, -1, -1, -1};
+            for (int j = pivot; j < 5; ++j) suffix[j] = slots[j];
+            return xne_fit5(suffix, period, horizon, position);
+        }
+        direction = step > 0 ? 1 : -1;
+        pivot = i;
+        ++changes;
+    }
+    return 0;
+}

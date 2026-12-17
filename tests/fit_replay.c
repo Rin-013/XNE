@@ -7,12 +7,14 @@
 
 /* Synthetic preview stream. Negative lag means no delivery. Negative
    estimate means delivered but invalid. No output is sent to a device. */
-int replay_fit(uint64_t start, uint64_t decision, const int32_t *delays,
-               const int16_t *samples, int count, int bounded) {
+int replay_turn(uint64_t start, uint64_t decision, const int32_t *delays,
+                const int16_t *samples, int count, int method,
+                const uint8_t *clipped, int lead) {
     const uint32_t frame = 800000, travel = 2880000;
     xne_observer observer;
     xne_observer_init(&observer, 1200000, 1);
     int16_t slots[5] = {-1, -1, -1, -1, -1};
+    uint8_t mask = 0;
     for (int i = 0; i < count; ++i) {
         uint64_t capture = start + (uint64_t)i*frame;
         if (capture >= decision) break;
@@ -20,20 +22,30 @@ int replay_fit(uint64_t start, uint64_t decision, const int32_t *delays,
         if (delays[i] >= 0 && now >= decision) break;
         for (int j = 0; j < 4; ++j) slots[j] = slots[j+1];
         slots[4] = -1;
+        mask = (uint8_t)(mask << 1);
         if (delays[i] < 0) continue;
         if (!xne_offer(&observer, now, i+1, capture, samples[i] < 0 ? 0 : 4096)) {
             for (int j = 0; j < 5; ++j) slots[j] = -1;
+            mask = 0;
             continue;
         }
         slots[4] = samples[i];
+        if (clipped && clipped[i]) mask |= 1;
         uint16_t y = 0;
-        uint32_t horizon = (uint32_t)(decision-capture)+travel;
-        int error = bounded ? xne_fit5_bounded(slots, frame, horizon, bounded == 1, &y)
-                            : xne_fit5(slots, frame, horizon, &y);
+        uint32_t horizon = (uint32_t)(decision-capture)+travel+lead*frame;
+        int error;
+        if (method == 3) error = xne_fit5_turn(slots, frame, horizon, mask, &y);
+        else if (method) error = xne_fit5_bounded(slots, frame, horizon, method == 1, &y);
+        else error = xne_fit5(slots, frame, horizon, &y);
         xne_finish(&observer, now, i+1, error, 2u*y);
     }
     xne_reading result = xne_poll(&observer, decision);
     return result.status == XNE_READY ? result.estimate/2 : -1;
+}
+
+int replay_fit(uint64_t start, uint64_t decision, const int32_t *delays,
+               const int16_t *samples, int count, int bounded) {
+    return replay_turn(start, decision, delays, samples, count, bounded, NULL, 0);
 }
 
 int replay(uint64_t start, uint64_t decision, const int32_t delays[9],
@@ -46,6 +58,15 @@ int main(void) {
     uint16_t y;
     assert(xne_fit5(NULL, 1, 1, &y) && xne_fit5(x, 1, 1, NULL));
     assert(xne_fit5_bounded(NULL, 1, 1, 0, &y) && xne_fit5_bounded(x, 1, 1, 1, NULL));
+    assert(xne_fit5_turn(NULL, 1, 1, 0, &y) && xne_fit5_turn(x, 1, 1, 0, NULL));
+    int16_t turn[5] = {500, 532, -1, 484, 460};
+    assert(!xne_fit5_turn(turn, 1, 4, 0, &y) && y == 364);
+    assert(!xne_fit5_turn(turn, 1, 4, 4, &y) && y == 364);
+    uint16_t original;
+    assert(!xne_fit5_bounded(turn, 1, 4, 0, &original) && original != 364);
+    assert(!xne_fit5_turn(turn, 1, 4, 8, &y) && y == original);
+    turn[0] = 2049;
+    assert(xne_fit5_turn(turn, 1, 4, 31, &y));
     assert(xne_fit5(x, 0, 1, &y));
     x[4] = -1;
     assert(xne_fit5(x, 1, 1, &y));

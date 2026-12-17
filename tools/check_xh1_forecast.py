@@ -68,12 +68,13 @@ def scene(scan, model, light, direction, seed, mode):
     rng = np.random.default_rng(seed)
     intermediate = np.random.default_rng([seed, 1])
     slow = mode in ("slow", "slow_stop")
-    early_change = mode in ("stop", "stop4", "stop6", "slow_stop", "reverse")
+    early_change = mode in ("stop", "stop4", "stop6", "slow_stop", "reverse",
+                            "four_reverse", "six_reverse")
     onset_limit = 2 if early_change or slow else 8
     start = row["read"] + rng.uniform(0, onset_limit)*FRAME
     speed = rng.uniform(2, 12) if slow else rng.uniform(16, 64)
     phases = rng.uniform(0, math.tau, size=2)
-    change_frame = {"stop4": 4, "stop6": 6}.get(mode, 5)
+    change_frame = {"stop4": 4, "four_reverse": 4, "stop6": 6, "six_reverse": 6}.get(mode, 5)
     change = frame + change_frame*FRAME if early_change else math.inf
     if mode.startswith("late_"):
         change = decision
@@ -81,7 +82,7 @@ def scene(scan, model, light, direction, seed, mode):
     def target(tick):
         return target_at(tick, start, speed, direction, change, mode)
 
-    def sequence(end, lag, age):
+    def sequence(end, lag, age, clipped=None):
         for i in range(end):
             tick = frame + i*FRAME
             source = intermediate if 0 < i <= 6 else rng
@@ -90,6 +91,8 @@ def scene(scan, model, light, direction, seed, mode):
                          source.normal(size=(48, 64)), condition)
             if i == 0:
                 reference = crop
+            if clipped is not None:
+                clipped.append(crop.count(0) >= 16)
             yield estimate_chart(model, reference, peak, crop, position, tick,
                                  tick + lag, tick + age)
 
