@@ -9,7 +9,8 @@ from statistics import mean
 from .calibrate_xh1_restart import calibration
 from .check_xh1_loop import END, FIRST, FRAME, STOP, Trace, fixture, observations, scores
 from .xh1_chart import BAND_SIZE, defocus
-from .xh1_loop import EARLY_RESTART, LAG, MAX_STEP, PROBE, PROFILE, Step, Tracker, candidates, match
+from .xh1_loop import (EARLY_RESTART, INTERMEDIATE, LAG, MAX_STEP, PROBE, PROFILE,
+                       Step, Tracker, candidates, match)
 from .xh1_travel import UPPER
 
 METHODS = ("settled", "deferred", "queued")
@@ -221,9 +222,9 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     local_guard = method in ANCHOR + LENGTHS + VETO + COLUMNS + EARLY_RESTART
     if local_guard:
         finish = "interim"
-    if method == "extend":
+    if method in ("extend", "after_hold"):
         local_guard = True
-        finish = "extend"
+        finish = method
     handoff = method in CLIPPING or bool(finish) or predict or delayed
     direct = method in HANDOFF or handoff
     columns = "shared" if method in EARLY_RESTART else method
@@ -252,7 +253,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
         during_direct = (direct and tracker.direct_target is not None
                          and current and abs(current.delta) == MAX_STEP)
         recheck = i == refresh_frame and len(trace.steps) == 1 and (delayed or i-duration < ready)
-        survey = finish in ("interim", "extend") and tracker.remainder is not None and i < ready
+        survey = finish in INTERMEDIATE and tracker.remainder is not None and i < ready
         moving = survey or midway or recheck or ((during_probe or during_direct)
                                                  and current.start < i-duration and i < current.ready)
         if not early and not moving and i-duration < ready:
@@ -341,7 +342,7 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS,
         def image(i, samples):
             key = i, tuple(samples)
             if key not in cache:
-                frozen = (samples if mode in ("resume", "depart")
+                frozen = (samples if mode in ("resume", "depart", "turnback")
                           else [(min(t, STOP), x) for t, x in samples])
                 cache[key] = render(i, None, noise=noise[i-FIRST], exposure=frozen,
                                     flat=mode == "flat")

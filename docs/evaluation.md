@@ -4302,3 +4302,29 @@ if the reversal has not yet occurred. Compare against the same
 controller with no extension. Count moving launches separately
 from launches after the target stopped. Report regressions and
 keep both options experimental pending independent calibration.
+
+### Prior hold results
+
+With a [recent hold required](../evidence/xh1-af-extend-hold.csv),
+the 3,200 paired departures gained 197 recoveries and lost zero.
+Failures fell from 1,589 to 1,392. Negative motion gained 56 and
+positive motion gained 141. Late reversals fell from 3,815 to 3,433.
+The 197 corrections came from only 19 of 100 seeds. All launched
+after motion stopped or reached the scene boundary. The active
+error on frames 20–27 and the 149 complete departure holds did
+not change. No additional drives occurred on stationary, flat,
+renewed-motion or four-period reversal controls. Those controls
+do not establish that a new correction would tolerate a later turn.
+
+### A second departure during recovery
+
+On the same 238000–238099 seeds, add a paired branch that turns
+back just after frame 28. Use the original sampled speed in the
+opposite direction for three periods and then stop. Keep the same
+target through frame 28, the same image noise and timing, and both
+controllers. Confirm identical paths to the parent through that
+exposure and check each launch against the changed target. Report
+the original recovery criterion, final three sharp frames, absolute
+error at frame 35, late reversals and new wrong-way moves. This is
+a stress control on known seeds. Reject promotion on any new wrong
+correction or additional recovery failures in a light/noise group.

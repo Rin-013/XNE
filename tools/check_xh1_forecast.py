@@ -101,9 +101,12 @@ def chart_scene(scan, model, light, direction, seed, mode, *, noise_profile="con
     when = (np.random.default_rng([seed, 6]).uniform(13, 17)
             if mode in ("variable_stop", "variable_turn") else 14.25)
     surprise = frame + when*FRAME
-    restart = frame + resume_time(seed)*FRAME if mode in ("resume", "depart") else None
+    restart = frame + resume_time(seed)*FRAME if mode in ("resume", "depart", "turnback") else None
 
     def target(tick):
+        if mode == "turnback":
+            elapsed = max(0, (min(tick, frame+28*FRAME)-restart)/FRAME)
+            return 1408 + direction*speed*min(elapsed, 8-elapsed)
         if mode == "depart":
             return target_at(tick, restart, speed, direction, frame + 28*FRAME, mode)
         if mode in surprises:

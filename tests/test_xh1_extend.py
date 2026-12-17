@@ -57,3 +57,39 @@ class ExtendTests(unittest.TestCase):
         control, extended = rows["depart", 1]
         self.assertEqual((control[0], extended[0]), (1, 0))
         self.assertEqual(extended[6:8], (1, 0))
+
+    def test_hold_requires_three_consecutive_estimates_and_expires(self):
+        def armed(history):
+            tracker = Tracker("direct", "disc", finish="after_hold", exposure=.125, local=True)
+            for frame, distance, position in history+[(23, 88, 1408), (24, 152, 1408)]:
+                with patch.object(tracker, "distance", return_value=distance):
+                    step = tracker.observe(frame, position, CROP if distance is not None else None)
+            self.assertTrue(step.probe)
+            return tracker.held_probe
+
+        sharp = [(i, 32, 1408) for i in (18, 19, 20)]
+        self.assertTrue(armed(sharp))
+        self.assertFalse(armed(sharp[:2]))
+        self.assertFalse(armed(sharp+[(21, None, 1408)]))
+        self.assertFalse(armed([(17, 0, 1408), *sharp[1:]]))
+        self.assertFalse(armed([(18, 0, 1409), *sharp[1:]]))
+        self.assertFalse(armed([(i-1, d, p) for i, d, p in sharp]))
+
+    def test_turnback_reverses_after_four_periods_and_freezes_at_28(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("requires NumPy")
+        from tools.check_xh1_forecast import chart_scene, FRAME, resume_time
+        from tools.check_xh1_extend import observations
+        _, scan = (s for s in observations() if s[0]["run"] == "move_1")
+        for sign in (-1, 1):
+            rng_seed = 234000
+            start = resume_time(rng_seed)
+            target, _, _ = chart_scene(scan, "gaussian", "normal", sign, rng_seed, "turnback")
+            def travel(i):
+                return sign*(target(scan[1]+i*FRAME)-1408)
+            self.assertEqual(travel(start), 0)
+            self.assertGreater(travel(start+4), travel(start+3))
+            self.assertAlmostEqual(travel(start+5), travel(start+3))
+            self.assertEqual(travel(28), travel(35))

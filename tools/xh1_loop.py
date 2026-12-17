@@ -11,6 +11,7 @@ MAX_STEP = 256
 PROBE = 160
 LAG = .2
 EARLY_RESTART = ("early", "confirmed")
+INTERMEDIATE = ("interim", "extend", "after_hold")
 
 
 @dataclass(frozen=True)
@@ -96,9 +97,9 @@ class Tracker:
             raise ValueError("Unknown virtual probe length")
         self.probe_rule = probe_rule
         self.anchor = None
-        if finish not in (None, "pair", "triple", "endpoints", "interim", "extend"):
+        if finish not in (None, "pair", "triple", "endpoints") + INTERMEDIATE:
             raise ValueError("Unknown probe return rule")
-        if finish in ("endpoints", "interim", "extend") and exposure not in (.125, .5):
+        if finish in ("endpoints",) + INTERMEDIATE and exposure not in (.125, .5):
             raise ValueError("Guard needs a known exposure")
         self.finish = finish
         self.exposure = exposure
@@ -106,6 +107,9 @@ class Tracker:
         self.remainder = None
         self.finished = False
         self.extended_return = False
+        self.held_probe = False
+        self.held_at = self.last_sharp = None
+        self.sharp_count = 0
         self.pending = None
         self.warning = None
         self.direct_target = None
@@ -119,7 +123,7 @@ class Tracker:
 
     def survey(self, frame, position, crop):
         """Narrow the possible directions without triggering a drive."""
-        if self.finish not in ("interim", "extend") or not self.remainder:
+        if self.finish not in INTERMEDIATE or not self.remainder:
             return
         step, _ = self.remainder
         if (not step.start <= frame-self.exposure < frame < step.ready
@@ -186,6 +190,20 @@ class Tracker:
                 return self.count >= 3
         return self.count >= 2
 
+    def record_hold(self, frame, position, distance):
+        """Use only consecutive settled estimates at the same lens position."""
+        if self.held_at is not None:
+            when, lens = self.held_at
+            if position != lens or not 0 < frame-when <= 4 or distance is None:
+                self.held_at = None
+        if distance is None or distance > 32:
+            self.last_sharp = None
+            return
+        self.sharp_count = self.sharp_count+1 if self.last_sharp == (frame-1, position) else 1
+        self.last_sharp = frame, position
+        if self.sharp_count >= 3:
+            self.held_at = self.last_sharp
+
     def observe(self, frame, position, crop):
         self.direct_target = None
         previous, self.remainder = self.remainder, None
@@ -196,8 +214,11 @@ class Tracker:
             self.pending = None
         if crop is None or len(crop) != 2*BAND_SIZE:
             self.warning = self.anchor = None
+            self.held_at = self.last_sharp = None
             return None
         distance = self.distance(crop)
+        if self.finish == "after_hold":
+            self.record_hold(frame, position, distance)
         clipped = crop.count(0) >= 16
         defer = self.wait_for_third(frame, position, crop, distance, clipped)
         floor = 64 if clipped else 32
@@ -212,7 +233,7 @@ class Tracker:
                     choices = set()
             # A moving target can outpace a capped return. Only follow a
             # farther estimate when the guarded path resolves its sign.
-            extend = (self.finish == "extend" and reachable is not None
+            extend = ((self.finish == "extend" or self.held_probe) and reachable is not None
                       and sign*(forward-target) > 32)
             if (step.ready <= frame <= int(step.start)+3
                     and position == step.origin+step.delta
@@ -251,6 +272,8 @@ class Tracker:
                     return None
                 # Move toward the chart center without assuming a defocus sign.
                 self.pending = frame, choices
+                self.held_probe = self.finish == "after_hold" and self.held_at is not None
+                self.held_at = self.last_sharp = None
                 length = PROBE
                 if self.probe_rule and clipped and 64 < distance <= 112:
                     length = {"fixed128": 128, "distance": distance,
@@ -263,6 +286,6 @@ class Tracker:
         if (returning and self.finish and abs(target-position) > MAX_STEP+32
                 and (self.finish != "triple" or min(abs(x-target) for x in before) <= 32)):
             self.remainder = step, target
-            if self.finish in ("endpoints", "interim", "extend"):
+            if self.finish in ("endpoints",) + INTERMEDIATE:
                 self.reachable = Reachable(frame, choices, floor)
         return step

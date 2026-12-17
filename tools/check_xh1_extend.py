@@ -20,15 +20,17 @@ def results(truth, trace):
             len(trace.extensions), wrong_extensions, trace.wrong_returns, error)
 
 
-def cases(scan, model, light, profile, seed):
+def cases(scan, model, light, profile, seed, *, after_hold=False):
     restart = resume_time(seed)
-    for mode in ("still", "flat", "depart", "resume"):
-        for sign in ((-1, 1) if mode in ("depart", "resume") else (0,)):
-            truth, traces, _ = episode(scan, model, light, mode, seed, sign, profile, methods=METHODS)
-            base, trial = (traces[m] for m in METHODS)
+    methods = ("local_guard", "after_hold") if after_hold else METHODS
+    modes = ("still", "flat", "depart", "resume") + (("turnback",) if after_hold else ())
+    for mode in modes:
+        for sign in ((0,) if mode in ("still", "flat") else (-1, 1)):
+            truth, traces, _ = episode(scan, model, light, mode, seed, sign, profile, methods=methods)
+            base, trial = (traces[m] for m in methods)
             if mode == "still":
                 stationary = [before(t, restart) for t in (base, trial)]
-            if mode == "depart" and stationary != [before(t, restart) for t in (base, trial)]:
+            if mode in ("depart", "turnback") and stationary != [before(t, restart) for t in (base, trial)]:
                 raise ValueError("Changed trajectory before departure")
             start = trial.extensions[0].start if trial.extensions else float("inf")
             if before(base, start) != before(trial, start):
@@ -36,7 +38,7 @@ def cases(scan, model, light, profile, seed):
             yield (mode, sign), (results(truth, base), results(truth, trial))
 
 
-def report(seeds, profiles, out, *, raw=False):
+def report(seeds, profiles, out, *, raw=False, after_hold=False):
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(("noise", "model", "light", "motion", "direction", "seed" if raw else "n",
                      *(m+"_"+field for m in METHODS for field in METRICS),
@@ -47,7 +49,7 @@ def report(seeds, profiles, out, *, raw=False):
             for light in ("normal", "dim"):
                 groups = {}
                 for seed in seeds:
-                    for key, (baseline, new) in cases(scan, model, light, profile, seed):
+                    for key, (baseline, new) in cases(scan, model, light, profile, seed, after_hold=after_hold):
                         change = baseline[0]-new[0]
                         values = (*baseline, *new, int(change > 0), int(change < 0),
                                   int(baseline[1] > new[1]))
@@ -64,8 +66,11 @@ def report(seeds, profiles, out, *, raw=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
+    parser.add_argument("--after-hold", action="store_true", help="require three focused readings before a probe")
     parser.add_argument("--raw", action="store_true", help="one row per paired seed")
     parser.add_argument("--profile", choices=PROFILES)
     args = parser.parse_args()
-    seeds = range(237000, 237100) if args.validation else range(236000, 236020)
-    report(seeds, [args.profile] if args.profile else PROFILES, sys.stdout, raw=args.raw)
+    start = 238000 if args.after_hold else 237000
+    seeds = range(start, start+100) if args.validation else range(236000, 236020)
+    report(seeds, [args.profile] if args.profile else PROFILES, sys.stdout,
+           raw=args.raw, after_hold=args.after_hold)
