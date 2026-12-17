@@ -187,6 +187,8 @@ class Review:
         self.fix = ttk.Button(side, text="Mark subject here", command=self.fix_mode)
         for col, button in enumerate((self.exclude, self.fix)):
             button.grid(row=4, column=col, sticky="ew", pady=(10, 0))
+        self.bracket = ttk.Button(side, text="Check focus bracket…", command=self.check_bracket)
+        self.bracket.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
         self.check = ttk.Button(side, text="Check picks before ranking…", command=self.check_picks)
         self.check.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         self.recent = ttk.Button(side, command=self.pick_recent)
@@ -212,6 +214,9 @@ class Review:
                 widget.grid_remove()
         self.marker.configure(text="Show RAF point" if self.point else "No RAF point")
         if reviewed:
+            self.bracket.grid_remove()
+            self.exclude.grid()
+            self.fix.grid()
             self.check.grid_remove()
             self.recent.grid()
             start = max(1, self.index-2)
@@ -222,11 +227,15 @@ class Review:
             scope = f"Frames {start}–{self.index+1}" if self.index else "Frame 1"
             self.recent.configure(text=f"{scope}  •  {result}")
         else:
+            self.exclude.grid_remove()
+            self.fix.grid_remove()
+            self.bracket.grid()
             self.recent.grid_remove()
             self.check.grid()
             recent = None
         for widget, enabled in (
             (self.choose, not busy),
+            (self.bracket, not busy and not reviewed and self.box is not None and len(self.paths) >= 3),
             (self.marker, not busy and self.point is not None and not self.zoom),
             (self.use_point, not busy and not reviewed and self.point is not None),
             (self.check, not busy and not self.revealed and self.box is not None), (self.new, not busy and bool(self.paths)),
@@ -323,6 +332,10 @@ class Review:
         self.crop(0, self.box)
         self.controls("Amber marks the recorded point. Check the blue tracking box before ranking. "
                       "The point alone cannot confirm focus.")
+
+    def check_bracket(self):
+        from .bracket_window import BracketWindow
+        return BracketWindow(self)
 
     def check_picks(self):
         from .label_window import LabelWindow
