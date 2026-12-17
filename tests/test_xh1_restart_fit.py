@@ -2,7 +2,8 @@
 import unittest
 from unittest.mock import patch
 
-from tools.check_xh1_probe import END, FRAME, LAG, RESTART_CHECK, Step, observations, replay, trial
+from tools.check_xh1_probe import (END, FIRST, FRAME, GUIDED, LAG, RESTART_CHECK, Step, fixture,
+                                   guide_trim, observations, replay, trial)
 from tools.check_xh1_restart_fit import FOLLOW, metrics
 
 
@@ -45,6 +46,25 @@ class RestartFitTests(unittest.TestCase):
                     self.assertFalse(changed.trims)
                     self.assertEqual(changed.steps, base.steps)
 
+    def test_in_flight_sign_and_inclusive_uncertainty_margin(self):
+        for delta in (-24, 24):
+            residual = 23, delta
+            for distance in (None, 72, 80, 88):
+                self.assertIsNone(guide_trim(residual, 80, distance, fixed=False))
+            self.assertEqual(guide_trim(residual, 80, 96, fixed=False), residual)
+            self.assertEqual(guide_trim(residual, 80, 64, fixed=False), (23, -delta))
+
+    def test_use_only_a_delivered_clean_in_flight_frame(self):
+        base = self.scripted("unclipped")
+        for opts in (dict(gap=21), dict(gap=21, delay=LAG*FRAME), dict(clipped=21)):
+            trace = self.scripted("guided32", **opts)
+            self.assertEqual(trace.steps, base.steps)
+        for method, delta in (("guided_trim", 24), ("guided32", 32)):
+            for measured, direction in ((40, -1), (128, 1)):
+                trace = self.scripted(method, override=(21, measured))
+                self.assertEqual(trace.steps[:2], base.steps[:2])
+                self.assertEqual(trace.trims, [Step(24.2, 1670, direction*delta)])
+
     def test_two_known_restarts_recover_only_in_original_direction(self):
         try:
             import numpy
@@ -61,3 +81,42 @@ class RestartFitTests(unittest.TestCase):
             self.assertEqual((finish.wrong_trims, center.wrong_trims), (0, 1))
             self.assertEqual(metrics(truth, finish, base)[-4:], (1, 0, 1, 1))
             self.assertEqual(metrics(truth, center, base)[-4:], (0, 0, 0, 1))
+            _, guided, _ = trial(scan, "gaussian", light, "late_return", seed, -1,
+                methods=GUIDED[2:], noise_profile=profile, durations=(.125,), end=FOLLOW)[.125]
+            for trace in guided.values():
+                self.assertEqual(trace.wrong_trims, 0)
+                self.assertEqual(metrics(truth, trace, base)[-4:], (1, 0, 1, 1))
+
+    def test_crossing_after_guide_can_be_invisible_until_the_next_move(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("requires NumPy")
+        _, scan = (s for s in observations() if s[0]["run"] == "move_1")
+        initial, ready, sign, delays, noise, render, scene, approach = fixture(
+            scan, "gaussian", "normal", "late_return", 251082, 1, noise_profile="columns")
+
+        def run(shift):
+            images = {}
+            def image(i, samples):
+                # Move the chart between the guide and first settled exposure.
+                # A target shift subtracts the same amount from relative offsets.
+                path = [(t, x-shift*min(1., max(0., (t-31)/1.875))) for t, x in samples]
+                images[i] = render(i, None, exposure=path, noise=noise[i-FIRST])
+                return images[i]
+            trace, _ = replay(initial, ready, sign, "gaussian", "guided32", delays,
+                              image, .125, approach)
+            return trace, images
+
+        original, images = run(0)
+        step, = original.trims
+        self.assertEqual((step.start, step.delta), (34.2, -32))
+        gap = scene(step.start)-step.origin
+        shift = -2*gap
+        self.assertLess(abs(shift)/1.875, 64)
+        crossed, other = run(shift)
+        self.assertEqual([i for i in images if i >= 31], [31, 33, 34])
+        self.assertEqual(images, other)
+        self.assertEqual(original.steps, crossed.steps)
+        self.assertLess(abs(gap-step.delta), 32)
+        self.assertGreater(abs(gap+shift-step.delta), 32)

@@ -4939,3 +4939,52 @@ forecast, checking departures and active error on 20–27 separately.
 Require fewer probes in tolerance without lost recoveries or later
 holds, wrong new corrections or poorer tracking. Report how many
 distinct seeds actually test the change. This is an offline chart test.
+
+### Short restart results
+
+**Reject both fixed directions.** Finishing the original move reduced
+the two known examples to errors of about 3 and 4 by frame 35 and
+held through 43. On the fresh replay it pointed away on all 21 uses.
+Only six independent seeds triggered a replacement, including 20
+variable returns and one fixed late return across their variants.
+
+| Method on those 21 paths | Wrong small moves | Probes | Late reversals | Held 36–43 | Sharp 41–43 |
+|---|---:|---:|---:|---:|---:|
+| Unclipped | 0 of 0 | 57 | 78 | 15 | 21 |
+| Toward center | 6 of 21 | 42 | 69 | 13 | 19 |
+| Finish original | 21 of 21 | 57 | 84 | 0 | 21 |
+
+Neither replacement changed active error, recovery on 28–35 or any
+departure trial. Both replaced one probe launched in tolerance. The
+other 20 probes started outside tolerance. Exchanging a probe for
+another wrong move is no improvement. Over all 19,200 trials, the
+unclipped forecast gained 87 recoveries and lost seven against local.
+It gained 98 full holds on 36–43 and lost nine, yet lost 28 final
+triples and gained only nine. Those last two metrics disagree because
+brief late recoveries count toward the final triple alone.
+
+Reproduce the four paths at d585e06 on Darwin 27.2 arm64, Python
+3.13.7 and NumPy 2.5.5. SHA-256 of the 76,800 data rows with header
+is `4f07efccb046abadbde1cb1c0d5c5396094d7639c3ace1b856f1ed7d4b954e2a`.
+
+```sh
+.venv/bin/python -m tools.check_xh1_restart_fit --validation
+```
+
+### Checking direction during the return
+
+In a follow-up on those 21 paths, the first image during the shortened
+drive measured less blur than the remaining travel to its endpoint.
+In the two original losses it measured more. Use that difference only
+as a sign check, assuming that the subject was initially on the forward
+side of the moving lens. A crossing or a later turn can invalidate it.
+
+Keep the two weak warnings and deadlines. Require a delivered,
+unclipped, in-flight exposure one period after the shortened drive
+decision. Compare its estimated distance to the remaining travel from
+the mean exposure position. If the difference exceeds half a calibration
+step (8 units), move along the drive for positive differences and
+against it for negative ones. Otherwise preserve the probe. Compare
+the same 16–32 unit size as before with a fixed 32, the largest move
+that keeps an exactly centered stationary subject within tolerance.
+Use seeds 251000–251099 with the same windows and criteria.

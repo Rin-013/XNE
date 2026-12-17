@@ -5,7 +5,7 @@ from statistics import mean
 import sys
 
 from .check_xh1_loop import END, FIRST, STOP
-from .check_xh1_probe import RESTART_CHECK, observations, trial
+from .check_xh1_probe import GUIDED, RESTART_CHECK, observations, trial
 from .check_xh1_probe_trend import MODES, PROFILES, check_shortening
 from .check_xh1_resume import LAST_STOP
 from .check_xh1_rounding_loop import before
@@ -33,7 +33,7 @@ def metrics(truth, trace, baseline):
             int(max(rest) <= 32), int(max(follow) <= 32), int(max(follow[-3:]) <= 32))
 
 
-def report(seeds, profiles, output):
+def report(seeds, profiles, output, *, methods=RESTART_CHECK):
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("noise", "model", "light", "motion", "seed", "direction", "method",
                      "shortened", "trims", "wrong_trims", "probes", "near_launches",
@@ -47,7 +47,7 @@ def report(seeds, profiles, output):
                     for seed in seeds:
                         for sign in ((0,) if mode in ("still", "flat") else (-1, 1)):
                             truth, traces, _ = trial(scan, model, light, mode, seed, sign,
-                                methods=RESTART_CHECK, noise_profile=profile,
+                                methods=methods, noise_profile=profile,
                                 durations=(.125,), end=FOLLOW)[.125]
                             base = traces["unclipped"]
                             check_shortening(traces["local_guard"], base)
@@ -60,7 +60,10 @@ def report(seeds, profiles, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
+    parser.add_argument("--guided", action="store_true")
     parser.add_argument("--profile", choices=PROFILES)
     args = parser.parse_args()
-    seeds = range(249000, 249100) if args.validation else range(240000, 240020)
-    report(seeds, [args.profile] if args.profile else PROFILES, sys.stdout)
+    start = 251000 if args.guided else 249000
+    seeds = range(start, start+100) if args.validation else range(240000, 240020)
+    report(seeds, [args.profile] if args.profile else PROFILES, sys.stdout,
+           methods=GUIDED if args.guided else RESTART_CHECK)

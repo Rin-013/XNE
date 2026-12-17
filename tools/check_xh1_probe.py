@@ -32,6 +32,7 @@ INCOMING = ("local_guard", "matched", "incoming", "matched_incoming", "matched_a
 HALF_PERIOD = ("local_guard", "matched", "half_period", "matched_half")
 UNCLIPPED = ("local_guard", "half_period", "unclipped")
 RESTART_CHECK = ("local_guard", "unclipped", "center_trim", "finish_trim")
+GUIDED = ("local_guard", "unclipped", "guided_trim", "guided32")
 
 
 def exposure(frame, duration, position, probe=None):
@@ -198,12 +199,26 @@ def incoming_return(probe, step, pending, middle, width, *, half_period=False):
     return replace(step, delta=delta)
 
 
+def clean_distance(tracker, crop):
+    if crop is None or len(crop) != 2*BAND_SIZE or crop.count(0) >= 16:
+        return None
+    return tracker.distance(crop)
+
+
 def weak_warning(tracker, crop):
     """An unclipped warning still consistent with near-focus calibration."""
-    if crop is None or len(crop) != 2*BAND_SIZE or crop.count(0) >= 16:
-        return False
-    distance = tracker.distance(crop)
+    distance = clean_distance(tracker, crop)
     return distance is not None and 32 < distance <= calibration(tracker.model)[False][-1]
+
+
+def guide_trim(residual, remaining, distance, *, fixed):
+    """Test which side of the planned stop the in-flight chart favors."""
+    if distance is None or abs(distance-remaining) <= 8:
+        return None
+    first, delta = residual
+    if fixed:
+        delta = 32 if delta > 0 else -32
+    return first, delta if distance > remaining else -delta
 
 
 def confirmed(first, middle, last, delta):
@@ -279,7 +294,8 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     delayed = method in ("two", "three")
     finish = method if method in RECOVER[1:] + GUARDS[1:] else None
     return_rule = method if method in RETURN_RULES else None
-    clean_only = method in RESTART_CHECK[1:]
+    guided = method in GUIDED[2:]
+    clean_only = method in RESTART_CHECK[1:] or guided
     half_period = method in HALF_PERIOD[2:] or clean_only
     incoming = method in INCOMING[2:] or half_period
     if method in ("matched_incoming", "matched_adaptive", "matched_half"):
@@ -328,8 +344,9 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
         check_probe = return_rule in ("corroborated", "matched") and tracker.trend is not None and i < ready
         check_return = (incoming and eligible and current and current.probe and tracker.pending
                         and i == ceil(ready+duration)-1)
-        moving = survey or check_return or check_probe or midway or recheck or ((during_probe or during_direct)
-                                                 and current.start < i-duration and i < current.ready)
+        guide = guided and residual is not None and i == int(current.start)+1
+        in_flight = (during_probe or during_direct) and current.start < i-duration and i < current.ready
+        moving = guide or survey or check_return or check_probe or midway or recheck or in_flight
         if not early and not moving and i-duration < ready:
             continue
         delay = delays[i]
@@ -342,6 +359,11 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
             samples = exposure(i, duration, position, path)
             position = mean(x for _, x in samples)
             crop = image(i, samples)
+        if guide:
+            remaining = abs(current.origin+current.delta-position)
+            residual = guide_trim(residual, remaining, clean_distance(tracker, crop),
+                                  fixed=method == "guided32")
+            continue
         if clean_only:
             # A probe starts a new three-image check. Missing or clipped
             # evidence during this probe leaves its normal return intact.
@@ -434,7 +456,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
                     adjusted = incoming_return(current, step, pending, return_image, duration,
                                                half_period=half_period)
                     if adjusted != step:
-                        if method in RESTART_CHECK[2:]:
+                        if guided or method in RESTART_CHECK[2:]:
                             residual = ceil(adjusted.ready+duration), step.delta-adjusted.delta
                         step = adjusted
                         trace.shortened.append(step)
