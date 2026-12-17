@@ -9,7 +9,10 @@ from .check_xh1_bracket import textures
 from .check_xh1_crossing import CASES, Crossing, shift
 
 
-def direction(pair):
+RAYS = [(x/6, y/6) for x in (1, 3, 5) for y in range(-5, 6, 2) if x*x+y*y <= 36]
+
+
+def disparity(pair, *, refine=False):
     """Require an unambiguous horizontal shift in both halves of a pair of views."""
     import numpy as np
 
@@ -25,27 +28,40 @@ def direction(pair):
         y = b[:, :, 8+lag:52+lag]
         power = (x*x).sum((1, 2)) * (y*y).sum((1, 2))
         scores.append((x*y).sum((1, 2)) / np.sqrt(np.maximum(power, 1)))
-    signs = []
+    shifts = []
     for row in np.array(scores).T:
         peak = int(row.argmax())
-        others = [v for j, v in enumerate(row) if abs(j-peak) >= 2 or j == 8]
-        if peak in (0, 8, 16) or row[peak] < .55 or row[peak]-max(others) < .12:
+        others = [v for j, v in enumerate(row) if abs(j-peak) >= 2 or (not refine and j == 8)]
+        if peak in (0, 16) or row[peak] < .55 or row[peak]-max(others) < .12:
             return None
-        signs.append(1 if peak > 8 else -1)
-    return signs[0] if signs[0] == signs[1] else None
+        offset = 0
+        if refine:
+            left, center, right = row[peak-1:peak+2]
+            if center <= max(left, right):
+                return None
+            offset = float(.5*(right-left)/(2*center-left-right))
+        shifts.append(peak-8+offset)
+    if not refine and shifts[0]*shifts[1] <= 0:
+        return None
+    return tuple(shifts)
 
 
-def render(texture, errors):
+def direction(pair):
+    shifts = disparity(pair)
+    if shifts is not None:
+        return 1 if shifts[0] > 0 else -1
+
+
+def render(texture, errors, *, scale=1/16):
     """Average two half discs over the exposure. Geometry is entirely synthetic."""
     import numpy as np
 
     # A quadrature grid over the right half of a unit disc. Reflect
     # horizontally for the left. Use linear interpolation on both axes.
-    rays = [(x/6, y/6) for x in (1, 3, 5) for y in range(-5, 6, 2) if x*x+y*y <= 36]
     weights = {}
     for error in errors:
-        radius = error/16
-        for u, v in rays:
+        radius = error*scale
+        for u, v in RAYS:
             dx, dy = radius*u, radius*v
             for x in (floor(dx), floor(dx)+1):
                 for y in (floor(dy), floor(dy)+1):
@@ -57,7 +73,7 @@ def render(texture, errors):
     for (x, y), weight in weights.items():
         for view, offset in zip(pair, (x, -x)):
             view += weight * texture[72-y:120-y, 64+offset:128+offset]
-    return pair / (len(errors)*len(rays))
+    return pair / (len(errors)*len(RAYS))
 
 
 def digitize(pair, seed, frame, gain=1.):

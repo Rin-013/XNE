@@ -153,7 +153,7 @@ def readings(position, crop, model):
     return set() if distance is None else candidates(position, distance)
 
 
-def intercept(step, velocity, midpoint):
+def intercept(step, velocity, midpoint, *, limits=(1024, 1792)):
     """Meet a receding target when the triangular motion ends, subject to the caps."""
     sign = 1 if step.delta > 0 else -1
     speed = min(64, velocity*sign)
@@ -163,7 +163,7 @@ def intercept(step, velocity, midpoint):
     gap = abs(step.delta) + speed*(step.start-midpoint)
     u = speed/sqrt(PROFILE.acceleration)
     distance = (u + sqrt(gap + u*u))**2
-    room = 1792-step.origin if sign > 0 else step.origin-1024
+    room = limits[1]-step.origin if sign > 0 else step.origin-limits[0]
     limit = min(distance, room, MAX_STEP)
     return replace(step, delta=sign*limit) if limit > abs(step.delta) else step
 

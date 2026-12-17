@@ -1,0 +1,164 @@
+"""Simulated paired-view feedback on the archived AF-C motion schedule, host only."""
+import argparse
+import csv
+from pathlib import Path
+import sys
+
+from .check_xh1_bracket import textures
+from .check_xh1_probe import exposure, intercept
+from .check_xh1_pupil import RAYS, digitize, disparity, render
+from .check_xh1_sequence import drives, render as archived
+from .xh1_live_view import FRAME, MOVE, RELEASE, RETURN, VISIBLE, score_tracking, track_target
+from .xh1_loop import LAG, MAX_STEP, Step, UPPER
+
+SEPARATION = 2*sum(x for x, _ in RAYS)/len(RAYS)
+DISC = 720*.06/(2*2048)
+SCALES = {"disc": DISC, "fine": 1/16, "fraction": DISC, "lead": DISC, "settled": DISC}
+PROFILES = ("fixed", "move", "reverse", "occluded")
+TIMES = range(MOVE-FRAME, RELEASE, FRAME)
+
+
+def estimate(pair, scale, *, refine):
+    """Approximate one pixel of disparity by the separation of pupil centroids."""
+    shifts = disparity(pair, refine=refine)
+    if shifts is None or abs(shifts[0]-shifts[1]) > (.5 if refine else 1):
+        return None
+    return round(sum(shifts)/2 / (scale * SEPARATION))
+
+
+def residual(pair):
+    """Fit small shifts to the horizontal brightness gradient in each half."""
+    import numpy as np
+
+    left, right = pair.astype(float).reshape(2, 2, 24, 64)
+    average = (left+right)/2
+    gradient = (average[:, :, 2:]-average[:, :, :-2])/2
+    power = (gradient*gradient).sum((1, 2))
+    if min(power) <= 0:
+        return None
+    offsets = ((left-right)[:, :, 1:-1]*gradient).sum((1, 2))/power
+    estimates = offsets/(DISC*SEPARATION)
+    if abs(estimates[0]-estimates[1]) > 16 or max(abs(estimates)) > 64:
+        return None
+    return round(float(estimates.mean()))
+
+
+def follow(initial, method, read):
+    """A separate virtual lens starts at the last pre-motion position."""
+    steps, rows = [], []
+    previous = check = None
+    for frame, tick in enumerate(TIMES):
+        last = steps[-1] if steps else None
+        position = last.sample(frame)[0] if last else initial
+        rows.append((tick, round(position)))
+        if (last and frame-.125 < last.ready) or tick+FRAME >= RELEASE:
+            continue
+        pair = read(frame, exposure(frame, .125, position))
+        error = estimate(pair, SCALES[method], refine=method in ("fraction", "lead", "settled"))
+        if error is None:
+            previous = check = None
+            continue
+        target = position+error
+        speed = 0 if previous is None else (target-previous[1])/(frame-previous[0])
+        previous = frame, target
+        if method == "settled":
+            prior, check = check, None
+            if abs(error) <= 32:
+                small = residual(pair)
+                if small is not None and abs(small) > 32 and small*error > 0:
+                    if prior is not None and abs(small-prior) <= 16:
+                        error = small
+                    else:
+                        check = small
+        delta = max(-MAX_STEP, -position, min(MAX_STEP, UPPER-position, error))
+        if abs(delta) <= 32:
+            continue
+        step = Step(frame+LAG, position, delta)
+        if method == "lead" or (method == "settled" and abs(target-position) > 32):
+            step = intercept(step, speed, frame-.125/2, limits=(0, UPPER))
+        if step.ready <= (RELEASE-TIMES.start)/FRAME:
+            steps.append(step)
+    return rows, steps
+
+
+def run(texture, seed, profile, initial, method, *, gain=1.):
+    import numpy as np
+
+    cache = {}
+    def read(frame, samples):
+        # Occlusion is a blank exposure, not an oracle signal to the estimator.
+        errors = []
+        for t, position in samples:
+            tick = TIMES.start+round(t*FRAME)
+            hidden = profile == "occluded" and MOVE <= tick < VISIBLE
+            errors.append(None if hidden else track_target(profile, tick)-position)
+        errors = tuple(errors)
+        if errors not in cache:
+            if all(d is None for d in errors):
+                cache[errors] = np.full((2, 48, 64), 128.)
+            elif any(d is None for d in errors):
+                raise ValueError("Occlusion boundary inside exposure")
+            else:
+                cache[errors] = render(texture, errors, scale=SCALES[method])
+        return digitize(cache[errors], seed, frame, gain)
+    return follow(initial, method, read)
+
+
+def summary(rows, profile):
+    score = score_tracking(rows, profile)
+    ramp = [abs(x-track_target(profile, t)) for t, x in rows
+            if (MOVE < t <= MOVE+8*FRAME and profile in ("move", "reverse"))
+            or (profile == "reverse" and RETURN < t <= RETURN+8*FRAME)]
+    # Each leg lasts eight intervals. Never join the separated legs of a reversal.
+    sustained = sum(any(max(ramp[i:i+3]) <= 32 for i in range(start, start+6))
+                    for start in range(0, len(ramp), 8))
+    return (len(ramp), sum(x <= 32 for x in ramp), score["missed_frames"],
+            score["mean_absolute_error"], score["reversals"], score["release_error"],
+            sustained, score["first_three_in_tolerance_ticks"])
+
+
+def generated():
+    """Sixteen independent multiscale textures, each at two contrast levels."""
+    import numpy as np
+    from PIL import Image
+
+    for seed in range(260100, 260116):
+        rng = np.random.default_rng(seed)
+        tile = np.zeros((192, 192))
+        for width in (12, 24, 48, 96, 192):
+            noise = rng.standard_normal((width, width)).astype("float32")
+            tile += np.asarray(Image.fromarray(noise).resize((192, 192), Image.Resampling.BILINEAR))
+        tile /= tile.std()
+        yield seed, [Image.fromarray(np.rint(128+contrast*tile).clip(0, 255).astype("uint8"))
+                     for contrast in (32, 8)]
+
+
+def report(folder, output):
+    import numpy as np
+
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(("sample", "patch", "seed", "profile", "method", "moves", "ramp_frames",
+                     "sharp_ramp", "misses", "mae", "turns", "release_error", "held_legs", "first_three_ticks"))
+    patches = list(textures(folder) if folder else generated())
+    for profile in PROFILES:
+        original = [(t, x) for t, x in archived(drives(profile), {}) if t in TIMES]
+        initial = original[0][1]
+        writer.writerow(("", "", "", profile, "archived", "", *summary(original, profile)))
+        hold = [(t, initial) for t in TIMES]
+        writer.writerow(("", "", "", profile, "hold", 0, *summary(hold, profile)))
+        for index, (sample, pair) in enumerate(patches):
+            for part, image in enumerate(pair):
+                patch = 2*index + part
+                seed = (259000+patch) if folder else (260200+index)
+                texture = np.asarray(image.convert("L"), dtype=float)
+                for name in SCALES:
+                    for label, gain in (("", 1.), ("_dim", .125)):
+                        rows, steps = run(texture, seed, profile, initial, name, gain=gain)
+                        writer.writerow((sample, patch, seed, profile, name+label,
+                                         len(steps), *summary(rows, profile)))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path, nargs="?", help="public sample folder, omit for generated textures")
+    report(parser.parse_args().folder, sys.stdout)
