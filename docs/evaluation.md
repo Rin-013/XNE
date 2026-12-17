@@ -200,3 +200,27 @@ gain. Use a 0.020 command deadband when correcting. The mirror control
 inverts observations as well as targets. Both sides start from 0.5 and
 the mirrored run adds no independent episodes. In the stop control hold
 the last moving position from tick 90 and continue sampling new noise.
+
+### Contrast produced after the last read
+
+One newer synthetic contrast output was found in each of the 20 archived
+decision windows. Treat it as privileged simulator evidence. Do not infer
+that firmware consumed it or that a camera exposes the same signal.
+
+Freeze this exploratory check before running counterfactuals. Start with
+the existing checked peak, retain its original timestamp and permit the
+newer observation only to veto a suggestion. Require the same simulated
+endpoint, positive contrast, a sample strictly before the decision and
+the existing 10% stability limit across all endpoint readings. Missing
+or inconsistent evidence means abstain. Report the new observation's
+age separately from the fit's age.
+
+For the second moving decisions under Gaussian and disc blur, start a
+synthetic retreat 0 through 8 whole frames after the last read frame,
+at 48 virtual units per frame for at most eight frames. Hold all earlier
+observations, timing and guest requests fixed. Score against the changed
+target at the request. Report retained estimates, estimates worse than
+the recorded guest destination and mean absolute error with guest fallback.
+Also keep the stationary endpoint after motion as a no-change control.
+The synthetic trajectory is used to render the extra observation and
+to score results, never to decide whether to keep an estimate.
