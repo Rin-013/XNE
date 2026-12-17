@@ -108,3 +108,21 @@ Missing frames break the streak. Split training, tuning and test sessions
 before analysis. Resample paired sessions for uncertainty. Reversals
 require calibrated travel measurements. Do not substitute simulation
 ticks or the green indicator for measured acquisition.
+
+### Frozen turn predictor and additional control
+
+Development on seeds 54000–54099 suggested that combining incoming
+and outgoing motion in one line fit was especially costly. For the
+final test freeze a seven-observation fit that mirrors past samples
+at a detected edge turn (within 0.045 of a boundary, incoming speed
+above 0.01), limits speed to 0.065, ignores command changes of at
+most 0.012 and coasts for up to two exact repeats inside the bounds.
+These assumptions reflect the synthetic generator. They have no
+calibrated physical meaning.
+
+Include a separate midrange control with the same final seeds, nominal
+noise and lens. Use a sinusoid with center 0.5, amplitude 0.3, random
+phase and period uniform from 32 to 64 ticks. This tests transfer to
+reversals without a hard boundary. Report it separately from the seven
+original scenarios. The paired intervals compare this frozen predictor
+with the five-sample method.

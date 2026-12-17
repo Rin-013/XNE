@@ -1,7 +1,6 @@
 import argparse
 import json
-from statistics import mean
-from .sim import evaluate, reactive, velocity, Config
+from .sim import episode_means, evaluate, reactive, velocity, Config
 
 def main():
     p=argparse.ArgumentParser()
@@ -19,7 +18,7 @@ def main():
     results={}
     for name, policy in policies.items():
         rows=[evaluate(policy,args.seed+i,Config()) for i in range(args.episodes)]
-        results[name]={k:mean(r[k] for r in rows) for k in rows[0]}
+        results[name]=episode_means(rows)
     print(json.dumps({"synthetic_only":True,"seed":args.seed,"episodes":args.episodes,
                       "metrics":results},indent=2))
 if __name__=="__main__":

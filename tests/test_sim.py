@@ -21,3 +21,32 @@ class TestSim(unittest.TestCase):
         self.assertAlmostEqual(estimate(1,30,100)["compute_fraction"],.3)
         with self.assertRaises(ValueError):
             estimate(0,30,100)
+
+    def test_sustained_confirmation_excludes_initial_delay_and_resets_on_miss(self):
+        from unittest.mock import patch
+        from xne.sim import episode_means
+        truth = [.5, .5, .5, .5, .8, .5, .5, .5]
+        with patch("xne.sim.episode", return_value=(truth, [.5]*8)):
+            full = evaluate(reactive, 0, Config(steps=8, horizon=2))
+            short = evaluate(reactive, 0, Config(steps=7, horizon=2))
+        self.assertEqual(full["acquisition_ticks"], 0)
+        self.assertEqual(full["sustained_ticks"], 7)
+        self.assertEqual(full["sustained_failed"], 0)
+        self.assertEqual(short["sustained_failed"], 1)
+        self.assertIsNone(episode_means([short])["sustained_ticks"])
+        self.assertEqual(episode_means([full, short])["sustained_ticks"], 7)
+
+    def test_actual_direction_reversals_ignore_pauses(self):
+        from unittest.mock import patch
+        trace = [.75, .75, .5, .25, .25, .5]
+        with patch("xne.sim.episode", return_value=(trace, trace)):
+            row = evaluate(reactive, 0, Config(steps=6, horizon=0, lens_step=.25))
+        self.assertEqual(row["reversals"], 2)
+        self.assertEqual(row["sustained_ticks"], 2)
+        self.assertEqual(row["movement"], 1)
+
+    def test_midrange_turns_do_not_hit_edges(self):
+        truth, _ = episode(123, Config(midrange=True))
+        self.assertGreaterEqual(min(truth), .2)
+        self.assertLessEqual(max(truth), .8)
+        self.assertTrue(any(a < b > c for a, b, c in zip(truth, truth[1:], truth[2:])))

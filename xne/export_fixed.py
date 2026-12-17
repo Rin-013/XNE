@@ -2,7 +2,7 @@
 import argparse,json
 from statistics import mean
 from .fixed import quantize,predict,float_predict,save_header
-from .sim import samples,Config,evaluate,reactive,velocity
+from .sim import episode_means, samples, Config, evaluate, reactive, velocity
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -26,7 +26,7 @@ def main():
     scores={}
     for name,fn in policies.items():
         rows=[evaluate(fn,a.seed+i,Config()) for i in range(a.episodes)]
-        scores[name]={k:mean(row[k] for row in rows) for k in rows[0]}
+        scores[name]=episode_means(rows)
     report={"synthetic_only":True,"mean_output_error":mean(errors),"max_output_error":max(errors),
             "seed":a.seed,"episodes":a.episodes,"metrics":scores,
             "weight_bytes":336,"bias_bytes":132,"dense_macs":336}
