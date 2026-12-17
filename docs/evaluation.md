@@ -872,3 +872,36 @@ A separate calculation verified all 504 summary rows. A second run
 of the command above reproduced the CSV byte for byte. The local
 per-trial JSONL SHA-256 is
 `af82a6d046a325e88b97ff7a235fde83b8821f6d8891d26f65023d32395fefcb`.
+
+### Longer history and preview timing trial design
+
+On development seeds 77000–77049, an eight-point line improved slow
+drift but overshot after stops. Exploratory rules switching between
+a long line and the trend estimator did not consistently preserve
+both. Isolate the effect of history length using the existing line
+fit with only its window changed from five to eight. Keep the original
+classical and neural controls. Add a matched slow stop at frame five,
+with identical onset, speed, noise and direction to the continued
+slow drift. Follow both stop types with 12 no-drive observations.
+Check the coverage and error of accepted proposals as well as overall
+error with fallback. Count paired successes where one method holds
+both the continuing and stopped cases within 32 units on all three
+frames in their respective trials.
+
+The Gaussian scan supplies nine estimates and the disc scan eight at
+100,000 ticks of synthetic preview delay. Repeat with 50,000 ticks.
+Only the disc scan gains a frame, captured 67,744 ticks before the
+decision. Recompute the prediction horizon from its age. Keep noise
+at shared ticks, decision, hypothetical travel and scoring ticks fixed.
+Score added stop observations over the same absolute 12 ticks at both
+delays. No extra observation may influence the original proposal if
+it arrives at or after the decision.
+
+Freeze validation seeds 78000–78249. Pool by light and report the
+paired delay comparison on disc alone. Use paired bootstrap intervals
+as above with seed 79000. Require improved slow-drift and paired
+success counts against both the five-point line and alpha-beta under
+both lights, with no loss in stop success, moving mean or p95 error,
+coverage or post-stop stability, before preferring a longer window.
+Check turns, hidden changes and calibration shift separately. Faster
+delivery is hypothetical. These trials measure virtual proposals only.
