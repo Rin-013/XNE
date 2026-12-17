@@ -256,6 +256,10 @@ Only offline work is currently authorized.
   Waiting for the next preview improved some final frames. It added
   no three-frame holds. Even without a correction the slow model
   missed the next recorded arrival time.
+- [x] [Predict drift before the first missed frame](docs/evaluation.md#drift-prediction-results).
+  The gentler estimate gained eight sustained holds and lost one on
+  the ramp model. Reversals can require a different lens position
+  after identical previews. Keep prediction experimental.
 - [ ] Verify available compute, memory, image inputs and deadlines.
   Measure worst-case runtime, stack, RAM, power and heat on the intended
   target under separate authorization. Mac and emulator timings cannot
@@ -266,8 +270,8 @@ Only offline work is currently authorized.
 - [ ] Test automatic return to stock on low confidence, lost input,
   overload, timeout and failure. Exercise watchdog, manual abort, lens
   limits, rate limits and recovery in the emulator. Verify the next
-  firmware-driven decision after interruption. Check whether drift
-  can be caught before the first missed frame without delaying the guest.
+  firmware-driven decision after interruption. Test whether a later
+  preview can resolve reversals without delaying the guest.
 - [ ] After recovery proof and explicit approval, test temporary,
   observation-only execution first. Verify removal and return to stock.
   Physical lens control requires separate approval and calibrated bounds.

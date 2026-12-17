@@ -3302,3 +3302,54 @@ the previous window limit and dwell. Count gains and losses on the
 primary outcome separately for continued motion, stops and reversals.
 Check stationary movement, guest readiness and arrival. Resample
 whole seeds with seed 200000. Do not change the default on a tradeoff.
+
+### Drift prediction results
+
+**Keep prediction optional.** On the ramp profile, doubling the predicted
+rate gained five more holds on continuing motion but lost eight more
+on reversals. The [paired results](../evidence/xh1-af-tail-drift.csv)
+compare 800 trials of each kind per profile. Counts are three-frame
+holds with the next request accepted. Gains and losses compare with
+waiting on the same trial. Drift uses the one-period estimate and
+lead doubles it. Hold and wait had identical success counts.
+
+| Profile | Method | Moving | Stop | Reverse | Total / 2400 | Gains | Losses |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Ramp | Wait | 56 | 216 | 140 | 412 | — | — |
+| Ramp | Drift | 62 | 218 | 139 | 419 | 8 | 1 |
+| Ramp | Lead | 67 | 218 | 131 | 416 | 13 | 9 |
+| Pause | Wait | 56 | 216 | 140 | 412 | — | — |
+| Pause | Drift | 61 | 218 | 140 | 419 | 7 | 0 |
+| Pause | Lead | 62 | 218 | 140 | 420 | 8 | 0 |
+| Slow | All four | 0 | 0 | 76 | 76 | 0 | 0 |
+
+The ramp drift gain was 0.29 percentage points (95% paired interval
+0.00 to 0.62). Every changed success was in normal light. All
+stationary and flat results matched wait, including one stationary
+correction per profile and no flat launches. No request was busy.
+The slow profile still arrived late on every return. Both predictions
+started one wrong-way correction there on the same reversal.
+
+For example, on seed 199049 with positive motion, normal light,
+Gaussian blur and ramp travel, the last preview ended at 3.61573.
+The reversal at 3.75 was still invisible. By 5.61573 the continuing
+target was at 1489.01 and the reversing one at 1420.25. Their
+separation exceeded the full 64-unit tolerance band. Lead reached
+1458 rounded, gaining the continuing hold and losing the reversal.
+No single lens position could keep both sharp. Test a later preview
+before the next command to resolve this ambiguity. These are synthetic
+positions on an archived schedule. Guest AF lock remains unverified.
+
+Reproduce at `2c1573c` with the same environment as the short tracking
+run. The clipping flag uses the chart rule of at least 16 zero samples.
+
+```sh
+python -m tools.check_xh1_tail_focus --trend --validation > artifacts/tail-drift.csv
+cmp artifacts/tail-drift.csv evidence/xh1-af-tail-drift.csv
+```
+
+Two reports matched. Separate aggregation verified 240 rows from
+38,400 paths. Local path CSV SHA-256 was
+`4b48beaaa6c09ce4cc0bdec0c1c871a98eb4df231e3f89d645fd83a5feb64025`.
+All 270 tests passed. Both seed 42 benchmarks with 40 episodes and
+the earlier interruption, window and short tracking tables reproduced.
