@@ -1347,3 +1347,41 @@ An independent calculation from the two archived forecast logs
 verified all 560 rows and checked the rate bounds. This is a
 post hoc comparison. Test on new episodes with acceleration and
 settling constraints before interpreting the gains as usable tracking.
+
+### Acceleration and settling trial design
+
+Freeze the next comparison before generating validation data. Use
+development seeds 90000–90049 and validation seeds 91000–91249.
+Keep the two archived scan timings, lighting conditions, jitter and
+loss schedules, forecast methods and ten motions from the path test.
+Add a matched turn and stop with the change uniformly between capture
+four and six using NumPy default_rng([seed, 4]). Keep predictions and
+all three scoring ticks fixed across lens profiles. Include missed
+destinations in scoring even if travel has not finished.
+
+Begin at rest at 2048. Use the [virtual cubic approach](xh1-startup-analysis.md#virtual-lens-travel)
+for at least 3.6 periods, lengthening it to respect peak speed and
+acceleration. A 768-unit cubic move in 3.6 periods peaks at 320 units
+per period and about 356 units per period squared. Use caps of 320
+and 360 with either zero or a quarter-period pause. Stress with caps
+of 240 and 180 and a half-period pause. These are synthetic sensitivity
+checks without physical calibration. The pause is a minimum rest
+between approach and tracking. It does not model optical vibration.
+
+Compare holding either forecast with tracking at up to 32 or 64 units
+per period. Start from zero velocity after the pause and accelerate
+to the requested rate. Reserve stopping distance and brake by the
+virtual limits. Begin braking no later than three periods into tracking.
+Test one alternative at rate 64 that offsets the approach endpoint by
+the requested velocity times the pause plus half the ramp duration.
+Use no future measurements. Preserve the recorded fallback under the
+same constraints. Check ideal motion separately on the same cases.
+
+Primary comparison is the turn fit with clipping check on frame-five
+turns, 64-unit tracking versus both holds with the quarter-period pause.
+Require more three-frame successes and lower mean frame error than both
+holds in each light without losing successes on either the frame-five
+or slow stops. Report losses as well as gains, p95 frame error, travel,
+reversals and unfinished approaches. Resample paired seeds together
+as above with seed 92000. Report off-grid changes, hidden turns and
+the other predictors separately. Keep paths offline.
