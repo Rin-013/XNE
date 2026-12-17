@@ -154,6 +154,11 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Compare contrast changes with waiting one frame](docs/evaluation.md#sharp-chart-departure-results).
   All three rules reduced unnecessary searches at rest but missed more
   recoveries in some moving scenes. Keep the existing controller.
+- [x] [Shorten ambiguous focus probes](docs/evaluation.md#shorter-probe-results)
+  and [check disputed finishing moves](docs/evaluation.md#disputed-finishing-move-results).
+  Shorter probes helped after motion resumed but missed more stationary
+  recoveries. The extra check missed a wrong finish on a fresh trial.
+  Keep both changes experimental.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

@@ -2944,3 +2944,54 @@ to recovery failures, late reversals and stationary holds. A veto
 can leave the lens short of a moving target. Require no increase in
 failures for any dim motion branch and noise profile before considering
 a change.
+
+### Disputed finishing move results
+
+**Leave the veto off.** It caught the original counterexample but
+withheld 19 correctly directed moves and missed the only wrong finish
+on [fresh trials](../evidence/xh1-af-finish-veto.csv). Six previously
+successful recoveries failed and two earlier failures recovered.
+Direction here is evaluated at command start. A subject can subsequently
+cross the intended position.
+
+| Dim scene | Episodes | Withheld | Failures, control → veto | Late reversals, control → veto |
+|---|---:|---:|---:|---:|
+| Stationary | 600 | 0 | 120 → 120 | 172 → 172 |
+| Departure | 1,200 | 6 | 789 → 791 | 1,339 → 1,342 |
+| Resumed motion | 1,200 | 6 | 681 → 682 | 768 → 770 |
+| Frozen after turns | 1,200 | 7 | 476 → 477 | 534 → 538 |
+
+The failure increases were all under signal-dependent noise without
+column offsets. The 95% paired intervals for changes in failure rate
+were 0 to +0.42 percentage points on departure, −0.33 to +0.58 on
+resumption and 0 to +0.25 after turns. This experiment provides
+little evidence about the frequency of rare wrong finishes.
+Normal-light paths were identical and flat crops started no moves.
+
+In the missed case (seed 163035, dim Gaussian, resumed motion, sign +1,
+column offsets), the lens was at 1644.98. At 25.2 the target was already
+behind it at 1620.09. The controller ordered +144. At frames 24 and 25
+the phase-specific fit reported 144 and the pooled fit 96. Both indicated
+substantial defocus, so the extra check permitted the move.
+
+A diagnostic held the lens, scene, exposure and random pixel noise
+fixed and zeroed just the additive column offsets before clipping.
+At frame 25 the two estimates fell to 96 and zero. On seed 161019 at
+frame 24 the same ablation changed 112 and zero to 96 and zero.
+The simulated column offsets contributed to the error. Removing them
+alone left a large error in one estimate on both frames. A next test
+could use the two bands' shared columns to estimate this bias without
+access to the simulated noise. Real X-H1 sensor noise remains unknown.
+
+Reproduce at `5e56faf` using the same Mac environment as the probe
+length study.
+
+```sh
+python -m tools.check_xh1_resume --veto --validation > artifacts/finish-veto.csv
+cmp artifacts/finish-veto.csv evidence/xh1-af-finish-veto.csv
+```
+
+Two runs matched. Independent rescoring checked 19,200 virtual paths
+and 120 rows. The previous length study reproduced. Local trace SHA-256
+was `66ed9187943ec365c8f8762f4d255ae3dbb164492f9a35cfd5897cad33190465`.
+All 236 tests and both seed 42 benchmarks (40 episodes each) passed.
