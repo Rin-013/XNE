@@ -774,3 +774,47 @@ On Darwin 27.2.0 arm64, all 264 tests passed. Both reports, the
 previous 1,548 approach interruptions and the 24,000-trial travel
 comparison reproduced byte for byte. Both 40-episode seed 42
 benchmarks matched prior results with NumPy 2.5.5 and PyTorch 2.15.0.
+
+### Gaussian peak on ARM
+
+Commit `033729c` adds an experimental fit for the eight-pixel Gaussian
+grating. The original fit remains the default. For this model the
+logarithm of the contrast is a quadratic in position. The [C observer](../runtime/peak.c)
+uses repeated squaring for 12 fractional bits of log base two, then
+interpolates the three values around the maximum. Four to seven positive
+samples, a unique peak and the existing stable endpoint are required.
+
+For every sample at distance d from the rounded estimate, add back
+the calibrated loss in log units. The coefficient is π²/(2 × 1024²
+× ln 2), rounded to 7290 in Q30. Reject a spread above 622 Q12 units
+(approximately a 10% drop). This requires consistent shape across
+the scan. A moving or unrelated scene can still pass it. The Mac
+watchdog recomputes the answer using Python's log2 and rational
+interpolation, and requires exact agreement with the selected position.
+Disagreement retains the original guest request.
+
+Rebuild the [ARM test](#arm-execution-check) with current headers.
+The standard entry exercises both fits. The isolated
+`xne_test_gaussian` entry replays just the new fit and selector.
+On the local Cortex-A7 Unicorn test with seed 123 fixture weights,
+the full pipeline returned 0x584e0200 after 7,730,719 emulated
+instructions, restored SP and reached 368 bytes of observed stack
+depth including the test callers. The flat XNE test image SHA-256
+was `fe67948d347b34a70226de1a6f27eccf3ea27a81194f375b46798debd5649309`.
+
+The [20 new return records](../evidence/xne-arm-gaussian-returns.csv)
+came from the local supervisor at the selector boundary. Only tokens
+4 and 8 changed position, both to 2816 in Q12 (1408 virtual units).
+All nine fault scenarios kept the guest destination on every request.
+The separate Mac tests rejected every single-bit position corruption
+and cross-swapped proposals. Native C and Python agreed on 6,020
+archived and perturbed inputs, 50,000 random scans and 50,000 synthetic
+Gaussian scans with up to 5% independent uniform perturbations
+(seeds 159000 and 224000 respectively). This is sampled agreement.
+
+For tokens 4 and 8 the original fit took 333 emulated instructions
+and the log fit took 1,329. The latter needed 1,338 to reject the
+delayed disc candidate. The 512-instruction budget covers only
+selection, which took 127 instructions on the changed requests.
+These counts give no physical timing guarantee. See the
+[paired approach results](evaluation.md#centering-results).

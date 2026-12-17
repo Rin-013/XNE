@@ -178,6 +178,11 @@ and recovery are open feasibility questions. There is no installable build.
   added six sharp frames but omitted a guest request. [Finer chart
   detail](docs/evaluation.md#finer-grating-results) improved normal-light
   holds. Slow departures still fooled every rule. Keep the guest path unchanged.
+- [x] [Center the approach using calibrated contrast](docs/evaluation.md#centering-results).
+  The optional [ARM log fit](docs/embedded-runtime.md#gaussian-peak-on-arm)
+  reduced mean error on one moving history and kept the later guest scan.
+  Sharp frame count stayed at three. Slow drift results depended on direction,
+  and dim departures regressed.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

@@ -3803,3 +3803,51 @@ only two eligible archived requests have identical contrast samples.
   opportunity for both directions, stops and dim light. Centering
   changes how long a moving subject stays in range. Distinguish
   this effect from improvements to motion detection.
+
+### Centering results
+
+Run `.venv/bin/python -m tools.check_xh1_center` for the
+[paired output](../evidence/xh1-af-center.txt). The
+[ARM log fit](embedded-runtime.md#gaussian-peak-on-arm) chose 1408
+instead of 1434 on move and occluded. These runs share a scan.
+The guest originally requested 1278. Keeping all later drives, mean
+absolute error over 32 frames changed from 436.03 (guest) to
+437.25 (original fit) or 432.44 (log fit). Both fits yielded three
+sharp frames followed by the same rescan and final error of 640.
+Fixed and reverse stayed unchanged.
+
+When motion resumed at the approach request, the log fit got one
+of three settled frames within tolerance in either slow direction.
+The original fit got zero at −8 and all three at +8. Neither got
+any at ±48. The original offset happened to anticipate positive
+motion. Centering alone does not predict travel.
+
+In 1,000 synthetic scans per condition, noise-free Gaussian mean
+error fell from 185.054 to 182.915 but misses increased from 541
+to 553. The displacement limit rejects some accurate estimates.
+At 5% relative score noise, mean error rose from 199.19 to 210.425.
+With either 10% blur scale change or disc blur, the log fit rejected
+every proposal. Fallback at 1278 missed 882 targets in each case.
+
+For renewed motion after arrival, the following counts use the
+separate seven-sample stationary experiment. Each row pools 100
+paired sequences. A retained sample passed the fine rule while
+within tolerance. The wrong column counts accepted samples outside
+tolerance. Denominators count all opportunities, including after
+the observer stopped. The two arms see different optical errors.
+
+| Scene and motion | Original retained | Centered retained | Original wrong | Centered wrong |
+|---|---:|---:|---:|---:|
+| Normal, still | 646/700 | 700/700 | — | — |
+| Normal, −8 | 95/100 | 438/500 | 28/600 | 1/200 |
+| Normal, +8 | 665/700 | 438/500 | — | 1/200 |
+| Dim, still | 253/700 | 340/700 | — | — |
+| Dim, −8 | 59/100 | 234/500 | 63/600 | 24/200 |
+| Dim, +8 | 287/700 | 234/500 | — | 24/200 |
+
+The centered lens has equal error magnitudes in opposite directions
+and shares noise draws, so the two centered results are duplicates.
+In dim light at ±48 it also renewed incorrectly on 16 of 600
+opportunities per direction, up from zero. Keep the log fit opt-in
+for calibrated virtual scans only. No change to guest control or
+real-camera behavior was tested.
