@@ -5,6 +5,20 @@ from tools.check_xh1_chart import trial
 
 
 class ForecastTests(unittest.TestCase):
+    def test_slow_drift_continues_after_frame_five_and_arrival(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("noise generation requires numpy")
+        for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
+            _, scan = [s for s in observations() if s[0]["run"] == name]
+            for sign in (-1, 1):
+                arrival, frames, _, _ = episode(scan, model, "normal", sign, 74000, "slow")
+                self.assertGreater(sign * (frames[0] - arrival), 0)
+                delta = sign * (frames[1] - frames[0])
+                self.assertTrue(2 <= delta <= 12)
+                self.assertAlmostEqual(delta, sign * (frames[2] - frames[1]))
+
     def test_motion_ramp_and_missing_input(self):
         samples = [1024, 1024, 1040, 1056, 1040, None, 1500]
         rows = list(track(samples, 4, fixed=lambda f: .75, motion=True))

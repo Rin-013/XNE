@@ -64,11 +64,14 @@ def episode(scan, model, light, direction, seed, mode, neural=None, fixed=None, 
         raise ValueError("Expected the second scan with verified hold at 2048")
     rng = np.random.default_rng(seed)
     intermediate = np.random.default_rng([seed, 1])
-    early = mode in ("stop", "reverse", "slow")
-    start = row["read"] + rng.uniform(0, 2 if early else 8)*FRAME
+    early_change = mode in ("stop", "reverse")
+    onset_limit = 2 if early_change or mode == "slow" else 8
+    start = row["read"] + rng.uniform(0, onset_limit)*FRAME
     speed = rng.uniform(2, 12) if mode == "slow" else rng.uniform(16, 64)
     phases = rng.uniform(0, math.tau, size=2)
-    change = (frame + 5*FRAME if early else decision if mode.startswith("late_") else math.inf)
+    change = frame + 5*FRAME if early_change else math.inf
+    if mode.startswith("late_"):
+        change = decision
 
     def target(tick):
         return target_at(tick, start, speed, direction, change, mode)
