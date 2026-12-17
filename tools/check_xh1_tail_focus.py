@@ -5,18 +5,31 @@ from math import ceil, tau
 import socket
 from statistics import mean
 import sys
+from typing import NamedTuple
 
 from .check_xh1_chart import chart
 from .check_xh1_delivery import schedules as delivery
 from .check_xh1_forecast import TRAVEL
 from .check_xh1_interrupt import FRAME, PROFILES, launch
 from .check_xh1_tail import replay_guest, schedules
-from .xh1_chart import defocus
+from .xh1_chart import defocus, measure
 from .xh1_loop import Reachable, candidates
 
 METHODS = ("hold", "long", "short", "wait")
 TREND = ("hold", "wait", "drift", "lead")
+DEFERRED = ("delay", "growth", "fine")
+LATER = ("hold", "wait", "lead", *DEFERRED)
 MODES = ("still", "moving", "stop", "reverse", "flat")
+
+
+class Preview(NamedTuple):
+    capture: float
+    arrival: float
+    rate: int
+    drift: int
+    distance: int
+    history: Reachable
+    fine: float | None
 
 
 def target(time, velocity, onset, mode):
@@ -55,8 +68,8 @@ def drift_rate(window, endpoint):
     return max(-32, min(32, round((c-a)/2)))
 
 
-def updates(motion, times, seed, truth, model, light, flat):
-    """Render only through the first arrival frame. Reuse the same crops in every arm."""
+def updates(motion, times, seed, truth, model, light, flat, *, later=False):
+    """Render the uncorrected approach. Each arm reads only until its first move."""
     import numpy as np
 
     rng = np.random.default_rng([seed, 9])
@@ -85,8 +98,9 @@ def updates(motion, times, seed, truth, model, light, flat):
         history = (Reachable(i, possible, floor) if history is None
                    else history.advance(i, possible, floor))
         window = window[-3:] + [history]
-        yield (t, t + delay/FRAME, rate_for(history, motion.endpoint),
-               drift_rate(window, motion.endpoint))
+        fine = measure(crop)[0] if later and floor == 32 and t >= motion.duration else None
+        yield Preview(t, t + delay/FRAME, rate_for(history, motion.endpoint),
+                      drift_rate(window, motion.endpoint), distance, history, fine)
 
 
 def decision(motion, times, readings, wait, multiplier=0):
@@ -99,13 +113,31 @@ def decision(motion, times, readings, wait, multiplier=0):
     update = readings[index]
     if update is None:
         return None
-    capture, arrival, rate, drift = update
+    capture, arrival, rate, drift = update[:4]
     rate = rate or multiplier * drift
     if wait:
         start = max(start, arrival + 1/FRAME)
     if not rate or not start-1 < capture <= arrival < start:
         return None
     return capture, arrival, rate, start
+
+
+def deferred(motion, first, later, method):
+    """Check a motion hypothesis against a fresh preview before launching once."""
+    if (first is None or first.rate or not first.drift or later is None
+            or first.fine is None or later.fine is None
+            or later.history.frame != first.history.frame + 1
+            or not first.capture <= first.arrival < later.capture <= later.arrival
+            or not any((y-motion.endpoint)*first.drift > 0 for y in later.history.choices)):
+        return None
+    if method == "growth" and later.distance <= first.distance:
+        return None
+    if method == "fine" and later.fine >= first.fine:
+        return None
+    start = max(motion.restart, later.arrival + 1/FRAME)
+    if start >= later.capture + 1:
+        return None
+    return later.capture, later.arrival, 2*first.drift, start
 
 
 def trial(record, row, profile, model, light, mode, seed, sign, *, methods=METHODS):
@@ -121,6 +153,7 @@ def trial(record, row, profile, model, light, mode, seed, sign, *, methods=METHO
     offset = (-request % FRAME)/FRAME
     first = ceil(TRAVEL/FRAME - offset)
     renders = [offset+i for i in range(first, first+3)]
+    later = any(name in DEFERRED for name in methods)
     results = {}
     for method in methods:
         channel, peer = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
@@ -130,12 +163,16 @@ def trial(record, row, profile, model, light, mode, seed, sign, *, methods=METHO
                 raise ValueError("Expected an independently verified approach")
             if method == "hold":
                 last = ceil(drive.motion.duration - offset)
-                times = [offset+i for i in range(last+1)]
-                readings = list(updates(drive.motion, times, seed, truth, model, light, mode == "flat"))
+                end = max(first+1, last) if later else last
+                times = [offset+i for i in range(end+1)]
+                readings = list(updates(drive.motion, times, seed, truth, model, light,
+                                        mode == "flat", later=later))
             else:
                 multiplier = {"drift": 1, "lead": 2}.get(method, 0)
                 update = decision(drive.motion, times, readings,
-                                  method in TREND, multiplier)
+                                  method not in ("long", "short"), multiplier)
+                if update is None and method in DEFERRED and last == first:
+                    update = deferred(drive.motion, readings[last], readings[last+1], method)
                 if update is not None:
                     capture, arrival, rate, start = update
                     drive.start_tracking(rate, capture=capture, arrival=arrival,
@@ -178,9 +215,14 @@ def report(seeds, output, *, methods=METHODS):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
-    parser.add_argument("--trend", action="store_true", help="test anticipation on separate seeds")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--trend", action="store_true", help="test anticipation on separate seeds")
+    group.add_argument("--later", action="store_true", help="check drift with a later preview")
     args = parser.parse_args()
-    if args.trend:
+    if args.later:
+        report(range(202000, 202100) if args.validation else range(201000, 201010),
+               sys.stdout, methods=LATER)
+    elif args.trend:
         report(range(199000, 199100) if args.validation else range(198000, 198010),
                sys.stdout, methods=TREND)
     else:

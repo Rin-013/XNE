@@ -3,8 +3,8 @@ import os
 import socket
 import unittest
 
-from tools.check_xh1_tail_focus import (PROFILES, Reachable, decision, drift_rate, launch,
-                                        rate_for, schedules, target, trial)
+from tools.check_xh1_tail_focus import (LATER, PROFILES, Preview, Reachable, decision, deferred,
+                                        drift_rate, launch, rate_for, schedules, target, trial)
 from tools.xh1_travel import FRAME, plan
 
 
@@ -58,9 +58,40 @@ class DecisionTests(unittest.TestCase):
             self.assertEqual(len({target(time, -40, 1, mode) for mode in modes}), 1)
         self.assertEqual([target(4.75, -40, 1, mode) for mode in modes], [1258, 1298, 1338])
 
+    def test_postponed_prediction_requires_a_fresh_compatible_reading(self):
+        m = plan(1434, 1434, PROFILES["pause"], 0)
+        first = Preview(3.61, 3.7, 0, -14, 32, Reachable(3, {1402, 1466}, 32), .87)
+        last = Preview(4.61, 4.7, 0, 0, 32, Reachable(4, {1402, 1466}, 32), .86)
+        self.assertIsNone(deferred(m, first, last, "growth"))
+        self.assertIsNone(deferred(m, first, last._replace(fine=.87), "fine"))
+        self.assertEqual(deferred(m, first, last, "fine"), (4.61, 4.7, -28, 4.7+1/FRAME))
+        for bad in (None, last._replace(fine=None), last._replace(arrival=5.61),
+                    last._replace(history=Reachable(4, {1466}, 32)),
+                    last._replace(history=Reachable(5, {1402}, 32))):
+            self.assertIsNone(deferred(m, first, bad, "delay"))
+        self.assertIsNone(deferred(m, first._replace(rate=-40), last, "delay"))
+
 
 @unittest.skipUnless(os.name == "posix", "Local ARM return replay")
 class HandoffTests(unittest.TestCase):
+    def test_later_preview_resolves_reversal_after_a_continuing_target_has_escaped(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("synthetic crops require NumPy")
+        record, row = next(schedules())
+        def run(mode):
+            return trial(record, row, PROFILES["ramp"], "gaussian", "normal",
+                         mode, 199049, 1, methods=LATER)
+        moving, reversal = run("moving"), run("reverse")
+        self.assertTrue(moving["lead"][0])
+        self.assertFalse(reversal["lead"][0])
+        self.assertFalse(reversal["delay"][0])
+        for method in ("growth", "fine"):
+            self.assertEqual(moving[method][:3], (False, False, True))
+            self.assertEqual(reversal[method], reversal["hold"])
+            self.assertFalse(moving[method][6] or moving[method][-1])
+
     def test_delayed_start_respects_pause_and_original_expiry(self):
         record, _ = next(schedules())
         channel, peer = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)

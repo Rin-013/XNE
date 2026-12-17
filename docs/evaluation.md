@@ -3353,3 +3353,36 @@ Two reports matched. Separate aggregation verified 240 rows from
 `4b48beaaa6c09ce4cc0bdec0c1c871a98eb4df231e3f89d645fd83a5feb64025`.
 All 270 tests passed. Both seed 42 benchmarks with 40 episodes and
 the earlier interruption, window and short tracking tables reproduced.
+
+### Checking a prediction with the next preview
+
+Use seeds 202000–202099 after exploring 201000–201099 and the prior
+reversal example. Compare hold, wait and lead with two ways to defer
+only the speculative part of lead. Retain the ordinary wait correction
+when the candidates agree outside tolerance. Use a single move per
+trial. Never extend a move past feedback expiry or restart an aborted
+controller.
+
+For the two faster profiles, keep the lens at the endpoint for the
+second preview at 4.61573. Treat the earlier drift as a hypothesis.
+Require a fresh unclipped estimate with a reachable candidate on the
+predicted side. In the delay control apply twice the earlier rate.
+In the growth test also require the unsigned defocus estimate to
+increase. Skip on a lost frame. Do not defer beyond the second scored
+frame. On slow there is no eligible second preview so retain only the
+ordinary wait correction. Do not use the next guest timestamp to plan
+motion.
+
+Use the previous three-frame outcome with acceptance of the next
+request. Compare gains and losses against wait and lead by mode,
+including losses before the correction can begin. Check stationary
+and flat controls, wrong direction outside tolerance, extra travel,
+guest availability and return arrival. Resample whole seeds 2,000
+times with seed 203000. Keep the default unchanged if there are
+tradeoffs.
+
+Include a third delayed rule, fine, using a decrease in the measured
+eight-pixel chart harmonic instead of growth in the quantized defocus
+estimate. The Gaussian calibration table has the same response at
+0, 16 and 32. A small change can also be sensor noise. Use the same
+eligibility checks and no tuned threshold.
