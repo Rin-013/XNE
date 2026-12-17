@@ -3,7 +3,7 @@ import argparse
 import csv
 import sys
 from dataclasses import dataclass, field, replace
-from math import sqrt
+from math import ceil, sqrt
 from statistics import mean
 
 from .calibrate_xh1_restart import calibration
@@ -28,6 +28,7 @@ VETO = ("local_guard", "pooled_veto")
 COLUMNS = ("local_guard", "full", "shared")
 EARLY = ("local_guard", "shared") + EARLY_RESTART
 DURATIONS = (.125, .5)
+INCOMING = ("local_guard", "matched", "incoming", "matched_incoming", "matched_adaptive")
 
 
 def exposure(frame, duration, position, probe=None):
@@ -125,6 +126,10 @@ class RecoveryTrace(ArrivalTrace):
     wrong_starts: list[float] = field(default_factory=list)
     returns: list[Step] = field(default_factory=list)
     wrong_returns: int = 0
+    shortened: list[Step] = field(default_factory=list)
+    resized: list[Step] = field(default_factory=list)
+    wrong_probes: int = 0
+    wrong_shortened: int = 0
     redirects: list[Step] = field(default_factory=list)
     wrong_redirects: int = 0
     arrived: int = 0
@@ -153,6 +158,35 @@ def intercept(step, velocity, midpoint):
     room = 1792-step.origin if sign > 0 else step.origin-1024
     limit = min(distance, room, MAX_STEP)
     return replace(step, delta=sign*limit) if limit > abs(step.delta) else step
+
+
+def incoming_return(probe, step, pending, middle, width):
+    """Shorten a long return only when the estimated target is coming toward us."""
+    prior, before = pending
+    frame = ceil(probe.ready+width)
+    if (not probe.probe or probe.start != prior+LAG or step.start != frame+LAG
+            or step.origin != probe.origin+probe.delta or step.delta*probe.delta >= 0
+            or not PROBE < abs(step.delta) < MAX_STEP or not middle):
+        return step
+    # The last pre-settle image can include the end of the mandatory pause.
+    gap = frame-1-prior
+    mid = match(before, middle, gap)
+    if mid is None:
+        return step
+    first = match({mid}, before, gap)
+    target = step.origin+step.delta
+    if first is None or match({mid}, candidates(step.origin, abs(step.delta)), 1) != target:
+        return step
+    v1, v2 = (mid-first)/gap, target-mid
+    velocity = (target-first)/(frame-prior)
+    if (v1*v2 <= 0 or abs(v1-v2) > 32 or not 32 <= abs(velocity) <= 64
+            or velocity*step.delta >= 0):
+        return step
+    # Aim at the first fully settled observation of the proposed drive.
+    delta = step.delta + velocity*(ceil(step.ready+width)-frame)
+    if delta*step.delta <= 0 or abs(delta) <= 32:
+        return step
+    return replace(step, delta=delta)
 
 
 def confirmed(first, middle, last, delta):
@@ -228,9 +262,12 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     delayed = method in ("two", "three")
     finish = method if method in RECOVER[1:] + GUARDS[1:] else None
     return_rule = method if method in RETURN_RULES else None
+    incoming = method in INCOMING[2:]
+    if method in ("matched_incoming", "matched_adaptive"):
+        return_rule = "matched"
     if method == "probe_lead":
         return_rule = "corroborated"
-    local_guard = method in ANCHOR + LENGTHS + VETO + COLUMNS + EARLY_RESTART or return_rule is not None
+    local_guard = incoming or method in ANCHOR + LENGTHS + VETO + COLUMNS + EARLY_RESTART or return_rule is not None
     if local_guard:
         finish = "interim"
     if method in ("extend",) + HOLD_RULES:
@@ -253,6 +290,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     middle = set() if method == "three" else None
     refresh_frame = target = None
     queued = []
+    return_image = None
     for i in range(FIRST, END+1):
         current = trace.steps[-1] if trace.steps else None
         position = current.sample(i)[0] if current else initial[i-FIRST]
@@ -267,7 +305,9 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
         recheck = i == refresh_frame and len(trace.steps) == 1 and (delayed or i-duration < ready)
         survey = finish in INTERMEDIATE and tracker.remainder is not None and i < ready
         check_probe = return_rule in ("corroborated", "matched") and tracker.trend is not None and i < ready
-        moving = survey or check_probe or midway or recheck or ((during_probe or during_direct)
+        check_return = (incoming and current and current.probe and tracker.pending
+                        and i == ceil(ready+duration)-1)
+        moving = survey or check_return or check_probe or midway or recheck or ((during_probe or during_direct)
                                                  and current.start < i-duration and i < current.ready)
         if not early and not moving and i-duration < ready:
             continue
@@ -284,8 +324,12 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
         if survey:
             tracker.survey(i, position, crop)
             continue
-        if check_probe:
-            tracker.survey_probe(i, position, crop)
+        if check_probe or check_return:
+            if check_probe:
+                tracker.survey_probe(i, position, crop)
+            if check_return:
+                d = tracker.distance(crop) if crop is not None and len(crop) == 2*BAND_SIZE else None
+                return_image = candidates(position, d) if d is not None else None
             continue
         if midway:
             middle = readings(position, crop, model)
@@ -328,7 +372,16 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
         else:
             pending = tracker.pending
             trend = tracker.trend
+            reading = tracker.last_reading
             step = tracker.observe(i, position, crop)
+            if (method == "matched_adaptive" and step and step.probe and current
+                    and trace.redirects and current is trace.redirects[-1]
+                    and i == ceil(current.ready+duration)+1 and reading
+                    and reading[:2] == (i-1, position)):
+                distance = tracker.last_reading[2]
+                if abs(distance-reading[2]) <= 16 and distance < abs(step.delta):
+                    step = replace(step, delta=distance if step.delta > 0 else -distance)
+                    trace.resized.append(step)
             if tracker.redirected and method == "probe_lead":
                 velocity = (step.origin+step.delta-trend.target)/(i-trend.frame)
                 step = intercept(step, velocity, i-duration/2)
@@ -337,6 +390,11 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
             if tracker.retreated:
                 trace.retreats.append(i)
             if finish and pending and i - pending[0] <= 3 and step and not step.probe:
+                if incoming:
+                    adjusted = incoming_return(current, step, pending, return_image, duration)
+                    if adjusted != step:
+                        step = adjusted
+                        trace.shortened.append(step)
                 trace.returns.append(step)
                 if tracker.redirected:
                     trace.redirects.append(step)
@@ -352,6 +410,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
                 if tracker.extended_return:
                     trace.extensions.append(step)
         if step:
+            return_image = None
             trace.steps.append(step)
             ready = step.ready
     return trace, queued
@@ -393,6 +452,10 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS,
                                       if (scene(s.start)-s.origin)*s.delta <= 0]
                 trace.wrong_returns = sum((scene(s.start)-s.origin)*s.delta <= 0
                                           for s in trace.returns)
+                trace.wrong_probes = sum((scene(s.start)-s.origin)*s.delta <= 0
+                                         for s in trace.steps if s.probe)
+                trace.wrong_shortened = sum((scene(s.start)-s.origin)*s.delta <= 0
+                                            for s in trace.shortened)
                 trace.wrong_redirects = sum((scene(s.start)-s.origin)*s.delta <= 0
                                             for s in trace.redirects)
                 for step in trace.redirects:

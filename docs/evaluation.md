@@ -4697,3 +4697,51 @@ raw SHA-256 values in order.
 d10bead30d2e8fee1e7257529586d38204ff939342de52038715376414e6426b
 9748a974129f46712f9421a7af0fa6c475114a3671d681176a6003e13927144a
 ```
+
+### The next probe after a redirected return
+
+Replayed the 183 changed short-exposure trials from 242000–242099.
+All 12 variable-turn losses on 242052 started the next probe at
+28.2 toward the center and away from the target. The stationary
+and turning paths still had identical observations at that point.
+On the positive Gaussian trial the images at 28, 29 and 30 gave
+positions near 1790, 1742 and 1694. The lens was at 1478 when the
+controller requested +216. Its first fully settled observation
+would be frame 33. At the observed speed of −48 units per period
+a +72 move would instead target 1550, near the final position of
+1563. The same evidence also occurs on a shorter turn that stops
+near 1632. The decision cannot know which case will occur.
+
+On 242064, dim disc optics, negative turn and the higher projected
+noise, the lens needed about +123. It probed +160 after two readings
+of 120. The next preview dropped and a 32-unit estimate hid the
+remaining error of 37. These two examples motivated separate tests.
+
+1. Shorten an uncapped return longer than 160 when three readings
+   agree on an approaching subject. Use the trigger, the last image
+   before the first fully settled poll, and that settled image.
+   Require consistent signs, speeds within 32 units per period of
+   each other and average speed from 32 through 64. Project to the
+   original drive's first fully settled observation and keep the
+   original direction. Retain the normal move on missing evidence
+   or a projected distance of 32 or less.
+2. On the first two settled polls immediately after a redirected
+   return, shorten a new search to the measured distance if both
+   estimates agree within 16 units. Keep its original direction.
+
+The combined changes restored all 13 development losses. Compared
+with both matches they gained 24 recoveries and lost none in these
+183 cases. Probes starting away from the target rose from 101 to
+112. Always following the redirect direction and exploratory short
+moves of 16, 64 or 80 units also lost recoveries. These trials
+inform design only.
+
+Freeze both checks for 244000–244099. Test the original local
+controller, both matches, the first change alone on each, then
+both changes on top of both matches. Test the two exposure lengths
+on all seven motion branches. Count probes separately from returns
+and score both at actual launch. Check identical prefixes through
+each changed decision. Report sustained recovery, complete holds,
+late reversals, newly shortened moves and wrong-way starts. Keep
+a candidate experimental if it loses recoveries or holds, adds
+wrong-way launches or increases hunting.

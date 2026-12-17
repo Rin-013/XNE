@@ -1,0 +1,82 @@
+"""Bounded virtual corrections for a subject moving toward the lens setting."""
+from dataclasses import replace
+import unittest
+from unittest.mock import patch
+
+from tools.check_xh1_probe import (END, FRAME, INCOMING, LAG, Step, incoming_return,
+                                   observations, replay, trial)
+from tools.check_xh1_probe_trend import check_shortening
+from tools.check_xh1_resume import score
+
+
+class IncomingTests(unittest.TestCase):
+    def setUp(self):
+        self.probe = Step(18.2, 1638, -160, True)
+        self.drive = Step(20.2, 1478, 216)
+        self.pending = 18, {1486, 1790}
+
+    def test_project_to_original_next_poll_in_both_directions(self):
+        for sign in (1, -1):
+            def pos(x):
+                return x if sign == 1 else 2816-x
+            probe = Step(18.2, pos(1638), -160*sign, True)
+            drive = Step(20.2, pos(1478), 216*sign)
+            pending = 18, {pos(1486), pos(1790)}
+            middle = {pos(1342), pos(1742)}
+            result = incoming_return(probe, drive, pending, middle, .125)
+            self.assertEqual(result, Step(20.2, pos(1478), 72*sign))
+            self.assertLess(result.ready, drive.ready)
+            self.assertEqual(result.ready, incoming_return(probe, result, pending, middle, .125).ready)
+
+    def test_invalid_or_ambiguous_motion_keeps_the_return(self):
+        for middle in (None, set(), {1342, 1742, 1730}, {1694}, {1788}, {1730, 1486}):
+            self.assertEqual(incoming_return(self.probe, self.drive, self.pending, middle, .125),
+                             self.drive)
+        for step in (replace(self.drive, delta=256), replace(self.drive, delta=160),
+                     replace(self.drive, origin=1477), replace(self.drive, start=21.2),
+                     replace(self.drive, delta=-216)):
+            self.assertEqual(incoming_return(self.probe, step, self.pending, {1742}, .125), step)
+        # Exposure overlaps the pause. Frame 20 cannot be the settled observation.
+        self.assertEqual(incoming_return(self.probe, self.drive, self.pending, {1742}, .5),
+                         self.drive)
+
+    @patch("tools.check_xh1_probe.early_move", return_value=None)
+    def test_lost_or_late_middle_image_preserves_baseline(self, _):
+        for delay in (0, None, -1, LAG*FRAME):
+            delays = [None]*(END+1)
+            delays[17:21] = [0, 0, delay, 0]
+            def image(i, samples):
+                return bytes([{17:120, 18:152, 19:200, 20:216}[i]])*3072
+            with patch("tools.xh1_loop.defocus", side_effect=lambda m, c, **kw: c[0]):
+                trace, queued = replay([1638]*24, 13, -1, "disc", "incoming", delays, image, .125)
+            self.assertFalse(queued)
+            self.assertEqual(trace.steps, [self.probe, replace(self.drive, delta=72 if delay == 0 else 216)])
+            self.assertEqual(len(trace.shortened), int(delay == 0))
+
+    def test_stopped_subject_and_reversals(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("requires NumPy")
+        for name, model, sign, delta in (("move_1", "gaussian", 1, 72),
+                                          ("delayed-move", "disc", -1, -44)):
+            _, scan = (s for s in observations() if s[0]["run"] == name)
+            for mode in ("variable_return", "late_return", "depart"):
+                truth, traces, _ = trial(scan, model, "normal", mode, 242052, sign, methods=INCOMING,
+                                         noise_profile="signal_before_rounding", durations=(.125,))[.125]
+                base, test = traces["matched"], traces["matched_adaptive"]
+                check_shortening(base, test)
+                if mode == "depart":
+                    self.assertEqual(base.steps, test.steps)
+                else:
+                    self.assertEqual([s.delta for s in test.shortened], [delta])
+                    self.assertEqual(test.wrong_shortened, 0)
+                    if mode == "variable_return":
+                        self.assertEqual((score(truth, base)[3], score(truth, test)[3]), (1, 0))
+
+        _, disc_scan = (s for s in observations() if s[0]["run"] == "delayed-move")
+        truth, traces, _ = trial(disc_scan, "disc", "dim", "turnback", 242064, -1, methods=INCOMING,
+                                 noise_profile="raf_4x", durations=(.125,))[.125]
+        base, test = traces["matched_incoming"], traces["matched_adaptive"]
+        self.assertEqual([s.delta for s in test.resized], [120])
+        self.assertEqual((score(truth, base)[3], score(truth, test)[3]), (1, 0))
