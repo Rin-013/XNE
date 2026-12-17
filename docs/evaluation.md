@@ -1865,3 +1865,63 @@ reversals and more late holds on the dim stationary Gaussian chart
 than the previous guarded rule, without fewer late holds or more
 failures on turns in either light. Check for regressions with changed
 contrast separately. Use paired intervals with seed 107000.
+
+### Restart calibration results
+
+**A higher fixed threshold hides genuine motion.** On the dim
+stationary Gaussian chart the calibrated rule raised eight-frame holds
+from 66 to 97 out of 100, a gain of 31 points (95% paired interval
++22 to +41). Renewed reversals fell from 32 to zero. Among dim Gaussian
+turns the number of trials without a three-frame recovery increased
+from 78 to 107 out of 200. The rule failed the turn criterion.
+
+The [near-focus calibration](../evidence/xh1-af-restart-calibration.csv)
+gave Gaussian thresholds of 40 on unclipped and 112 on clipped crops.
+The disc thresholds stayed at 32 and 64. The [replay table](../evidence/xh1-af-restart.csv)
+reports each blur separately. Each cell below gives final eight-frame
+holds and failures to achieve any post-stop three-frame hold. A brief
+recovery can still precede later loss of focus.
+
+| Gaussian case | Trials | Guarded | Calibrated | Fast |
+|---|---:|---:|---:|---:|
+| Normal turn | 200 | 136 / 24 | 132 / 40 | 143 / 44 |
+| Dim turn | 200 | 61 / 78 | 78 / 107 | 91 / 101 |
+| Normal drift | 200 | 186 / 13 | 127 / 66 | 127 / 66 |
+| Dim drift | 200 | 92 / 41 | 44 / 150 | 44 / 150 |
+| Dim stationary | 100 | 66 / 2 | 97 / 3 | 97 / 3 |
+
+The calibrated and guarded disc paths matched exactly. With a 20%
+contrast loss, dim stationary disc holds fell from 85 to 64 of 100
+for both rules. The dim Gaussian calibrated result fell from 97 to
+94. Neither rule establishes robustness to arbitrary subjects.
+
+Reproduce at `8022c9d` with the preceding environment.
+
+```sh
+python -m tools.calibrate_xh1_restart > artifacts/calibration.csv
+cmp artifacts/calibration.csv evidence/xh1-af-restart-calibration.csv
+python -m tools.check_xh1_loop --restart --validation > artifacts/restart.csv
+cmp artifacts/restart.csv evidence/xh1-af-restart.csv
+```
+
+Both runs and the earlier loop results matched. Separate integration
+verified 12,800 paths and 80 rows. Local log SHA-256 is
+`f26ec66257cb356e3ff3b5c367f64792f48425240f70acf05ae109dae9c7ef36`.
+
+### Restart persistence trial design
+
+Keep the original two-reading trigger for acquisition. Only on clipped
+inputs where calibration raised the floor, remember a measured distance
+at most 32 for four frame periods. During that window require three
+consecutive distances above the old floor instead of two, unless the
+newest exceeds the calibrated floor. Reset this memory on a move.
+Dropouts and invalid readings break the consecutive run. Test a variant
+that also allows an immediate move above twice the calibrated floor.
+No actual target positions, motion labels or stop times enter the rule.
+
+Use the same controls with seeds 108000–108099 and paired intervals
+using seed 109000. The three-reading variant is primary. Compare
+against the original guarded rule on the dim Gaussian chart. Require
+more stationary late holds and fewer renewed reversals, without more
+turn or drift failures or fewer late holds on either motion. Check the
+other three model and lighting combinations for identical primary paths.
