@@ -39,7 +39,7 @@ def check_feedback(log, variant):
 
 
 def check_travel(log, mode, no_press=False, scan=False, sample=None, absolute=False,
-                 scan_factor=1, manual=False):
+                 scan_factor=1, manual=False, rescan_factor=1):
     """Check virtual motion and both consumers against the guest command trace."""
     start = end = 0
     origin = goal = 1792 if mode == "far" else 256
@@ -75,7 +75,7 @@ def check_travel(log, mode, no_press=False, scan=False, sample=None, absolute=Fa
                 direction = {0x12: 1, 0x11: -1}.get(arg >> 8, 0)
             elif cmd == 0x56:
                 drives += 1
-                duration = 2880000 * (scan_factor if command == 0x1200 else 1)
+                duration = 2880000 * {0x1200: scan_factor, 0x1210: rescan_factor}.get(command, 1)
                 start, end = tick, tick + duration
                 origin = value
                 step = 0 if mode == "frozen" else direction * extent
@@ -326,7 +326,7 @@ def measure_tracking(log, profile):
                 release_position=held[-1][1], release_error=errors[-1][1])
 
 
-def check_contrast(log, state, output, sweep=False, scene=None, *, with_positions=False, track=None):
+def check_contrast(log, state, output, sweep=False, scene=None, *, with_positions=False, track=None, read_frames=None):
     """Match each candidate load to a preceding synthetic frame in the same half."""
     offset, length = {"1bc": (0x310, 80), "1c0": (0x2c70, 32), "1c8": (0x1568, 4)}[output]
     writes = {}
@@ -359,6 +359,9 @@ def check_contrast(log, state, output, sweep=False, scene=None, *, with_position
         if frame is None or start + size > length:
             raise ValueError("Unmatched contrast read")
         samples[frame] = writes[frame][1]
+        if read_frames is not None:
+            score = samples[frame][0] if with_positions else samples[frame]
+            read_frames.setdefault(frame, (tick, score))
     return list(samples.values())
 
 
@@ -487,7 +490,11 @@ def main():
                         help="supply the same 2048-unit upper limit to the virtual scan planner")
     parser.add_argument("--scan-factor", type=int, choices=(1, 2, 3), default=1,
                         help="multiply virtual 0x1200 travel and busy time only")
+    parser.add_argument("--rescan-factor", type=int, choices=(1, 2, 4), default=1,
+                        help="multiply only the virtual 0x1210 drive and busy interval during tracking")
     args = parser.parse_args()
+    if args.rescan_factor != 1 and not args.track:
+        parser.error("--rescan-factor requires --track")
     if args.track and (args.selector != "c" or not args.scan_limit or args.sample != "frame"
                        or args.sweep or args.scene):
         parser.error("--track requires --selector c --scan-limit --sample frame without --sweep or --scene")
@@ -521,6 +528,7 @@ def main():
         env["XNE_XH1_" + switch] = "1"
     if args.track:
         env["XNE_XH1_TRACK"] = args.track
+        env["XNE_XH1_RESCAN_FACTOR"] = str(args.rescan_factor)
     if args.selector:
         env["XNE_XH1_SELECTOR"] = args.selector
     if args.virtual_limit:
@@ -584,7 +592,8 @@ def main():
     if args.travel:
         try:
             counts = check_travel(receipt["stderr"], args.travel, args.no_press, args.scan, args.sample,
-                                  absolute=args.scan_limit, scan_factor=args.scan_factor, manual=manual)
+                                  absolute=args.scan_limit, scan_factor=args.scan_factor, manual=manual,
+                                  rescan_factor=args.rescan_factor)
             print("Verified drives, replies and targets:", counts)
             if args.track:
                 print("AF-C tracking:", measure_tracking(receipt["stderr"], args.track))
@@ -619,8 +628,16 @@ def main():
             raise SystemExit("No statistics reads captured during the S1 window")
         print("Statistics reads by output:", dict(sorted(counts.items())))
     if args.contrast:
+        reads = {}
         samples = check_contrast(receipt["stderr"], state, args.contrast, args.sweep, args.scene,
-                                 with_positions=True, track=args.track)
+                                 with_positions=True, track=args.track, read_frames=reads)
+        if args.track:
+            if __package__:
+                from .observe_xh1_focus import observe_rescans
+            else:
+                from observe_xh1_focus import observe_rescans
+            for at, guest, proposal in observe_rescans(receipt["stderr"], reads, FRAME):
+                print(f"Rescan at {at}, guest {guest}, observer {proposal}, target {track_target(args.track, at)}")
         if not args.no_press and not manual and not samples:
             raise SystemExit("No reads of the contrast candidate")
         print("Synthetic contrast at sampled frames:", [value for value, _ in samples])

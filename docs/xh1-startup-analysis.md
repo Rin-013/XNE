@@ -2309,3 +2309,59 @@ position callbacks. The three later passes used 0x1210 to request
 2048 and each sampled four times. Test the duration of those passes
 independently while retaining the guest destinations. Neither command
 timing nor the absolute position interpretation is calibrated on hardware.
+
+## AF-C rescan timing and open-source reuse
+
+Append `--rescan-factor 2` or `--rescan-factor 4` to the preceding
+`--track fixed` and `--track move` commands with the private rescan
+fixture. The multiplier applies only to 0x1210 travel and busy time.
+Factor 1 uses the original 2,880,000 ticks. Initial acquisition keeps
+the doubled 0x1200 duration. The [measurements](../evidence/xh1-af-rescan.json)
+include the four earlier traces for comparison. Each replay completed
+950 million instructions in strict mode.
+
+| Rescan factor | Fixed misses / 32 | Moving misses / 32 | Fixed mean error | Moving mean error |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 26 | 31 | 639.41 | 436.03 |
+| 2 | 24 | 31 | 535.66 | 371.94 |
+| 4 | 28 | 31 | 653.16 | 445.28 |
+
+Doubling the duration reduced mean error while leaving moving misses
+unchanged. At factor 4 there were only two reversals during the hold
+and fewer completed scans. No timing change demonstrated sustained
+moving focus. Keep factor 1 as the rescan default.
+
+### What can transfer from other cameras
+
+- The [Raspberry Pi libcamera AF controller](https://github.com/raspberrypi/libcamera/blob/main/src/ipa/rpi/controller/rpi/af.cpp)
+  (BSD-2-Clause) estimates contrast peaks and uses scene changes to
+  retrigger continuous scanning. XNE independently implements a
+  three-point quadratic estimate with unequal position spacing in
+  [the offline observer](../tools/observe_xh1_focus.py). It abstains
+  on edge peaks, ties or non-increasing positions. No upstream code
+  was copied. Test scene-change gating against fresh samples at rest
+  before considering a virtual controller.
+- The pinned [FujiMod focus model](https://github.com/justjake/fujimod/blob/f10731754c03ee7ddfe2aa751c7b8d1907c86b92/crates/emulator-imaging/src/focus.rs)
+  provides a lens-to-blur and signed phase separation model for the
+  X-T5 simulation. Keep reuse inside the separate emulator checkout.
+  Establish X-H1 phase input format, sign, confidence and timing from
+  evidence before mapping these outputs to guest inputs.
+- [libfuji](https://github.com/petabyt/libfuji) (MIT) is a potential
+  reference for a host companion. Communication support alone does
+  not establish X-H1 lens control or an on-body deployment path.
+
+### Observation-only decisions
+
+Match frame-position callbacks to contrast frames read by the guest.
+Consider only data available before the next 0x1211 mode command.
+Score against the synthetic target at the following 0x56 request.
+The observer sees neither the target nor the requested destination
+as inputs to the fit. No proposals are sent back to the emulator.
+
+On the second moving decision at factor 2, the observer estimated 1405
+and the guest requested 1278 for 1408. At factor 1, the moving and
+reversal trials both yielded 1434 against guest 1278. Reversal had
+already brought the target back to 1024, increasing error from 254
+to 410. The stationary trials yielded no bracketed estimates.
+A scan can go stale before the next decision. These exploratory
+point estimates cannot establish an improvement in time in focus.

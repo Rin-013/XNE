@@ -297,6 +297,10 @@ XH1 absolute tick=6200000 target=1024
 XH1 travel tick=6200000 from=2048 to=1024 end=9080000
 XH1 target tick=9300000 position=1024"""
         self.assertEqual(check_travel(log, "near", scan=True, absolute=True, scan_factor=2), (2, 1, 2))
+        rescan = log.replace("0x1200", "0x1210").replace("0x1101", "0x1211")
+        self.assertEqual(check_travel(rescan, "near", scan=True, absolute=True, rescan_factor=2), (2, 1, 2))
+        with self.assertRaises(ValueError):
+            check_travel(rescan, "near", scan=True, absolute=True, scan_factor=2)
         for bad in (log.replace("1152", "2048"), log.replace("9080000", "11960000"),
                     log.replace("5760003", "2880003")):
             with self.assertRaises(ValueError):
