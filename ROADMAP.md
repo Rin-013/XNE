@@ -49,9 +49,13 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] Trace the [guest position history and correction](evidence/xh1-af-history.json).
   All seven positions reached the rewrite loop. A correction of −993
   changed 992 to −1 at peak contrast with the virtual range.
-- [ ] Trace the zero motion model inputs at `0xda3d6c` and `0xda3d74`.
-  Reconcile the scan command with simulated travel and verify changing
-  coordinates reach the guest focus calculation.
+- [x] Reconcile the [guest scan plan and virtual travel](docs/xh1-startup-analysis.md#firmware-driven-scan).
+  A second synthetic limit let the firmware request the full scan.
+  Both starts held 95.9% of peak contrast on all 12 green frames.
+  Flat, frozen and unreachable scenes showed warnings. Idle stayed idle.
+- [ ] Test scan cadence across the [three stationary targets](evidence/xh1-af-scan.json).
+  The firmware chose 682 for 640 and 930 for 1024 but missed 1408.
+  Both tested starts led to the same forward scan.
 - [ ] Demonstrate stock AF-S lock from near and far starting positions.
   Require the guest's own lock indication and an independent sharpness
   peak at the known target. Retain no-press, flat-scene, frozen-lens and

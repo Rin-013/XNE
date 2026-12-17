@@ -22,7 +22,22 @@ Synthetic simulation is not a reproduction of stock AF. Compare neural methods w
 
 ## Offline focus tools
 
-On the configured Mac, run the X-H1 2.15 autofocus test from the
+To run the [firmware-driven scan](docs/xh1-startup-analysis.md#firmware-driven-scan)
+on the configured Mac, use the local absolute lens fixture and private
+X-H1 2.15 update. The command prints the guest position history,
+requested focus result, green frame count and image contrast.
+
+```sh
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late \
+  --contrast 1c0 --scan --sample frame --virtual-limit --scan-limit --travel near
+```
+
+Change `near` to `far` for the other starting position. Append
+`--scene flat` for the low-detail control. The synthetic grating held
+95.9% of peak contrast during the guest's green indication. The two
+limits and the lens response are simulator assumptions.
+
+Run the earlier timing-only X-H1 2.15 autofocus test from the
 repository root. Each replay takes about three minutes and prints
 the log and final PNG paths. The second run omits the virtual half-press.
 

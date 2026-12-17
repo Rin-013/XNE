@@ -14,22 +14,37 @@ def green_mask(image, rect):
     return bytes(g > r + 50 and g > b + 50 for r, g, b in zip(pixels, pixels, pixels))
 
 
-def indicated_contrast(folder):
+def frame_contrast(folder, rect):
     from PIL import Image, ImageStat
 
     frames = sorted(folder.glob("bank0-??????.png"))
     if len(frames) < 154:
         raise ValueError("Expected a full late X-H1 replay")
+    values = {}
     hits = {}
     for path in frames[110:]:
         with Image.open(path) as image:
             if image.size != (720, 480):
                 raise ValueError("Unexpected X-H1 frame size")
+            index = int(path.stem[-6:])
+            patch = image.crop(rect).convert("L")
+            values[index] = round(ImageStat.Stat(patch).stddev[0], 2)
             if (hashlib.sha256(green_mask(image, (320, 200, 400, 280))).hexdigest() == BOX
                     and all(green_mask(image, (96, 417, 104, 425)))):
-                patch = image.crop((216, 164, 296, 196)).convert("L")
-                hits[int(path.stem[-6:])] = round(ImageStat.Stat(patch).stddev[0], 2)
-    return hits
+                hits[index] = values[index]
+    return values, hits
+
+
+def indicated_contrast(folder):
+    return frame_contrast(folder, (216, 164, 296, 196))[1]
+
+
+def scan_contrast(folder):
+    """Measure image detail inside the box independently of the guest statistics."""
+    values, hits = frame_contrast(folder, (328, 216, 392, 264))
+    peak = max(values.values())
+    held = min(hits.values()) if hits else None
+    return len(hits), peak, held, values[max(values)]
 
 
 if __name__ == "__main__":

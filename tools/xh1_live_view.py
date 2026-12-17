@@ -38,7 +38,7 @@ def check_feedback(log, variant):
     return len(actual)
 
 
-def check_travel(log, mode, no_press=False, scan=False, sample=None):
+def check_travel(log, mode, no_press=False, scan=False, sample=None, absolute=False):
     """Check virtual motion and both consumers against the guest command trace."""
     start = end = 0
     origin = goal = 1792 if mode == "far" else 256
@@ -79,7 +79,10 @@ def check_travel(log, mode, no_press=False, scan=False, sample=None):
                 step = 0 if mode == "frozen" else direction * extent
                 goal = min(2048, max(0, origin + step))
                 if scan and mode != "frozen":
-                    if command == 0x1203 and drives == 1:
+                    if absolute:
+                        goal = min(2048, arg)
+                        expected.append(f"XH1 absolute tick={tick} target={goal}")
+                    elif command == 0x1203 and drives == 1:
                         goal = origin
                     elif command == 0x1200:
                         goal = 2048 - origin
@@ -101,7 +104,7 @@ def check_travel(log, mode, no_press=False, scan=False, sample=None):
             rendered_after_drive |= drives > 0
             expected.append(f"XH1 target tick={tick} position={value}")
     actual = [line for line in log.splitlines() if line.startswith(
-        ("XH1 travel ", "XH1 position ", "XH1 target ", "XH1 sample "))]
+        ("XH1 travel ", "XH1 absolute ", "XH1 position ", "XH1 target ", "XH1 sample "))]
     if (actual != expected or not targets or pressed == no_press
             or (pressed and (not replies or not rendered_after_drive or (sample and not samples)))):
         raise ValueError("Virtual travel, feedback or target mismatch")
@@ -189,6 +192,22 @@ def check_virtual_limit(log):
     if not reads:
         raise ValueError("No guest readback of virtual lens calibration")
     return reads
+
+
+def check_scan_limit(log):
+    """Require the second virtual bound to survive the guest's scan planner."""
+    events = [line for line in log.splitlines() if line.startswith("XH1 scan ")]
+    if len(events) != 2:
+        raise ValueError("Expected scan limit setup and readback")
+    setup = re.fullmatch(r"XH1 scan limit tick=(\d+) key=0x1a09a2 value=2048", events[0])
+    read = re.fullmatch(r"XH1 scan read tick=(\d+) index=0 value=2048", events[1])
+    if not setup or not read or int(read[1]) < int(setup[1]):
+        raise ValueError("Invalid virtual scan limit readback")
+    plans = re.findall(r"XH1 plan tick=(\d+) pc=0x1a05ee0 addr=0x1da2c84 "
+                       r"fields=\[(?:-?\d+, ){4}(-?\d+), (-?\d+),", log)
+    if len(plans) != 1 or int(plans[0][0]) < int(read[1]) or plans[0][1:] != ("0", "2048"):
+        raise ValueError("Guest did not plan the full virtual scan")
+    return 0, 2048
 
 
 def check_selection(log, virtual_limit=False):
@@ -348,7 +367,11 @@ def main():
                         help="choose a fixed grating distance or a flat scene with --scan")
     parser.add_argument("--virtual-limit", action="store_true",
                         help="test a 2048-unit calibration entry on the local scan fixture")
+    parser.add_argument("--scan-limit", action="store_true",
+                        help="supply the same 2048-unit upper limit to the virtual scan planner")
     args = parser.parse_args()
+    if args.scan_limit and not args.virtual_limit:
+        parser.error("--scan-limit requires --virtual-limit")
     if args.virtual_limit and not args.scan:
         parser.error("--virtual-limit requires --scan")
     if args.scene and (not args.scan or args.sweep):
@@ -373,6 +396,8 @@ def main():
         env["XNE_XH1_" + switch] = "1"
     if args.virtual_limit:
         env["XNE_XH1_VIRTUAL_LIMIT"] = "1"
+    if args.scan_limit:
+        env["XNE_XH1_SCAN_LIMIT"] = "1"
     if args.scene:
         env["XNE_XH1_SCENE"] = args.scene
     if args.scan:
@@ -420,14 +445,17 @@ def main():
             raise SystemExit(str(error)) from error
     if args.travel:
         try:
-            counts = check_travel(receipt["stderr"], args.travel, args.no_press, args.scan, args.sample)
+            counts = check_travel(receipt["stderr"], args.travel, args.no_press, args.scan, args.sample,
+                                  absolute=args.scan_limit)
             print("Verified drives, replies and targets:", counts)
             if args.sample and not args.no_press and "XH1 transfer " in receipt["stderr"]:
                 print("Position transfer delays in ticks:", check_transfers(receipt["stderr"]))
             if args.sample and "XH1 callback " in receipt["stderr"]:
                 print("Verified guest position history:", check_position_history(receipt["stderr"]))
-            if args.virtual_limit:
+            if args.virtual_limit and not args.no_press:
                 print("Verified guest calibration reads:", check_virtual_limit(receipt["stderr"]))
+            if args.scan_limit and not args.no_press:
+                print("Verified guest scan bounds:", check_scan_limit(receipt["stderr"]))
             if args.scan and ("XH1 range " in receipt["stderr"] or (args.virtual_limit and not args.no_press)):
                 print("Guest status, candidate, upper, lower, selected:",
                       check_selection(receipt["stderr"], virtual_limit=args.virtual_limit))
@@ -466,6 +494,15 @@ def main():
     frame = folder / "latest-bank0.png"
     if not frame.exists():
         raise SystemExit("No frame captured.")
+    if args.scan_limit:
+        if __package__:
+            from .check_xh1_lock import scan_contrast
+        else:
+            from check_xh1_lock import scan_contrast
+        green, peak, held, last = scan_contrast(folder)
+        print(f"Green frames {green}, central contrast peak {peak}, minimum on green {held}, final {last}")
+        if green and peak:
+            print(f"Minimum indicated contrast relative to replay peak {held / peak:.1%}")
     print(f"Last frame: {frame}")
 
 

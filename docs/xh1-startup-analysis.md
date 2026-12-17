@@ -2065,3 +2065,72 @@ The fixture currently interprets command 0x1200 as travel to the opposite
 end even with a zero 0x56 payload. Trace the input record and compare
 its endpoints to the command before changing that assumption. Preserve
 the firmware's correction and its range enforcement.
+
+### Firmware-driven scan
+
+On the configured Mac, use the private absolute fixture with the local
+2.15 update. This runs offline and writes private frames under
+`artifacts/`. Pillow is needed to measure the rendered grating.
+
+```sh
+.venv/bin/python tools/xh1_live_view.py --registered-lens --bis --late \
+  --contrast 1c0 --scan --sample frame --virtual-limit --scan-limit --travel near
+```
+
+Repeat with `--travel far` and `--travel frozen`. For separate near
+runs append `--scene flat`, `--scene unreachable` or `--no-press`.
+The idle control has no scan or half-press calibration readback.
+
+The [scan traces](../evidence/xh1-af-scan.json) explain the zero
+motion model inputs. With only the first synthetic field enabled, the
+guest formed a 0 to 2048 interval and extended it to −1 and 2049.
+At `0x1a01920` a separate range check limited both ends to zero.
+The guest copied those values into the model and calculated the
+absolute difference. Simulating a full sweep at this point had
+disagreed with the firmware's own scan plan.
+
+The new option supplies 2048 at the observed index-zero lookup of
+`0x1a09a2` in volatile emulator RAM. The fixture checks the base pointer
+and previous zero value. The launcher verifies readback and both
+planned endpoints after the range check. Guest code and comparisons
+are unchanged. In this mode the virtual lens treats each post-press
+0x56 as an absolute destination bounded to 0 through 2048. The old
+forced sweep and initial hold do not apply. This interpretation is a
+simulation hypothesis. In particular the frozen trial issued a payload
+of 2304 while the lens remained at 256.
+
+| Scene | Guest 0x56 payloads | Green frames | Warning frames | Central contrast on green |
+| --- | --- | ---: | ---: | ---: |
+| Near, target 1024 | 0, 2048, 930 | 12 | 0 | 75.83 |
+| Far, target 1024 | 0, 2048, 930 | 12 | 0 | 75.83 |
+| Near, target 640 | 0, 2048, 682 | 12 | 0 | 78.24 |
+| Near, target 1408 | 0, 2048, 991 | 0 | 12 | — |
+| Flat | 0, 2048, 991 | 0 | 12 | — |
+| Frozen | 0, 2304, 0 | 0 | 12 | — |
+| Unreachable | 0, 2048, 991 | 0 | 12 | — |
+| No half-press | none after startup | 0 | 0 | — |
+
+For both textured starts the five virtual positions were 0, 237,
+993, 1767 and 2048. The corrected guest coordinates were −1, 235,
+991, 1765 and 2046. Both starts converged on the same forward scan.
+Removing the forced sweep preserved the command trace, stop tick,
+green frame measurements and final image hash in the near, far and
+flat replays.
+
+The launcher measures luminance standard deviation inside the AF
+box from numbered frame 111 onward. The sharpest recorded frame
+scored 79.10. All 12 green frames and the last frame scored 75.83,
+or 95.9% of that peak. This is a near-peak result with a 94-unit
+position error. The earlier false lock scored 0.50. The green box
+and dot come from guest display output. The image and statistics
+share a synthetic blur model, so these results cannot establish
+physical lens accuracy or an improvement over a stock camera.
+
+
+Moving only the target with `--scene early` (640) changed the guest
+selection to 682. The green frames held the highest recorded contrast
+in that replay, with a 42-unit position error. With `--scene late`
+(1408) the peak was 49.75, the final contrast was 34.82 and the guest
+showed `!AF`. A final move to 991 also occurred for flat and unreachable
+scenes. A move alone does not establish focus. Test scan cadence across
+all three distances before drawing conclusions about the miss.

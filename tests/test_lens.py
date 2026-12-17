@@ -253,3 +253,30 @@ XH1 source tick=16 pc=0x1a3da08 addr=0x1f8e106 size=2 value=0xed lr=0x0
                     first.replace("reply=237", "reply=0"), first.split("XH1 source")[0]):
             with self.assertRaises(ValueError):
                 check_position_history(bad)
+
+    def test_scan_planner_uses_virtual_limit(self):
+        from tools.xh1_live_view import check_scan_limit
+        setup = "XH1 scan limit tick=11 key=0x1a09a2 value=2048\n"
+        read = "XH1 scan read tick=11 index=0 value=2048\n"
+        plan = "XH1 plan tick=12 pc=0x1a05ee0 addr=0x1da2c84 fields=[3841, 0, 0, 0, 0, 2048, 0]\n"
+        self.assertEqual(check_scan_limit(setup + read + plan), (0, 2048))
+        for bad in (read + plan, setup + read, setup + read * 2 + plan,
+                    setup + read.replace("11", "10") + plan, setup + read + plan.replace("2048", "0")):
+            with self.assertRaises(ValueError):
+                check_scan_limit(bad)
+
+    def test_absolute_scan_follows_payload(self):
+        from tools.xh1_live_view import check_travel
+        log = """XH1 S1 tick=1 level=Some(false)
+XH1 lens tick=2 id=0x55 data=0x1200
+XH1 lens tick=3 id=0x56 data=0x345
+XH1 absolute tick=3 target=837
+XH1 travel tick=3 from=256 to=837 end=2880003
+XH1 lens tick=3100000 id=0x21 data=0x1
+XH1 position tick=3100000 value=837
+XH1 target tick=3200000 position=837"""
+        self.assertEqual(check_travel(log, "near", scan=True, absolute=True), (1, 1, 1))
+        for bad in (log.replace("0x345", "0x800"), log.replace("837", "1792"),
+                    log.replace("XH1 absolute", "missing")):
+            with self.assertRaises(ValueError):
+                check_travel(bad, "near", scan=True, absolute=True)
