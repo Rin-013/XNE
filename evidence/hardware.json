@@ -33,6 +33,22 @@
     "reported_firmware": "1.01",
     "measurement": "Both embedded JPEGs decoded as 1920 x 1280 RGB with orientation 1. Input SHA-256 unchanged after offline Mac review.",
     "confidence": "Direct file measurements. Firmware from EXIF only. No physical verification, AF labels or 2.15 measurements.",
+    "focus_metadata": {
+      "checked": "2026-12-17",
+      "sources": [
+        "https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm#L348-L352",
+        "https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm#L1447-L1513",
+        "https://discuss.pixls.us/t/help-needed-fuji-focus-distance-tags/61859"
+      ],
+      "sample_ids": [2537, 2538],
+      "lens_from_exif": "XF23mmF2 R WR",
+      "maker_note_0x1023_in_both": [961, 775],
+      "subject_distance_present": false,
+      "subject_distance_range_in_both": 0,
+      "measurement": "Both 21984-byte RAFData blocks read zero at little-endian uint16 offset 0x2550. Values at 0x20e4 differ.",
+      "confidence": "Direct file readings on two public samples reporting 1.01. FocusPixel interpreted as an approximate preview location. Neither X-T2 distance nor position interpretation verified on X-H1. No measured direction, travel, lock or firmware 2.15 evidence.",
+      "reproduction": "docs/burst.md#recorded-focus-point"
+    },
     "samples": [
       {
         "source": "https://raw.pixls.us/getfile.php/2537/nice/Fujifilm%20-%20X-H1%20-%2014bit%2014bit%20compressed%20(3:2).RAF",

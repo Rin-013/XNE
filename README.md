@@ -44,6 +44,11 @@ Even at **100% crop** you see preview pixels. Use full-size exports
 for fine focus decisions. Check the filename order, drag a box around a
 distinctive detail in the first frame and choose **Rank burst**.
 
+For X-H1 RAFs, try [**Start at RAF point**](docs/burst.md#recorded-focus-point)
+instead of drawing the first box. Check the blue box before ranking.
+**Show RAF point** marks each file’s recorded location in amber.
+The marker cannot tell you whether the subject was sharp.
+
 Choose **Suggested pick** to see the highest-scoring match. Compare it
 with the original crop, especially after a gap. **100% crop** shows
 fine detail. If the tracker switched subjects, select the frame, choose

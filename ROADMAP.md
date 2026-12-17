@@ -361,6 +361,10 @@ Only offline work is currently authorized.
 - [x] [Review X-H1 RAF previews directly](docs/burst.md#x-h1-raf-previews).
   Tested two public files reporting 1.01. Preview compatibility with
   2.15 and full-resolution focus accuracy remain unverified.
+- [x] [Start tracking at the recorded RAF point](docs/burst.md#recorded-focus-point).
+  Both public files contain the point but lack EXIF subject distance.
+  The X-T2 distance hypothesis yielded no usable X-H1 measurement.
+  Signed focus error and physical lens response remain unknown.
 - [x] Test [low-light ranking and edge previews](docs/burst.md#low-light-frame-selection)
   on held-out synthetic JPEG bursts. Noise correction improved selection
   when noise varied, with additional processing time on the Mac.

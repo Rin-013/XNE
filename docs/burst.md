@@ -65,6 +65,49 @@ The [sample records](../evidence/hardware.json) give the sources and
 measurements. Both files report firmware 1.01. They establish compatibility
 with those files only. They lack focus labels and do not test AF on 2.15.
 
+### Recorded focus point
+
+Open at least two X-H1 RAFs in Burst Review. Choose **Start at RAF point**
+to center a 128 × 128 preview box on the first file’s recorded point.
+If you already drew a box, the button keeps its size. XNE shifts the
+box inward near the edges. Check that the blue box covers your subject,
+redraw it if needed and choose **Rank burst**.
+
+**Show RAF point** toggles an amber ring on the fitted frame. After
+ranking, select each file to compare the ring with the blue tracked
+region. Later points never steer tracking, change a score or appear
+in the separate labeling window. The ring is hidden at 100% zoom.
+If the point is unavailable, select a detail by hand. JPEG and PNG
+reviews keep the manual workflow.
+
+The marker is approximate. XNE reads the two unsigned shorts in
+[Fujifilm FocusPixel](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm#L348-L352)
+when the EXIF dimensions match the embedded JPEG. It treats them as
+zero-based coordinates and applies the preview orientation. Pixel
+origin has not been independently calibrated. The box size is an
+XNE choice. A recorded point can be misleading after recomposing
+or in manual focus, as the [Focus Points project](https://focuspointslrc.github.io/Focus-Points/docs/Focus-Points.html)
+explains. Judge identity and sharpness from the picture.
+
+On both [public 1.01 files](../evidence/hardware.json) the point was
+(961, 775) in a 1920 × 1280 preview. The Mac window started with box
+(897, 711, 1025, 839) and found a candidate in the second file.
+This pair has no verified motion labels. Neither file supplied EXIF
+SubjectDistance. A [community X-T2 study](https://discuss.pixls.us/t/help-needed-fuji-focus-distance-tags/61859)
+suggested two offsets in [RAFData](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm#L1447-L1513).
+Both X-H1 samples read zero at 0x2550, outside the proposed encoding.
+The values at 0x20e4 differed, with no evidence establishing lens
+position or direction. XNE does not use either field for tracking.
+
+To repeat the metadata check, use local copies named `2537.RAF` and
+`2538.RAF` from the sample records. Only the research command checks
+the RAFData block, after verifying the two public SHA-256 hashes.
+The reviewer reads the embedded JPEG and leaves the files untouched.
+
+```sh
+.venv/bin/python -m tools.check_raf_tracking artifacts/xh1-samples --focus
+```
+
 ## Scoring and checks
 
 For each oriented crop, take the RMS difference of two grayscale Gaussian
