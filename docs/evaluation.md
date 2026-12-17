@@ -2536,3 +2536,53 @@ reversals or mean error, no lost stationary holds and no flat-scene
 moves across both lights and noise alternatives. Preserve the frozen
 comparison with the same scoring windows. Develop on seeds 135000–135019,
 validate on 136000–136099 and use 2,000 paired draws with seed 137000.
+
+### Recovery when the subject moves again results
+
+**Do not adopt the extra correction.** On the resumed branches
+pair started 35 of 312 corrections the wrong way. Of the 145
+corrections starting between restart and frame 28, 32 were wrong.
+The stricter rule still started 27 of 128 the wrong way overall.
+An unsigned blur distance can agree with the earlier magnitude
+after the subject has crossed to the other side of focus.
+
+Each [resumed branch](../evidence/xh1-af-resume.csv) pools 400
+runs across the blur models. Failures count no three consecutive
+frames within tolerance in 28–35. Earlier tests used a longer window.
+Here late reversals count all direction changes starting from 28.
+
+| Noise and light | Failures, handoff / pair | Late reversals, handoff / pair | Wrong / all pair corrections |
+|---|---:|---:|---:|
+| Constant, normal | 84 / 80 | 380 / 347 | 6 / 76 |
+| Constant, dim | 221 / 226 | 243 / 224 | 12 / 69 |
+| Signal, normal | 84 / 76 | 394 / 357 | 6 / 75 |
+| Signal, dim | 287 / 287 | 39 / 39 | 0 / 0 |
+| Columns, normal | 83 / 77 | 407 / 358 | 10 / 82 |
+| Columns, dim | 274 / 278 | 72 / 69 | 1 / 10 |
+
+With constant noise in normal light, pair gained 1.31 percentage
+points in tolerance on frames 20–27 (95% paired interval +0.28 to
++2.47). In dim light it gained 0.81 (0 to +1.72) but lost five final
+holds. The matched frozen dim branch reduced failures from 168 to
+96. Resumed motion removed that gain.
+
+The dim signal-dependent case exposed another weakness. Even the
+stationary handoff control went from 15 failures out of 200 with
+constant noise to 117 with signal dependence. Total moves fell
+from 183 to 39. Fewer reversals alone can mean lost feedback.
+No rule moved on the flat input after the original approach.
+The flat control checks abstention only.
+
+Reproduce at `b3bb115` with the same environment.
+
+```sh
+python -m tools.check_xh1_resume --validation > artifacts/resume.csv
+cmp artifacts/resume.csv evidence/xh1-af-resume.csv
+```
+
+Two runs matched. The preceding recovery table reproduced. A
+separate calculation checked all 144 rows and 21,600 paths including
+agreement before resumption, target motion and command direction.
+Local raw log SHA-256 is
+`219d45ac69c530ca6a095f8d3d6ecf9a25f54e6686572e0ea86e708d11303a06`.
+All 201 tests and both seed 42 benchmark comparisons passed.
