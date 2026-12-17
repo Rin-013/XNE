@@ -215,6 +215,12 @@ and recovery are open feasibility questions. There is no installable build.
   [Skipping clipped images](docs/evaluation.md#clipping-check-results)
   gained 74 recoveries and lost two against local. Both losses involved
   fresh searches while already within tolerance. Keep it experimental.
+- [x] [Check restart direction during lens movement](docs/evaluation.md#guided-restart-results).
+  A 32-unit correction gained five recoveries over the shorter forecast.
+  Only five seeds exercised the change. A crossing between images can
+  reverse the correct direction without changing any observed pixels.
+- [ ] Check for usable feedback during the gap before the first settled
+  image. Keep the paired crossing as a failure control.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

@@ -4988,3 +4988,57 @@ against it for negative ones. Otherwise preserve the probe. Compare
 the same 16–32 unit size as before with a fixed 32, the largest move
 that keeps an exactly centered stationary subject within tolerance.
 Use seeds 251000–251099 with the same windows and criteria.
+
+### Guided restart results
+
+**Keep the default unchanged.** The fixed 32-unit correction passed
+the comparison with the unclipped forecast on this sample. It changed
+15 of 19,200 paths across just five seeds. All 15 moved opposite the
+previous drive. A simple reversal would give the same direction on
+those paths. The two earlier examples on 247067 and 247017 required
+the opposite choice, continuing the previous drive.
+
+| Method on the 15 changed paths | Probes | Late reversals | Recovered 28–35 | Held 36–43 | Sharp 41–43 |
+|---|---:|---:|---:|---:|---:|
+| Unclipped | 39 | 42 | 1 | 5 | 15 |
+| Guided 16–32 | 30 | 43 | 6 | 9 | 14 |
+| Guided 32 | 24 | 32 | 6 | 15 | 15 |
+
+Both guided variants moved toward the subject at launch on all 15.
+The fixed step removed two probes launched in tolerance. Its five
+recovery gains came from two seeds and its ten later hold gains
+from three. No change in active error or the departure control.
+The disc floor of 32 excludes these corrections by design.
+
+Against the original local guard the full fixed-step variant gained
+87 recoveries and lost six. It gained 76 later holds and lost 20.
+It gained 14 final triples and lost 35. The shorter forecast it
+builds on still has unresolved losses. These are synthetic results
+using archived timing, with no measured X-H1 improvement.
+
+**A crossing can be invisible.** In the [paired counterexample](../tests/test_xh1_restart_fit.py)
+on 251082, the final moving image at 31 and both settled images at
+33 and 34 are byte-identical for two target paths. The alternate
+path moves about 49.2 units between frame 31 and the start of
+the next settled exposure at 32.875, within the assumed speed limit.
+The subjects finish about 24.6 units on opposite sides of the stop.
+The same −32 move leaves errors of 7.4 and 56.6. Further tuning
+of the two settled thresholds cannot distinguish this pair. Look
+for an independent observation during the gap or a signed measurement
+before relying on a direction estimate.
+
+Run at a2c4070 in the preceding environment. Raw CSV SHA-256
+`e99051bc4d8c721b0f1ed52080279a68764e935c757fad110692a596e3039385`.
+Replayed all 316 shortened paths to check the original frame 35
+prefix, image delivery, correction direction and scoring. The
+357-test suite included two Mac window tests run separately.
+Both benchmarks and the archived stationary, sequence and center
+reports matched the prior outputs. Logs are local under `artifacts/fit`.
+
+```sh
+.venv/bin/python -m tools.check_xh1_restart_fit --validation --guided
+.venv/bin/python -m unittest discover -s tests -v
+XNE_TEST_TK=1 .venv/bin/python -m unittest tests.test_review.ReviewTests.test_native_burst_review tests.test_burst_check.BurstCheckTests.test_label_window_locks_grades_and_never_edits_review
+.venv/bin/python -m xne.benchmark --seed 42 --episodes 40
+.venv/bin/python -m xne.benchmark --seed 42 --episodes 40 --model artifacts/focusnet.pt
+```
