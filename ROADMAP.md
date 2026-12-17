@@ -112,8 +112,11 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Test acceleration, settling and direction changes](docs/evaluation.md#acceleration-and-settling-results).
   Tracking helped visible turns in normal light but missed more stops.
   Hidden turns and slow lens travel remain failure cases.
-- [ ] Test whether a fresh observation during simulated travel can
-  detect a stop or turn soon enough to correct the path without hunting.
+- [x] [Test fresh frames during simulated travel](docs/evaluation.md#feedback-during-travel-results).
+  One revision caught late turns and stops in normal light. Previously
+  stopped subjects saw extra reversals. The clipping check blocked dim updates.
+- [ ] Distinguish real motion from noise on previously stopped targets
+  before allowing further corrections in the simulator.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

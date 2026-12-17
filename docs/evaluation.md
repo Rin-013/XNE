@@ -1488,3 +1488,60 @@ previously stopped targets or more reversals after a stop, in each
 light. Report gains, losses, p95, travel and reversals through the
 third render. Resample paired seeds as before with seed 95000. One
 revision cannot demonstrate sustained tracking or rule out hunting.
+
+### Feedback during travel results
+
+**Two fresh frames rescued 465 of 1,000 late turns in normal light.**
+The selective correction also lost focus on previously stopped targets
+and made no revisions in dim light. It failed the prespecified criteria.
+The [complete results](../evidence/xh1-af-feedback.csv) include 20,000
+synthetic trials, with 1,000 per light and motion.
+
+| Light and motion | Original holds | Selective holds | All valid pairs | Selective gains / losses |
+|---|---:|---:|---:|---:|
+| Normal, late turn | 0 | 465 | 465 | 465 / 0 |
+| Normal, late stop | 190 | 646 | 652 | 465 / 9 |
+| Normal, continuing | 164 | 352 | 369 | 203 / 15 |
+| Normal, already stopped | 896 | 840 | 840 | 24 / 80 |
+| Normal, slow stop | 934 | 912 | 912 | 8 / 30 |
+| Normal, turn after revision | 12 | 9 | 9 | 2 / 5 |
+| Dim, late turn | 2 | 2 | 211 | 0 / 0 |
+| Dim, late stop | 264 | 264 | 305 | 0 / 0 |
+| Dim, already stopped | 562 | 562 | 374 | 0 / 0 |
+| Dim, slow stop | 554 | 554 | 391 | 0 / 0 |
+
+Selective gains on normal late turns and stops were 46.5 percentage
+points (95% paired interval +42.2 to +50.7) and 45.6 (+41.0 to +50.2).
+Mean absolute frame error fell from 279.58 to 82.71 and from 108.77
+to 40.59 respectively. Using the same faster approach on the same
+cases with unchanged forecasts gave zero and 190 holds. Fresh images
+account for the gains. Late stops saw fewer lens reversals (410 to
+176), but previously stopped subjects saw more (14 to 60). In dim
+light accepting every valid pair nearly doubled reversals on previously
+stopped subjects (95 to 182). Turns after the second observation
+were invisible. All their paths matched continuing motion exactly.
+
+The [feedback rule](../tools/xh1_feedback.py) fits a line through two
+estimates, caps its rate at 64 and projects only the time remaining
+to nominal arrival. Selective updates require a change over 32 units
+in destination or over 16 in rate, with fewer than 16 black pixels
+in each crop. The revised path accelerates toward the lower stop,
+cruises if needed and brakes to rest. If the proposed destination
+is too close it brakes immediately. Tracking starts a quarter period
+after the later of rest and nominal arrival. The trial assumes exact
+lens telemetry and no exposure blur. The 32-unit margin for sign
+selection is hypothetical. The chart and subject range are known.
+This has no connection to a camera or running guest.
+
+Reproduce with code at `a61c133`, Python 3.13.7 and NumPy 2.5.5
+on Darwin 27.2.0 arm64.
+
+```sh
+python -m tools.check_xh1_feedback --validation > artifacts/feedback.csv
+cmp artifacts/feedback.csv evidence/xh1-af-feedback.csv
+```
+
+Two runs matched. A separate calculation integrated the logged
+acceleration changes and checked all 100 rows, paired initial paths
+and blind controls. Local log SHA-256 is
+`08459dfba8529edc640a0e35218602a31fe5fe9db1f5dfbbb233f0c228108b07`.
