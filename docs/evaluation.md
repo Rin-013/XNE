@@ -564,3 +564,21 @@ same fallback. Include the number of proposals worse than the archived
 destination at arrival. Check observation eligibility at request
 separately. This hypothetical single drive cannot establish a guest
 AF indication or repeated tracking.
+
+### Noisy blank controls
+
+A second review found that noise alone could exceed the fixed
+0.06 modulation floor. With a valid disc reference and no stripes
+in the new crop, 18/1,000 synthetic flat trials at brightness 21
+and 2/1,000 at 25 yielded false estimates. These were darker than
+the original test. Generate 3,072 independent normal samples with
+standard deviation 12 using NumPy default_rng for each seed, round
+and clip to 0–255.
+
+In the noise-aware path, require one harmonic to exceed five estimated
+standard deviations of a Fourier component. For sums over N pixels this
+uses the independent-noise approximation sigma × sqrt(N/2), with a scale
+adjustment for bin means. Clipping and correlated noise can violate
+this approximation. The change rejected all flat crops in both models
+at brightness 21, 25 and 32 for seeds 0–999 and 70000–70999.
+The original dim chart comparison reproduced byte for byte.

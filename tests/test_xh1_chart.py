@@ -99,6 +99,11 @@ class ChartTests(unittest.TestCase):
         noisy_flat = numpy.clip(32 + 12*rng.normal(size=(48, 64)), 0, 255).astype("uint8")
         self.assertIsNone(estimate_chart("gaussian", reference, 1434, noisy_flat.tobytes(),
                                          2048, 0, 1, 2))
+        reference = grating(8, disc_amplitude(640)) + grating(32, disc_amplitude(640, 32))
+        for seed, level in ((257, 25), (31, 21), (799, 21)):
+            values = numpy.random.default_rng(seed).normal(level, 12, 3072)
+            flat = numpy.clip(numpy.rint(values), 0, 255).astype("uint8").tobytes()
+            self.assertIsNone(estimate_chart("disc", reference, 1455, flat, 2048, 0, 1, 2))
 
     def test_trial_is_paired_and_causal(self):
         try:

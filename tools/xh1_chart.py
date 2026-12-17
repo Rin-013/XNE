@@ -46,6 +46,7 @@ def measure(crop, *, noisy=False, correct=False):
     if len(crop) != 2 * BAND_SIZE:
         raise ValueError("Expected two complete 64 x 24 bands")
     result = []
+    detectable = False
     for index, period in enumerate(PERIODS):
         band = crop[index * BAND_SIZE:(index + 1) * BAND_SIZE]
         groups = [band[i::period] for i in range(period)]
@@ -53,6 +54,7 @@ def measure(crop, *, noisy=False, correct=False):
         dc = sum(bins)
         if not dc:
             return None
+        sigma = 0
         if noisy or correct:
             # Use the bright half of the pattern to limit bias from black clipping.
             n = BAND_SIZE // period
@@ -67,8 +69,12 @@ def measure(crop, *, noisy=False, correct=False):
                 if not dc:
                     return None
         harmonic = sum(v * cmath.exp(-1j * math.tau * i / period) for i, v in enumerate(bins))
+        # For independent noise each Fourier component has standard deviation
+        # sigma * sqrt(N/2). Corrected bins are means, not sums.
+        scale = BAND_SIZE // period if correct else 1
+        detectable |= abs(harmonic) * scale > 5 * sigma * math.sqrt(BAND_SIZE / 2)
         result.append(2 * abs(harmonic) / dc)
-    return tuple(result)
+    return tuple(result) if detectable or not (noisy or correct) else None
 
 
 def _lookup(model, modulation, bands):
