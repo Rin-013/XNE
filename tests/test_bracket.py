@@ -1,7 +1,9 @@
 """Checks on generated focus sequences, including native Mac controls."""
 import json
+from io import BytesIO
 import os
 from pathlib import Path
+import struct
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -80,6 +82,60 @@ class BracketTests(unittest.TestCase):
         self.assertNotIn("private", run.stdout)
         self.assertEqual(json.loads(run.stdout)["detail_order"], "near_first")
         self.assertEqual([p.read_bytes() for p in self.paths], originals)
+
+    def synthetic_raf(self, index, *, version="2.15", zoom=23):
+        from tests.test_raf import container
+        exif = Image.Exif()
+        exif[272] = "X-H1"
+        exif[305] = "Digital Camera X-H1 Ver"+version
+        exif[0x8769] = {0xa434: "private lens", 0x920a: zoom, 0xa431: "private serial"}
+        jpeg = BytesIO()
+        with Image.open(self.paths[index]) as source:
+            source.save(jpeg, "JPEG", exif=exif)
+        data = container(jpeg.getvalue())
+        block = bytearray(0x2552)
+        struct.pack_into("<H", block, 0x2550, 4096-index*128)
+        struct.pack_into("<H", block, 0x20e4, (0, 0, 3, 2, 1, 2, 2)[index])
+        directory = struct.pack(">IHH", 1, 0xc000, len(block))+block
+        struct.pack_into(">II", data, 92, len(data), len(directory))
+        path = self.paths[index].with_suffix(".RAF")
+        path.write_bytes(data+directory)
+        return path
+
+    def test_candidate_changes_are_summarized_without_values_or_identifiers(self):
+        from tools.check_raf_bracket import compare
+        files = [self.synthetic_raf(i) for i in range(7)]
+        report = compare(files[::-1], NEAR, FAR)
+        self.assertEqual(report["reported_firmware"], "2.15")
+        self.assertEqual(report["detail_order"], "near_first")
+        self.assertEqual(report["candidate_0x2550"], dict(up=0, down=6, same=0))
+        self.assertEqual(report["candidate_0x20e4"], dict(up=2, down=2, same=2))
+        self.assertNotIn("private", json.dumps(report))
+        self.assertNotIn("4096", json.dumps(report))
+        self.synthetic_raf(3, zoom=50)
+        with self.assertRaisesRegex(ValueError, "focal length"):
+            compare(files, NEAR, FAR)
+        self.synthetic_raf(0, version="1.01")
+        with self.assertRaisesRegex(ValueError, "predates"):
+            compare(files, NEAR, FAR)
+
+    def test_candidate_fields_reject_out_of_bounds_and_duplicate_data(self):
+        from tools.check_raf_bracket import candidate_fields
+        path = self.synthetic_raf(2)
+        original = path.read_bytes()
+        start, length = struct.unpack_from(">II", original, 92)
+        for offset, value in ((92, 108), (96, length+1), (start, 2), (start, 0)):
+            data = bytearray(original)
+            struct.pack_into(">I", data, offset, value)
+            path.write_bytes(data)
+            with self.assertRaises(ValueError):
+                candidate_fields(path)
+        data = bytearray(original+original[start+4:])
+        struct.pack_into(">I", data, 96, 2*length-4)
+        struct.pack_into(">I", data, start, 2)
+        path.write_bytes(data)
+        with self.assertRaisesRegex(ValueError, "Ambiguous"):
+            candidate_fields(path)
 
     @unittest.skipUnless(os.environ.get("XNE_TEST_TK") == "1", "requires a desktop session")
     def test_window(self):

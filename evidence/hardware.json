@@ -26,6 +26,19 @@
     "description": "24.3 MP X-Trans CMOS III",
     "status": "public specification"
   },
+  "focus_bracketing": {
+    "checked": "2026-12-17",
+    "sources": [
+      "https://fujifilm-dsc.com/en/manual/x-h1/menu_shooting/shooting_setting/index.html",
+      "https://fujifilm-dsc.com/en/manual/x-h1/x-h1_nfg_omw_en_s_f.pdf#page=10",
+      "https://www.fujifilm-x.com/global/support/download/firmware/cameras/x-h1/"
+    ],
+    "version_introduced": "1.10",
+    "documented_direction": "From the starting focus toward infinity in stock FOCUS BKT mode",
+    "measurement": null,
+    "confidence": "Manufacturer documentation only. The command order gives no physical step size, timing or guarantee of achieved focus. No independently identified X-H1 2.15 bracket tested.",
+    "experiment": "docs/stacking.md#inspect-a-focus-bracket"
+  },
   "public_raf_previews": {
     "checked": "2026-12-17",
     "source": "https://raw.pixls.us/",

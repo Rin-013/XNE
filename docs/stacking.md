@@ -1,5 +1,112 @@
 # Focus stacking on the Mac
 
+## Inspect a focus bracket
+
+Use **Check focus bracket…** in [Burst Review](../XNE%20Burst%20Review.command)
+to see which frames captured the most detail at two different depths.
+For an existing stock X-H1 FOCUS BKT sequence, the
+[X-H1 manual](https://fujifilm-dsc.com/en/manual/x-h1/menu_shooting/shooting_setting/index.html)
+describes a sweep toward infinity. It can end early when the lens
+reaches infinity. The [new features guide](https://fujifilm-dsc.com/en/manual/x-h1/x-h1_nfg_omw_en_s_f.pdf#page=10)
+dates this feature to 1.10. A step setting has no calibrated distance
+in XNE. The order of detail peaks can help check a known bracket,
+but cannot establish how the camera was operated.
+
+1. Open at least three consecutive files from one folder. Keep original
+   numbering and a common prefix. Use only X-H1 RAFs or only JPEG/PNG
+   exports, with matching framing, exposure and processing.
+2. Before ranking, draw the blue box around a textured **near** detail.
+   Select **Check focus bracket…** and click a **far** detail to place
+   the same-size amber box. Keep both boxes separate. Choose a static
+   scene where the details remain in their respective boxes.
+3. Choose **Compare details**. Click the graph to inspect a frame.
+   The peak buttons jump to the best measured frames for each region.
+   Each curve is scaled to its own maximum. A high point on one curve
+   does not mean that region is sharper than the other. Inspect any
+   edge movement or change of subject before trusting the result.
+
+Closing the window leaves the original selection and files alone.
+After results appear, blind pick grading is disabled for this review.
+For RAFs the scores use the embedded JPEG. Check the exported originals
+before choosing a final stack. Only the separate stack command below
+creates an output image.
+
+The command-line equivalent takes two boxes in oriented image pixels,
+each in left, top, right, bottom order. The example uses a 1920 × 1280
+preview. File numbers in the report start at one for the first file.
+
+```sh
+.venv/bin/python -m xne.bracket bracket/*.RAF --near 240 540 400 700 --far 1320 540 1480 700
+```
+
+XNE measures the existing noise-corrected detail score in each fixed
+box. It groups frames reaching 90% of the local peak into a band.
+The report gives an order only if both bands are contiguous and do
+not overlap. It withholds a peak for a score below 2, a drop from the
+maximum of less than 20%, or a mean brightness range above 15% of
+the brightest frame in that region. These are screening heuristics.
+Movement, contrast changes at constant brightness and processing
+changes can still mimic focus. There is no focus-lock measurement.
+
+### Bracket tests
+
+At e27829d, each of 24 texture pairs from two public X-H1 previews
+supplied eight generated nine-frame sequences. The preview sources
+report 1.01 and are **not real brackets**. In the forward test, separate
+Gaussian blur minima fell at frames 3 and 7. The reverse test swapped
+them. The scale test added up to 1.6% magnification change and small
+translations. Tests added independent brightness noise with standard
+deviation 3 and saved JPEGs at quality 93. Seeds 257000–257023 repeat
+across conditions. These are paired development checks on two scenes.
+
+| Generated sequence | Correct order | Unclear | Wrong order |
+|---|---:|---:|---:|
+| Near first | 20 | 4 | 0 |
+| Far first | 20 | 4 | 0 |
+| Near first with scale and shift | 20 | 4 | 0 |
+
+All 60 reported pairs identified both programmed peak frames. All
+120 controls returned unclear, including simultaneous peaks, a repeated
+peak, static texture, shifts alone and changes in lighting alone.
+Before the brightness check, lighting alone produced 20 false orders
+in 24 trials. This result informed the check and is not independent
+validation. No physical 2.15 lens response was measured.
+
+Run with local copies of [public samples 2537 and 2538](../evidence/hardware.json)
+named `2537.RAF` and `2538.RAF`. Two runs produced CSV SHA-256
+`9841ba22e234c712d207f6dfb69cd30abfbe7e8df85b20a94fd42117920d2610`.
+
+```sh
+.venv/bin/python -m tools.check_xh1_bracket artifacts/xh1-samples
+```
+
+### Research check for X-H1 RAF metadata
+
+Run this separate, optional check only on an existing, independently
+identified focus bracket. The ordinary reviewer never reads RAFData.
+
+```sh
+.venv/bin/python -m tools.check_raf_bracket bracket/*.RAF --near 240 540 400 700 --far 1320 540 1480 700
+```
+
+The tool compares reported firmware, lens model and focal length.
+It reads two candidate words at offsets 0x2550 and 0x20e4 inside
+[RAFData](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm#L1447-L1513).
+These come from an [X-T2 hypothesis](https://github.com/exiftool/exiftool/discussions/504).
+The output gives the optical order and counts of increases, decreases
+and ties across consecutive files. A value below 256 at 0x2550 falls
+outside that proposed distance encoding. The JSON omits filenames,
+identifiers, pixels, raw field values and lens names. Errors can include
+local paths. Nothing is sent anywhere.
+
+A monotonic counter could mimic a lens reading. Check independently
+labeled target distances across separate sessions and stationary controls
+before interpreting any field. Neither the [public samples](burst.md#recorded-focus-point)
+nor generated metadata establish an X-H1 mapping. These values never
+drive the emulator or the camera.
+
+## Combine exported images
+
 `python -m xne.stack --align frame1.JPG frame2.JPG frame3.JPG -o merged.png`
 combines an existing focus bracket. Use a static subject and consistent
 exposure. Inspect the result at 100% before relying on it. The first

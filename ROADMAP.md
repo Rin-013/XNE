@@ -224,6 +224,13 @@ and recovery are open feasibility questions. There is no installable build.
   observation resolved the reflected pair but added reversals. No
   follow-up probe triggered in 19,200 ordinary simulated trials.
   Keep the paired crossings as failure controls.
+- [x] [Add a near and far detail check for focus brackets](docs/stacking.md#inspect-a-focus-bracket).
+  The Mac can check the observed order against Fujifilm's documented
+  direction. On generated sweeps using public X-H1 textures, it found
+  both peaks in 60 of 72 trials and left 12 unclear.
+- [ ] Test an independently identified 2.15 bracket and controls with
+  measured target distances. Establish whether any RAF field tracks lens
+  position across repeated scenes, focal lengths and settings.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

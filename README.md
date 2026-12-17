@@ -88,6 +88,13 @@ for measurements and limits. Everything runs locally on exported photos.
 
 ### Combine an X-H1 focus bracket on your Mac
 
+To check an existing sequence before stacking, open it in
+[Burst Review](XNE%20Burst%20Review.command). Draw a box on a near
+detail, choose **Check focus bracket…**, then click a farther detail.
+**Compare details** plots the two [detail curves](docs/stacking.md#inspect-a-focus-bracket).
+Click the graph to inspect any frame or jump to a peak. This works
+with X-H1 RAF previews or matching JPEG/PNG exports.
+
 The X-H1 has a [FOCUS BKT mode](https://app.fujifilm-dsc.com/en/manual/x-h1/menu_shooting/shooting_setting/index.html).
 For an existing bracket of a still subject, put just that sequence of
 full-size JPEGs in one folder. From the XNE directory, run

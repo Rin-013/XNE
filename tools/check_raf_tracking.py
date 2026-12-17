@@ -5,12 +5,12 @@ import json
 from math import dist
 from pathlib import Path
 from statistics import mean
-import struct
 
 from PIL import Image
 
 from xne.photos import _preview, read_frame, review_frame
 from xne.tracking import Tracker
+from tools.check_raf_bracket import candidate_fields
 
 
 def focus_fields(path):
@@ -20,26 +20,11 @@ def focus_fields(path):
         exif = source.getexif().get_ifd(0x8769)
         present = 0x9206 in exif
         distance_range = exif.get(0xa40c)
-    with path.open("rb") as stream:
-        stream.seek(92)
-        offset, length = struct.unpack(">II", stream.read(8))
-        stream.seek(offset)
-        directory = stream.read(length)
-    count, = struct.unpack_from(">I", directory)
-    pos = 4
-    for _ in range(count):
-        tag, size = struct.unpack_from(">HH", directory, pos)
-        pos += 4
-        if tag == 0xc000:
-            block = directory[pos:pos+size]
-            candidate, = struct.unpack_from("<H", block, 0x2550)
-            position, = struct.unpack_from("<H", block, 0x20e4)
-            print(path.stem, "preview", preview.size, "FocusPixel", point,
-                  "SubjectDistance present", present, "SubjectDistanceRange", distance_range,
-                  "RAFData bytes", size, "X-T2 candidate at 0x2550", candidate)
-            return position
-        pos += size
-    raise ValueError("Missing RAFData in public sample")
+    size, candidate, position = candidate_fields(path)
+    print(path.stem, "preview", preview.size, "FocusPixel", point,
+          "SubjectDistance present", present, "SubjectDistanceRange", distance_range,
+          "RAFData bytes", size, "X-T2 candidate at 0x2550", candidate)
+    return position
 
 
 def compare(image, shifts):
