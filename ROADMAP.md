@@ -223,6 +223,10 @@ Only offline work is currently authorized.
   Two of 20 archived requests changed in observation-only replay. All
   180 fault cases retained the original position. A reversal after the
   final reading can still make a timely proposal wrong.
+- [x] [Interrupt the ARM selector during replay](docs/embedded-runtime.md#interrupting-the-arm-selector).
+  An independent Mac process kept the guest position at 254 interruption
+  points and during two process suspensions. The replay assumes a
+  scheduled CPU slice. No such budget has been verified on the X-H1.
 - [ ] Verify available compute, memory, image inputs and deadlines.
   Measure worst-case runtime, stack, RAM, power and heat on the intended
   target under separate authorization. Mac and emulator timings cannot

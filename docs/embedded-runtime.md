@@ -506,3 +506,51 @@ No host time has been converted into camera ticks.
 
 This isolates a stalled fit in a host fixture. A stall of the guest
 path itself, a hardware watchdog and device rollback remain untested.
+
+### Interrupting the ARM selector
+
+At `a166abb` the [replay watchdog](../tools/xh1_watchdog.py) held the
+guest position outside the emulated CPU. At the end of a simulated
+instruction budget it sampled a private local datagram socket once
+without waiting. It checked the request ID, emulator status, instruction
+count, return address and stack restoration before using the result.
+It also enforced the original position and spacing limits. Missing,
+late or invalid results kept the guest request and disabled changes
+for the rest of the run. Restart used a new CPU, channel and owner.
+
+The Mac test used Apple clang 21, Darwin 27.2.0 arm64, Python 3.13.7
+and the [Cortex-A7 build above](#arm-execution-check). The fixture image
+SHA-256 was `42875171ece6def53fec6d69c08bfe483d33be226b85544b93c75cb7bd16e89d`.
+The local Unicorn adapter entered `xne_test_scans` from a fresh image
+for each trial and ran up to the chosen call of `xne_select`. It saved
+LR, SP and the hidden result pointer in R0, filled the result with ones
+and counted instructions through the return, including callees. A zero
+budget stopped before entry. The adapter invalidated translated blocks
+before changing stop addresses. Without this step an initial control
+ran past the second return address and exhausted its 512 instructions.
+
+All 20 normal requests matched the archived choices. Rows four and eight
+each changed 1278 to 1434 virtual units after 127 instructions. Both
+produced the same [stop records](../evidence/xne-arm-selector-stops.csv)
+after removing request IDs. Positions in the table use Q12. The addresses
+belong only to the synthetic XNE test. Two complete sweeps agreed.
+
+| Selector budget | Result in emulated memory | Watchdog output |
+|---|---|---|
+| 0–124 | Incomplete | 2556 |
+| 125–126 | Proposal 2868, function still running | 2556 |
+| 127–128 | Proposal 2868, returned with restored stack | 2868 |
+
+In two more trials the adapter suspended itself with SIGSTOP after
+instruction 126. The parent confirmed suspension and selected 2556
+before resuming the child. The late 2868 never reopened the request.
+Fresh runs retained the reversal control and restored both eligible
+changes. Run the recorded regression without Unicorn using
+`python -m unittest discover -s tests -p test_watchdog.py -v`.
+
+The harness staged completed stop records before sampling for the
+budget sweep. It supplies a simulated slice between request and
+decision. The separate suspension test checked silence during that
+slice. Neither establishes enough time to schedule this work on the
+camera. The owner, its clock and the emulator supervisor must remain
+independent and responsive. No physical or firmware handoff was tested.
