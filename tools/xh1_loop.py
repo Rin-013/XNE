@@ -64,12 +64,13 @@ class Tracker:
     """Consume one settled crop per poll. The lens state is known in this fixture."""
 
     def __init__(self, method, model):
-        if method not in ("range", "immediate", "guarded", "calibrated", "fast", "persist", "rapid"):
+        if method not in ("range", "immediate", "guarded", "calibrated", "fast", "persist", "rapid", "direct"):
             raise ValueError("Unknown chart controller")
         self.method = method
         self.model = model
         self.pending = None
         self.warning = None
+        self.direct_target = None
         self.count = 0
         self.close = None
 
@@ -88,6 +89,7 @@ class Tracker:
         return self.count >= 2
 
     def observe(self, frame, position, crop):
+        self.direct_target = None
         if self.pending and frame-self.pending[0] > 3:
             self.pending = None
         if crop is None or len(crop) != 2*BAND_SIZE:
@@ -114,7 +116,8 @@ class Tracker:
             if target is None:
                 return None
         else:
-            if not self.trigger(frame, distance, clipped):
+            direct = self.method == "direct" and len(choices) == 1 and distance > PROBE
+            if not direct and not self.trigger(frame, distance, clipped):
                 return None
             self.warning = self.close = None
             if len(choices) == 2:
@@ -124,4 +127,6 @@ class Tracker:
                 self.pending = frame, choices
                 return Step(frame+LAG, position, PROBE if position < 1408 else -PROBE, True)
             target, = choices
+            if direct:
+                self.direct_target = target
         return Step(frame+LAG, position, max(-MAX_STEP, min(MAX_STEP, target-position)))

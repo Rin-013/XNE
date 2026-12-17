@@ -9,6 +9,7 @@ from .xh1_chart import BAND_SIZE, defocus
 from .xh1_loop import LAG, MAX_STEP, Step, Tracker, candidates, match
 
 METHODS = ("settled", "deferred", "queued")
+PURSUIT = ("settled", "direct", "follow")
 DURATIONS = (.125, .5)
 
 
@@ -41,8 +42,29 @@ def correction(tracker, probe, frame, position, crop, deferred):
     return Step(start, endpoint, delta)
 
 
+def continuation(tracker, step, frame, position, crop):
+    """Only extend a capped direct move with a unique reachable observation."""
+    if (tracker.direct_target is None or step.probe or abs(step.delta) != MAX_STEP
+            or step.start != frame-1+LAG or frame+LAG > step.ready
+            or crop is None or len(crop) != 2*BAND_SIZE):
+        return None
+    distance = defocus(tracker.model, crop)
+    if distance is None:
+        return None
+    feasible = [y for y in candidates(position, distance)
+                if abs(y-tracker.direct_target) <= 128]
+    if len(feasible) != 1:
+        return None
+    endpoint = step.origin+step.delta
+    delta = feasible[0]-endpoint
+    floor = 64 if crop.count(0) >= 16 else 32
+    if delta*step.delta <= 0 or abs(delta) <= floor or step.ready >= END:
+        return None
+    return Step(step.ready, endpoint, max(-MAX_STEP, min(MAX_STEP, delta)))
+
+
 def replay(initial, ready, sign, model, method, delays, image, duration):
-    tracker = Tracker("guarded", model)
+    tracker = Tracker("direct" if method in ("direct", "follow") else "guarded", model)
     trace = Trace([], [], sign, ready)
     queued = []
     for i in range(FIRST, END+1):
@@ -51,8 +73,10 @@ def replay(initial, ready, sign, model, method, delays, image, duration):
         trace.positions.append(position)
         if i < FIRST+2 or i == END:
             continue
-        moving = (method != "settled" and current is not None and current.probe
-                  and current.start < i-duration and i < current.ready)
+        during_probe = method in ("queued", "deferred") and current and current.probe
+        during_direct = (method == "follow" and tracker.direct_target is not None
+                         and current and abs(current.delta) == MAX_STEP)
+        moving = (during_probe or during_direct) and current.start < i-duration and i < current.ready
         if not moving and i-duration < ready:
             continue
         delay = delays[i]
@@ -62,7 +86,11 @@ def replay(initial, ready, sign, model, method, delays, image, duration):
             position = mean(x for _, x in samples)
             crop = image(i, samples)
         if moving:
-            step = correction(tracker, current, i, position, crop, method == "deferred")
+            if during_direct:
+                step = continuation(tracker, current, i, position, crop)
+                tracker.direct_target = None
+            else:
+                step = correction(tracker, current, i, position, crop, method == "deferred")
             if step:
                 tracker.pending = None
                 queued.append(step)
@@ -74,7 +102,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration):
     return trace, queued
 
 
-def trial(scan, model, light, mode, seed, sign):
+def trial(scan, model, light, mode, seed, sign, *, methods=METHODS):
     initial, ready, previous, delays, noise, render, scene = fixture(
         scan, model, light, mode, seed, sign)
     result = {}
@@ -90,7 +118,7 @@ def trial(scan, model, light, mode, seed, sign):
             return cache[key]
 
         paths = {}
-        for method in METHODS:
+        for method in methods:
             paths[method] = replay(initial, ready, previous, model, method, delays, image, duration)
         # Only the scorer sees the independent truth at a command start.
         truth = [scene(i) for i in range(FIRST, END+1)]
@@ -101,7 +129,8 @@ def trial(scan, model, light, mode, seed, sign):
     return result
 
 
-def report(seeds, output):
+def report(seeds, output, *, pursuit=False):
+    methods = PURSUIT if pursuit else METHODS
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["light", "motion", "model", "exposure", "method", "n", "moving_pct",
                      "moving_mae", "stop_pct", "stop_mae", "stop_p95", "failed", "median_delay",
@@ -112,11 +141,11 @@ def report(seeds, output):
         for light in ("normal", "dim"):
             for mode in ("moving", "blind_reverse", "slow", "still", "flat"):
                 signs = (0,) if mode in ("still", "flat") else (-1, 1)
-                cases = [trial(scan, model, light, mode, seed, sign)
+                cases = [trial(scan, model, light, mode, seed, sign, methods=methods)
                          for sign in signs for seed in seeds]
                 for duration in DURATIONS:
                     rows = [case[duration] for case in cases]
-                    for method in METHODS:
+                    for method in methods:
                         starts = [s for _, _, moves in rows for s in moves[method]]
                         wrong = sum((y-x)*d <= 0 for _, x, d, y in starts)
                         writer.writerow([light, mode, model, duration, method,
@@ -127,5 +156,8 @@ def report(seeds, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
+    parser.add_argument("--pursuit", action="store_true", help="test early direct drives")
     args = parser.parse_args()
-    report(range(111000, 111100) if args.validation else range(110000, 110020), sys.stdout)
+    start = 114000 if args.pursuit else 111000
+    seeds = range(start, start+100) if args.validation else range(start-1000, start-980)
+    report(seeds, sys.stdout, pursuit=args.pursuit)

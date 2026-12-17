@@ -3,7 +3,8 @@ from statistics import mean
 from unittest.mock import patch
 
 from tools.check_xh1_chart import chart
-from tools.check_xh1_probe import (DURATIONS, END, FIRST, FRAME, LAG, METHODS, Step, Tracker,
+from tools.check_xh1_probe import (DURATIONS, END, FIRST, FRAME, LAG, METHODS, PURSUIT,
+                                   Step, Tracker, continuation,
                                    correction, exposure, observations, replay, trial)
 
 
@@ -58,7 +59,7 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(pending, self.tracker.pending)
 
     def test_missed_moving_frame_keeps_settled_read_and_full_loss_does_nothing(self):
-        for method in METHODS:
+        for method in set(METHODS + PURSUIT):
             for late in (None, -1, int(LAG*FRAME)):
                 delays = [1]*(END+1)
                 delays[16] = late
@@ -75,6 +76,46 @@ class ProbeTests(unittest.TestCase):
             trace, queued = replay([1408]*24, 13, -1, "disc", method, [None]*(END+1),
                                    lambda i, s: self.fail("Read a lost frame"), .5)
             self.assertFalse(trace.steps or queued)
+
+    def test_unique_sign_needed_to_skip_confirmation(self):
+        with patch("tools.xh1_loop.defocus", return_value=256):
+            ambiguous = Tracker("direct", "disc")
+            self.assertIsNone(ambiguous.observe(14, 1408, self.crop))
+            self.assertIsNone(ambiguous.direct_target)
+            self.assertTrue(ambiguous.observe(15, 1408, self.crop).probe)
+            self.assertIsNone(ambiguous.direct_target)
+        with patch("tools.xh1_loop.defocus", return_value=160):
+            self.assertIsNone(Tracker("direct", "disc").observe(14, 1100, self.crop))
+
+    def test_direct_motion_can_only_continue_forward(self):
+        for origin, sign in ((1100, 1), (1716, -1)):
+            tracker = Tracker("direct", "disc")
+            with patch("tools.xh1_loop.defocus", return_value=400):
+                first = tracker.observe(14, origin, self.crop)
+            self.assertEqual(first, Step(14+LAG, origin, 256*sign))
+            def check(distance):
+                with patch("tools.check_xh1_probe.defocus", return_value=distance):
+                    return continuation(tracker, first, 15, origin+100*sign, self.crop)
+            self.assertEqual(check(320), Step(first.ready, origin+256*sign, 164*sign))
+            self.assertIsNone(check(180))  # Within the endpoint noise floor.
+            self.assertIsNone(check(80))   # Behind the planned endpoint.
+            self.assertIsNone(check(480))  # Outside the one-frame speed envelope.
+            self.assertIsNone(check(None))
+            self.assertIsNone(continuation(tracker, first, 16, origin, self.crop))
+
+    def test_one_continuation_per_direct_reading(self):
+        delays = [1]*(END+1)
+        calls = []
+        def read(i, samples):
+            calls.append(i)
+            return self.crop if i <= 15 else None
+        with patch("tools.xh1_loop.defocus", return_value=600), patch(
+                "tools.check_xh1_probe.defocus", return_value=500):
+            trace, queued = replay([1100]*24, 13, -1, "disc", "follow", delays, read, .125)
+        self.assertEqual(len(queued), 1)
+        self.assertEqual(len(trace.steps), 2)
+        self.assertEqual(trace.steps[1].start, trace.steps[0].ready)
+        self.assertNotIn(16, calls)
 
     def test_matched_prefix_dwell_and_flat_controls(self):
         try:
