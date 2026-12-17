@@ -129,9 +129,11 @@ and recovery are open feasibility questions. There is no installable build.
   and [test extra readings near focus](docs/evaluation.md#restart-persistence-results).
   Both reduced renewed hunting on a dim Gaussian chart. Both missed
   more recoveries after motion. Keep these strategies experimental.
-- [ ] Test whether frames captured during a virtual probe help determine
-  direction earlier. Include exposure blur, lost previews and a flat
-  chart before drawing conclusions about tracking.
+- [x] [Test frames captured during a virtual probe](docs/evaluation.md#exposure-during-a-probe-results).
+  Short exposures helped recovery after a stop. Long exposures led to
+  seven wrong-direction corrections. Tracking during turns remained poor.
+- [ ] Test earlier corrections on large moves with unambiguous direction
+  and measure the gain while the subject is still moving.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

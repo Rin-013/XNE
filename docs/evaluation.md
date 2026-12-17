@@ -2009,3 +2009,58 @@ Require lower post-stop mean error and more final holds on turns
 in both lights than settled reads alone, with no additional failures,
 stationary hold losses or renewed reversals. Check the timing control
 separately. All timings and exposure lengths remain hypothetical.
+
+### Exposure during a probe results
+
+**A moving frame sometimes gave a useful head start, mainly for
+recovery after the subject stopped.** The [replay](../tools/check_xh1_probe.py)
+launched an accepted correction 5/12 of a frame period earlier than
+the deferred control. Each started at the endpoint after the mandatory
+rest. There was no improvement in time in tolerance during the turn
+itself. Keep queued corrections experimental.
+
+The [results](../evidence/xh1-af-probe.csv) split the blur models.
+Here each turn row pools 400 trials at the shorter exposure. Failures
+and final holds use the preceding windows. Renewed reversals count
+late changes of direction after an earlier three-frame confirmation.
+
+| Light and method | In tolerance on 15–19 | Post-stop mean error | Failures | Final holds | Renewed reversals |
+|---|---:|---:|---:|---:|---:|
+| Normal, settled | 1.55% | 88.85 | 60 | 262 | 1 |
+| Normal, deferred | 1.45% | 88.23 | 56 | 264 | 2 |
+| Normal, queued | 1.35% | 85.33 | 52 | 269 | 2 |
+| Dim, settled | 7.35% | 93.51 | 155 | 150 | 30 |
+| Dim, deferred | 7.35% | 90.98 | 145 | 158 | 29 |
+| Dim, queued | 7.35% | 88.58 | 142 | 161 | 30 |
+
+Queued turn holds gained 1.75 percentage points over settled reads in
+normal light (95% paired interval +0.25 to +3.25) and 2.75 in dim
+light (+0.99 to +4.75). Compared with the deferred control the gains
+were 1.25 (+0.25 to +2.75) and 0.75 (0 to +2). The primary test
+failed because renewed reversals increased in normal light and dim
+stationary holds fell from 152 to 151 of 200. Normal slow-drift
+failures rose from 23 to 26 of 400.
+
+Of 1,649 queued corrections across all shorter-exposure trials, none
+started away from the target. With half-period exposure seven of
+1,536 did. All seven occurred on dim Gaussian turns and reversed the
+probe direction. The test uses the target at the actual start of the
+correction. Correct direction alone cannot establish correct distance.
+Flat crops triggered no new moves. Scores on flat controls reflect
+only the initial path. In 800 short-exposure turns just 25 trials
+queued any correction before frame 20. Direct moves with only one
+plausible sign received no new observation until after settling.
+
+Reproduce at `f895064` with Python 3.13.7 and NumPy 2.5.5 on Darwin
+27.2.0 arm64.
+
+```sh
+python -m tools.check_xh1_probe --validation > artifacts/probe.csv
+cmp artifacts/probe.csv evidence/xh1-af-probe.csv
+```
+
+Two runs matched. Separate integration verified all 19,200 paths,
+deadlines, the 120 result rows and the first paired command in the
+timing controls. The previous persistence study reproduced unchanged.
+Local log SHA-256 is
+`a3ea41aa98a482f231bff74a0baabee9a92d0d7bb8972e098c19533228ff81c3`.
