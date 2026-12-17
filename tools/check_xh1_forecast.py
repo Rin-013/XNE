@@ -57,9 +57,8 @@ def target_at(tick, start, speed, direction, change, mode):
     return 1408 + direction * distance
 
 
-def episode(scan, model, light, direction, seed, mode, neural=None, fixed=None, *,
-            motion=False, history_lag=None):
-    """Make all observations before looking up any post-decision target."""
+def scene(scan, model, light, direction, seed, mode):
+    """Build the synthetic target and its single-use stream of chart estimates."""
     import numpy as np
 
     row, frame, decision, (produced, position, _) = scan
@@ -81,18 +80,7 @@ def episode(scan, model, light, direction, seed, mode, neural=None, fixed=None, 
     def target(tick):
         return target_at(tick, start, speed, direction, change, mode)
 
-    extended = history_lag is not None
-    lag = history_lag if extended else LAG
-    if lag not in (LAG, FAST_LAG):
-        raise ValueError("Unsupported preview delay")
-    last = (decision - lag - frame - 1) // FRAME
-    age = decision - (frame + last*FRAME)
-    horizon = (age + TRAVEL) / FRAME
-    # Begin the no-drive comparison after the last possible input at either delay.
-    stop_start = (decision - FAST_LAG - frame - 1) // FRAME + 1 if extended else last + 1
-    end = stop_start + 12 if mode in ("stop", "slow_stop") else last + 1
-
-    def sequence():
+    def sequence(end, lag, age):
         for i in range(end):
             tick = frame + i*FRAME
             source = intermediate if 0 < i <= 6 else rng
@@ -104,7 +92,26 @@ def episode(scan, model, light, direction, seed, mode, neural=None, fixed=None, 
             yield estimate_chart(model, reference, peak, crop, position, tick,
                                  tick + lag, tick + age)
 
-    estimates = track(sequence(), horizon, neural, fixed, motion=motion, extended=extended)
+    return target, sequence
+
+
+def episode(scan, model, light, direction, seed, mode, neural=None, fixed=None, *,
+            motion=False, history_lag=None):
+    """Make all observations before looking up any post-decision target."""
+    row, frame, decision, _ = scan
+    target, sequence = scene(scan, model, light, direction, seed, mode)
+    extended = history_lag is not None
+    lag = history_lag if extended else LAG
+    if lag not in (LAG, FAST_LAG):
+        raise ValueError("Unsupported preview delay")
+    last = (decision - lag - frame - 1) // FRAME
+    age = decision - (frame + last*FRAME)
+    horizon = (age + TRAVEL) / FRAME
+    # Begin the no-drive comparison after the last possible input at either delay.
+    stop_start = (decision - FAST_LAG - frame - 1) // FRAME + 1 if extended else last + 1
+    end = stop_start + 12 if mode in ("stop", "slow_stop") else last + 1
+    estimates = track(sequence(end, lag, age), horizon, neural, fixed,
+                      motion=motion, extended=extended)
     for _ in range(last + 1):
         prediction = next(estimates)
     # Only score the original decision here. Further samples are for a

@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include <assert.h>
+#include <inttypes.h>
+#include <stdio.h>
+#include "fit5.h"
+#include "observer.h"
+
+/* Synthetic preview stream. Negative lag means no delivery. Negative
+   estimate means delivered but invalid. No output is sent to a device. */
+int replay(uint64_t start, uint64_t decision, const int32_t delays[9],
+           const int16_t samples[9]) {
+    const uint32_t frame = 800000, travel = 2880000;
+    xne_observer observer;
+    xne_observer_init(&observer, 1200000, 1);
+    int16_t slots[5] = {-1, -1, -1, -1, -1};
+    for (int i = 0; i < 9; ++i) {
+        uint64_t capture = start + (uint64_t)i*frame;
+        if (capture >= decision) break;
+        uint64_t now = capture + (uint32_t)delays[i];
+        if (delays[i] >= 0 && now >= decision) break;
+        for (int j = 0; j < 4; ++j) slots[j] = slots[j+1];
+        slots[4] = -1;
+        if (delays[i] < 0) continue;
+        if (!xne_offer(&observer, now, i+1, capture, samples[i] < 0 ? 0 : 4096)) {
+            for (int j = 0; j < 5; ++j) slots[j] = -1;
+            continue;
+        }
+        slots[4] = samples[i];
+        uint16_t y = 0;
+        int error = xne_fit5(slots, frame, (uint32_t)(decision-capture)+travel, &y);
+        xne_finish(&observer, now, i+1, error, 2u*y);
+    }
+    xne_reading result = xne_poll(&observer, decision);
+    return result.status == XNE_READY ? result.estimate/2 : -1;
+}
+
+int main(void) {
+    int16_t x[5] = {0, -1, 0, 0, 2048};
+    uint16_t y;
+    assert(xne_fit5(NULL, 1, 1, &y) && xne_fit5(x, 1, 1, NULL));
+    assert(xne_fit5(x, 0, 1, &y));
+    x[4] = -1;
+    assert(xne_fit5(x, 1, 1, &y));
+    x[4] = 2048;
+    x[0] = -2;
+    assert(xne_fit5(x, 1, 1, &y));
+    x[0] = 2049;
+    assert(xne_fit5(x, 1, 1, &y));
+    int16_t samples[9] = {0, 0, 0, 90, 100, 110, 120, 130, 140};
+    int32_t delays[9] = {0, 0, 0, 0, 0, 0, -1, 0, 0};
+    assert(replay(0, 6720000, delays, samples) == 180);
+    samples[8] = 200;
+    delays[8] = 320000;
+    assert(replay(0, 6720000, delays, samples) == 180);
+    samples[8] = 140;
+    delays[8] = 0;
+    samples[7] = -1;
+    assert(replay(0, 6720000, delays, samples) == 140);
+    assert(replay(0, 7599999, delays, samples) == 140);
+    assert(replay(0, 7600000, delays, samples) == -1);
+    samples[8] = -1;
+    assert(replay(0, 6720000, delays, samples) == -1);
+    uint32_t period, horizon;
+    while (scanf("%" SCNu32 " %" SCNu32, &period, &horizon) == 2) {
+        for (int i = 0; i < 5; ++i)
+            if (scanf("%" SCNd16, &x[i]) != 1) return 2;
+        if (xne_fit5(x, period, horizon, &y)) return 1;
+        printf("%u\n", (unsigned)y);
+    }
+    return 0;
+}

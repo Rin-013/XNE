@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include "fit5.h"
+
+int xne_fit5(const int16_t slots[5], uint32_t period, uint32_t horizon,
+             uint16_t *position) {
+    if (!slots || !period || !position || slots[4] < 0) return -1;
+    int64_t n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (int i = 0; i < 5; ++i) {
+        int x = i - 4, y = slots[i];
+        if (y == -1) continue;
+        if (y < 0 || y > 2048) return -1;
+        ++n;
+        sx += x;
+        sy += y;
+        sxx += x*x;
+        sxy += x*y;
+    }
+    if (n == 1) {
+        *position = (uint16_t)slots[4];
+        return 0;
+    }
+    /* Evaluate the least-squares line at horizon / period. With five
+       slots and uint32_t times even the unfolded numerator fits int64_t. */
+    int64_t d = n*sxx - sx*sx, slope = n*sxy - sx*sy;
+    int64_t den = n*d*period;
+    int64_t num = sy*d*period + slope*(n*horizon - sx*period);
+
+    /* Reflect at the simulation bounds, then round once, ties to even. */
+    num %= 4096*den;
+    if (num < 0) num = -num;
+    if (num > 2048*den) num = 4096*den - num;
+    int64_t q = num / den, twice = 2*(num % den);
+    if (twice > den || (twice == den && (q & 1))) ++q;
+    *position = (uint16_t)q;
+    return 0;
+}
