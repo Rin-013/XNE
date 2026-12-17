@@ -3937,3 +3937,42 @@ and NumPy 2.5.5, two runs produced identical 6,912-row CSVs with SHA-256
 An independent check used separate plane fits, crop indexing and stop
 logic with the same chart renderer and measurement function. All 320
 rows matched for seeds 227000, 227008, 227044, 227055 and 227107.
+
+### Temporal departure protocol
+
+Keep the centered lens interval, timing, four-pixel chart and single
+64 × 48 crop from the [spatial experiment](#spatial-noise-and-af-c-holds).
+Keep the absolute test on every reading. Test two additional reasons to
+stop, using the first accepted crop and the current one only. Neither
+rule may extend a hold, fill a missing reading or access a future frame.
+
+1. Compare fine modulation only if the fine stripes agree in measured
+   phase within 0.05 radians and mean brightness within 2% of the
+   first. Subtract four phase means independently in each stripe.
+   Require correlation of these pixel residuals of at least 0.90.
+   Stop on a fall greater than the calibrated drop from zero to
+   32 units of defocus (1,877 score units).
+2. Apply the same check but allow an extra grayscale level plus three
+   estimated standard errors in the modulation amplitude. Use the RMS
+   difference of phase residuals times √(2/1536) for one standard error.
+   Convert to score units with 110 × 1024 divided by the first fine
+   stripe's mean. This is a heuristic for digitization and varying
+   noise. Correlation between pixels can invalidate that error estimate.
+
+Development seed 8 with fixed Gaussian noise showed premature stops at
+exactly 32 in both light levels for rule one. Freeze both rules before
+testing seeds 228000–228107 on the 108 first crops from the previous
+study and 229000–229107 on generated Gaussian noise. Test fixed noise,
+fresh noise and a mix with 95% of noise power fixed. Keep the same
+initial image, phases and subsequent draws across time models. Compare
+normal and dim light. These are new simulated sequences sharing the same
+public exposure. The 95% mixture is an assumption.
+
+Use seven observations. Check rest, motion by 8 or 48 per period, a
+jump to exactly 32 on the second frame, sideways motion by 0.01 fine
+radians per period at rest, and a start at 26 moving through focus
+by 8 per period. Count lost sharp samples and prevented false renewals
+per paired sequence, plus full stationary holds. Require **no lost
+sharp samples on any trial** and fewer false renewals to advance a
+candidate. Report the number of retained sharp and wrong samples for
+each rule, including early exits. Do not change the guest schedule.
