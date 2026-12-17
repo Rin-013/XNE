@@ -5,6 +5,15 @@ from tools.check_xh1_chart import trial
 
 
 class ForecastTests(unittest.TestCase):
+    def test_motion_ramp_and_missing_input(self):
+        samples = [1024, 1024, 1040, 1056, 1040, None, 1500]
+        rows = list(track(samples, 4, fixed=lambda f: .75, motion=True))
+        self.assertEqual([p["ramp"] for p in rows], [1024, 1024, 1288, 1536, 1040, None, 1500])
+        self.assertEqual([p["exact"] for p in rows], [1024, 1024, 1536, 1536, 1536, None, 1500])
+        self.assertEqual([p["fixed"] for p in rows], [1536]*5+[None, 1536])
+        with self.assertRaises(ValueError):
+            list(track(samples, 4, motion=True))
+
     def test_neural_and_fixed_receive_only_the_same_causal_features(self):
         features = []
         def record(f):

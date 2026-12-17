@@ -7,6 +7,7 @@
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 enum { WARMUP = 1000, RUNS = 100000 };
@@ -23,7 +24,9 @@ static int order(const void *a, const void *b) {
     return (x > y) - (x < y);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    int motion = argc == 2 && strcmp(argv[1], "--motion") == 0;
+    if (argc != 1 && !motion) return 3;
     xne_observer observer;
     xne_observer_init(&observer, 100, 3072);
     uint32_t seed = 64101;
@@ -36,7 +39,7 @@ int main(void) {
         uint64_t tick = i * 100;
         uint64_t start = now_ns();
         if (!xne_offer(&observer, tick, i, tick - 1, 4096)) return 1;
-        int error = xne_predict(&XNE_MODEL, x, &y);
+        int error = motion ? xne_predict_motion(&XNE_MODEL, x, &y) : xne_predict(&XNE_MODEL, x, &y);
         xne_finish(&observer, tick + 10, i, error, y);
         xne_reading r = xne_poll(&observer, tick + 11);
         uint64_t elapsed = now_ns() - start;

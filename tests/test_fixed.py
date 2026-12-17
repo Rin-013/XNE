@@ -50,6 +50,42 @@ class FixedTests(unittest.TestCase):
                             str(ROOT/"runtime/focusnet.c"),"-o",str(exe)],check=True)
             subprocess.run(shlex.split(os.environ.get("XNE_RUNNER",""))+[str(exe)],check=True)
 
+    def test_motion_rounding_and_range(self):
+        self.assertEqual(motion_q([200, 16, 16, 1605], 201), 201)
+        self.assertEqual(motion_q([200, -16, -16, 1605], 199), 199)
+        self.assertEqual(motion_q([200, 30, -30, 1919], 700), 200)
+        self.assertEqual(motion_q([200, 31, 33, 1919], 950), 950)
+        for x in ([-1,0,0,1], [4097,0,0,1], [0,4097,0,1], [1,0,0,-1]):
+            with self.assertRaises(ValueError):
+                motion_q(x, 100)
+
+    def test_motion_native(self):
+        cc = shutil.which(os.environ.get("CC", "cc"))
+        if not cc:
+            self.skipTest("no C compiler")
+        model = quantize(fixture())
+        rng = random.Random(740)
+        cases = []
+        for displacement in range(-80, 81):
+            for horizon in (1605, 1919):
+                pos = rng.randint(100, 3996)
+                step = rng.randint(-100, 100)
+                cases.append([pos, step, displacement-step, horizon])
+        cases.extend([[4096,4096,-4096,1919], [0,-4096,0,1605]])
+        expected = [motion_q(x, predict_q(model, x)) for x in cases]
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            save_header(model, folder / "weights.h")
+            exe = folder / ("motion.exe" if os.name == "nt" else "motion")
+            subprocess.run([cc, "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
+                            "-I", tmp, "-I", str(ROOT / "runtime"),
+                            str(ROOT / "tests/motion.c"), str(ROOT / "runtime/focusnet.c"),
+                            "-o", str(exe)], check=True)
+            result = subprocess.run(shlex.split(os.environ.get("XNE_RUNNER", "")) + [str(exe)],
+                                    input="".join(" ".join(map(str, x)) + "\n" for x in cases),
+                                    check=True, text=True, capture_output=True)
+        self.assertEqual(list(map(int, result.stdout.splitlines())), expected)
+
     def test_observation_deadlines(self):
         cc = shutil.which(os.environ.get("CC", "cc"))
         if not cc:

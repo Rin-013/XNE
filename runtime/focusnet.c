@@ -37,3 +37,21 @@ int xne_predict(const xne_focusnet *m, const int16_t x[4], uint16_t *y) {
     *y = sigmoid(z[0]);
     return 0;
 }
+
+int xne_predict_motion(const xne_focusnet *m, const int16_t x[4], uint16_t *y) {
+    if (!x || !y || x[0] < 0 || x[0] > 4096 || x[3] < 0 ||
+        x[1] < -4096 || x[1] > 4096 || x[2] < -4096 || x[2] > 4096)
+        return -1;
+    uint16_t raw;
+    if (xne_predict(m, x, &raw)) return -1;
+    /* Ramp from no displacement to full inference over 1/64 of travel. */
+    int32_t change = (int32_t)x[1] + x[2];
+    if (change < 0) change = -change;
+    if (change >= 64) {
+        *y = raw;
+    } else {
+        int32_t displacement = ((int32_t)raw - x[0]) * change;
+        *y = (uint16_t)(x[0] + rounded_shift(displacement, 6));
+    }
+    return 0;
+}

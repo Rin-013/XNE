@@ -63,6 +63,15 @@ def predict_q(model,x):
 def predict(model,features):
     return predict_q(model,qinput(features))/Q
 
+def motion_q(x, raw):
+    """Scale a Q12 forecast's offset with the absolute two-period change."""
+    position, current, previous, horizon = x
+    if (not 0 <= position <= Q or not 0 <= raw <= Q or not 0 <= horizon <= 32767
+            or abs(current) > Q or abs(previous) > Q):
+        raise ValueError("invalid motion input")
+    weight = min(64, abs(current + previous))
+    return position + round_away((raw - position) * weight / 64)
+
 def float_predict(layers,features):
     x=list(features)
     for i,(weights,bias) in enumerate(layers):

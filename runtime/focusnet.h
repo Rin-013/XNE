@@ -14,4 +14,10 @@ typedef struct {
 /* Returns 0 on success, -1 for null pointers or invalid shifts.
    Output is a normalized prediction in [0,4096]. */
 int xne_predict(const xne_focusnet *model, const int16_t input[4], uint16_t *output);
+
+/* Experimental simulator policy. Q12 inputs are current position, the two
+   most recent increments (newest first), and forecast periods / 10.
+   Requires fresh, consecutive measurements. Does not check timestamps.
+   Returns -1 on invalid input, leaving output unchanged. */
+int xne_predict_motion(const xne_focusnet *model, const int16_t input[4], uint16_t *output);
 #endif
