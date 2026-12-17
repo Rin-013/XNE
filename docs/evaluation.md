@@ -1616,3 +1616,26 @@ Both runs matched and the preceding feedback table reproduced exactly.
 A second calculation verified all 176 rows and the matched blind
 paths. Local log SHA-256 is
 `50ef74bcff4d01c797f2dacdad2b55c48e64289f736db706faf585920b4abca2`.
+
+### Protecting slow drift trial design
+
+Test two ways to avoid an unnecessary stop on unclipped inputs. Leave
+the confirmed correction unchanged on missing or clipped pairs and
+whenever it already proposes motion. First, retain the original path
+if its forecast velocity is nonzero and at most 16 units per period
+in magnitude and the line through its nominal destination fits both
+fresh readings within 16 units. Second, fit a line to eligible slots
+six through ten when the confirmed rule would stop. Use at least
+four readings. Require at least 16 units of fitted displacement,
+speed at most 16 and maximum residual at most 12. Project from the
+fitted line to nominal arrival, preserving the existing braking check.
+The fit must respect lost slots and only use pre-drive observations
+available at the original decision. A failed measurement resets history.
+
+Repeat the preceding motions with validation seeds 98000–98249 and
+paired intervals using seed 99000. Treat the five-slot fit as primary.
+Require more normal slow-drift holds and lower mean error than the
+confirmed and original paths. Require at least the original hold count
+and no more reversals than the original on stopped and stationary
+subjects in both lights. Report any losses against the confirmed method,
+even if the original path was worse. Keep both options experimental.
