@@ -94,8 +94,11 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Test portable FocusNet at rest](docs/evaluation.md#zero-motion-results).
   The gradual correction improved stationary accuracy but increased
   direction changes after a stop. Keep it opt-in.
-- [ ] Test whether a longer observation history distinguishes slow drift
-  from noise at rest. Compare with the five-point line and alpha-beta filter.
+- [x] [Compare five and eight readings on slow drift and stops](docs/evaluation.md#longer-history-and-preview-timing-results).
+  Eight helped in dim light but missed more stops in normal light.
+  One fresher reading improved paired results on the normal-light disc scan.
+- [ ] Check the benefit of fresher readings across different preview
+  timings and dropped frames. Keep decision and travel times fixed.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

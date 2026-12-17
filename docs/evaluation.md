@@ -905,3 +905,75 @@ both lights, with no loss in stop success, moving mean or p95 error,
 coverage or post-stop stability, before preferring a longer window.
 Check turns, hidden changes and calibration shift separately. Faster
 delivery is hypothetical. These trials measure virtual proposals only.
+
+### Longer history and preview timing results
+
+**Keep the five-reading baseline.** In dim light the eight-reading
+line held 110 more slow drifts than the five-reading line. In normal
+light it missed 204 more slow stops. A long history can still contain
+strong evidence for movement after the subject has stopped.
+
+At [100,000 ticks](../evidence/xh1-af-history-100000.csv) each row below
+covers 1,000 pairs. A success requires three consecutive renders within
+32 virtual units of one destination. The “Both” column counts pairs where predictions
+succeeded separately on the continuing and stopped paths. Each path
+uses only observations available at its own decision.
+
+| Light | Method | Slow drift | Slow stop | Both | Mean reversals after slow stop | Stopped MAE |
+|---|---|---:|---:|---:|---:|---:|
+| Normal | Five readings | 883 | 884 | 781 | 2.647 | 6.17 |
+| Normal | Eight readings | 890 | 680 | 633 | 2.391 | 6.71 |
+| Normal | Alpha-beta | 840 | 940 | 804 | 2.513 | 6.38 |
+| Normal | Trend | 135 | 1,000 | 135 | 0.000 | 8.87 |
+| Normal | Fixed FocusNet | 418 | 370 | 159 | 2.488 | 35.24 |
+| Dim | Five readings | 341 | 463 | 213 | 4.806 | 37.17 |
+| Dim | Eight readings | 451 | 586 | 275 | 4.490 | 24.70 |
+| Dim | Alpha-beta | 384 | 557 | 244 | 5.211 | 30.15 |
+| Dim | Trend | 188 | 731 | 152 | 1.531 | 28.66 |
+| Dim | Fixed FocusNet | 237 | 287 | 117 | 5.358 | 59.66 |
+
+The eight-minus-five difference in paired successes was −14.8 percentage
+points in normal light (95% interval −17.9 to −11.8) and +6.2 in dim
+light (+2.9 to +9.5). Against alpha-beta the dim difference was +3.1
+points (−0.3 to +6.6). Stopped MAE covers accepted estimates in the next
+12 observations, 12,000 in normal light and 11,167 in dim light. At
+decision, 928 dim drifts and 930 dim stops had estimates. On dim drift,
+eight readings reduced mean error from 41.54 to 27.20 on accepted
+proposals and from 66.62 to 53.31 including the recorded fallback.
+
+The longer line also raised ordinary moving mean error from 86.45 to
+112.40 in normal light and 125.81 to 141.89 in dim light. Its p95 rose
+from 227.52 to 247.40 in normal light and fell from 311.00 to 304.52
+in dim light. On the faster normal-light stop it held only 1 of 1,000
+positions. The trend method held 999. Fewer changes of direction alone
+cannot establish successful tracking.
+
+**One more reading helped on the disc scan.** At [50,000 ticks](../evidence/xh1-af-history-50000.csv)
+the five-reading line held both paths in 432 of 500 normal-light pairs,
+up from 329 (+20.6 points, 95% interval +16.8 to +24.8). In dim light
+the count rose from 68 to 85 (+3.4 points, −1.4 to +8.4). All Gaussian
+outputs were identical. The extra disc reading also cut normal-light
+mean error on early reversals from 217.84 to 76.36. No such trial held
+three frames at either delay. Hidden reversals increased mean error
+from 213.91 to 243.87. With a contrast shift in dim light, mean error
+rose from 325.67 to 330.40. These scans cannot establish an achievable
+camera latency or a general benefit from faster delivery.
+
+Reproduce with implementation `13ed966` and the prior CPU checkpoint.
+
+```sh
+for lag in 100000 50000
+do
+  python -m tools.check_xh1_forecast --validation --motion --model artifacts/focusnet.pt --history-lag "$lag" > "artifacts/history-$lag.csv"
+  cmp "artifacts/history-$lag.csv" "evidence/xh1-af-history-$lag.csv"
+done
+```
+
+Omit both `--motion` and `--model` for classical methods only.
+On Darwin 27.2.0 arm64 with Python 3.13.7, NumPy 2.5.5 and PyTorch
+2.15.0, a separate aggregation verified all 1,280 rows. Portable C and
+Python agreed on the raw and corrected integer forecasts for 174,362
+inputs at the original delay and 179,822 at the shorter delay. Each
+run used the same 16,000 synthetic cases. The CLI reproduced both CSV
+files and the previous zero-motion validation byte for byte. Trial
+logs stay local.
