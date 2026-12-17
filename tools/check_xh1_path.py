@@ -2,6 +2,7 @@
 import argparse
 import csv
 import sys
+from functools import lru_cache
 from statistics import mean
 
 from .check_xh1_delivery import FRAME, TRAVEL, forecast, observations, scene, schedules
@@ -43,39 +44,53 @@ def errors(case, method):
         yield max(delta) <= 32, sum(delta)/3, abs(positions[-1]-positions[0]), missing
 
 
-def report(seeds, output, fixed=None):
-    writer = csv.writer(output, lineterminator="\n")
-    writer.writerow(["light", "motion", "method", "path", "n", "held", "gained", "lost",
-                     "frame_mae", "travel_between_renders", "abstained"])
+MODES = ("moving", "stop", "reverse", "late_reverse", "slow", "slow_stop",
+         "stop4", "stop6", "four_reverse", "six_reverse")
+
+
+def methods(fixed):
+    names = ("linear", "alpha_beta", "trend", "bounded", "turn", "clear_turn")
+    return names if fixed is None else (*names, "fixed")
+
+
+def load_predictor(model):
+    if model is None:
+        return None
+    from xne.export_fixed import checkpoint_layers
+    from xne.fixed import predict, quantize
+    weights = quantize(checkpoint_layers(model))
+    return lru_cache(maxsize=4096)(lambda f: predict(weights, f))
+
+
+def batches(seeds, fixed, modes=MODES):
     scans = []
     for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
         _, scan = [s for s in observations() if s[0]["run"] == name]
         scans.append((scan, model))
     for light in ("normal", "dim"):
-        for mode in ("moving", "stop", "reverse", "late_reverse", "slow", "slow_stop",
-                     "stop4", "stop6", "four_reverse", "six_reverse"):
+        for mode in modes:
             cases = [trial(scan, model, light, mode, seed, sign, fixed)
                      for scan, model in scans for sign in (-1, 1) for seed in seeds]
-            for method in ("linear", "alpha_beta", "trend", "bounded", "turn", "clear_turn", "fixed"):
-                if method == "fixed" and fixed is None:
-                    continue
-                rows = list(zip(*(errors(case, method) for case in cases), strict=True))
-                for label, values in zip(("arrival", "lead", "rate32", "rate64"), rows, strict=True):
-                    held, err, movement, missing = zip(*values)
-                    gained = sum(ok and not old[0] for ok, old in zip(held, rows[0]))
-                    lost = sum(old[0] and not ok for ok, old in zip(held, rows[0]))
-                    writer.writerow([light, mode, method, label, len(held), sum(held), gained,
-                                     lost, round(mean(err), 2), round(mean(movement), 2), sum(missing)])
+            yield light, mode, cases
+
+
+def report(seeds, output, fixed=None):
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["light", "motion", "method", "path", "n", "held", "gained", "lost",
+                     "frame_mae", "travel_between_renders", "abstained"])
+    for light, mode, cases in batches(seeds, fixed):
+        for method in methods(fixed):
+            rows = list(zip(*(errors(case, method) for case in cases), strict=True))
+            for label, values in zip(("arrival", "lead", "rate32", "rate64"), rows, strict=True):
+                held, err, movement, missing = zip(*values)
+                gained = sum(ok and not old[0] for ok, old in zip(held, rows[0]))
+                lost = sum(old[0] and not ok for ok, old in zip(held, rows[0]))
+                writer.writerow([light, mode, method, label, len(held), sum(held), gained,
+                                 lost, round(mean(err), 2), round(mean(movement), 2), sum(missing)])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", help="include fixed FocusNet from a local checkpoint")
     args = parser.parse_args()
-    predictor = None
-    if args.model:
-        from xne.export_fixed import checkpoint_layers
-        from xne.fixed import predict, quantize
-        weights = quantize(checkpoint_layers(args.model))
-        predictor = lambda f: predict(weights, f)
-    report(range(87000, 87250), sys.stdout, predictor)
+    report(range(87000, 87250), sys.stdout, load_predictor(args.model))
