@@ -38,6 +38,15 @@ def check_feedback(log, variant):
     return len(actual)
 
 
+def travel_position(at, start, origin, goal, end):
+    """Sample one fixture drive, rounding the signed displacement as in Rust."""
+    if at >= end:
+        return goal
+    t = max(0, at - start) / (end - start)
+    delta = (goal - origin) * t * t * (3 - 2*t)
+    return origin + int(math.copysign(math.floor(abs(delta) + 0.5), delta))
+
+
 def check_travel(log, mode, no_press=False, scan=False, sample=None, absolute=False,
                  scan_factor=1, manual=False, rescan_factor=1):
     """Check virtual motion and both consumers against the guest command trace."""
@@ -54,17 +63,12 @@ def check_travel(log, mode, no_press=False, scan=False, sample=None, absolute=Fa
             continue
         kind, tick, data = match.groups()
         tick = int(tick)
-        value = goal
         at = tick
         if kind == "lens" and pressed:
             cmd, arg = (int(field.split("=")[1], 16) for field in data.split()[:2])
             if cmd == 0x21 and arg == 0x10 and sample == "frame":
                 at -= at % 800000
-        if at < end:
-            t = max(0, at - start) / (end - start)
-            delta = (goal - origin) * t * t * (3 - 2*t)
-            # Match Rust f64::round at half units.
-            value = origin + int(math.copysign(math.floor(abs(delta) + 0.5), delta))
+        value = travel_position(at, start, origin, goal, end)
         if kind == "S1":
             pressed |= "level=Some(false)" in data
         elif kind == "lens" and pressed:
@@ -313,6 +317,11 @@ def measure_tracking(log, profile):
     check_selector(log, "c", RELEASE)
     rows = [(int(t), int(x)) for t, x in re.findall(
         r"^XH1 target tick=(\d+) position=(\d+)$", log, re.MULTILINE)]
+    return score_tracking(rows, profile)
+
+
+def score_tracking(rows, profile):
+    """Compare rendered virtual positions with the original held target."""
     delay = track_delay(profile)
     held = [(t, x) for t, x in rows if MOVE + delay - FRAME <= t < RELEASE]
     if [t for t, _ in held] != list(range(MOVE + delay - FRAME, RELEASE, FRAME)):
