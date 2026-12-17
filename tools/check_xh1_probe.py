@@ -22,6 +22,7 @@ GUARDS = ("handoff", "endpoints", "interim")
 CLIPPING = ("handoff", "local", "local_guard")
 ANCHOR = ("local_guard", "wait", "contrast", "stable")
 LENGTHS = ("local_guard", "fixed128", "distance", "margin32")
+VETO = ("local_guard", "pooled_veto")
 DURATIONS = (.125, .5)
 
 
@@ -116,6 +117,8 @@ class RecoveryTrace(ArrivalTrace):
     wrong_starts: list[float] = field(default_factory=list)
     returns: list[Step] = field(default_factory=list)
     wrong_returns: int = 0
+    withheld: list[Step] = field(default_factory=list)
+    wrong_withheld: int = 0
 
 
 def readings(position, crop, model):
@@ -212,12 +215,13 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     predict = method in ("lead", "refresh")
     delayed = method in ("two", "three")
     finish = method if method in RECOVER[1:] + GUARDS[1:] else None
-    if method in ANCHOR + LENGTHS:
+    local_guard = method in ANCHOR + LENGTHS + VETO
+    if local_guard:
         finish = "interim"
     handoff = method in CLIPPING or bool(finish) or predict or delayed
     direct = method in HANDOFF or handoff
     tracker = Tracker("direct" if method == "direct" or direct else "guarded", model,
-                      finish=finish, exposure=duration, local=method in CLIPPING[1:] + ANCHOR + LENGTHS,
+                      finish=finish, exposure=duration, local=method == "local" or local_guard,
                       restart=method if method in ANCHOR[1:] else None,
                       probe_rule=method if method in LENGTHS[1:] else None)
     trace_type = ArrivalTrace if handoff else HandoffTrace if direct else Trace
@@ -302,6 +306,13 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
             if finish and pending and i - pending[0] <= 3 and step and not step.probe:
                 trace.returns.append(step)
             if tracker.finished:
+                # Only reconsider a proposed final move. The tracker has already
+                # cleared the pending return, so a veto cannot queue a retry.
+                if method == "pooled_veto" and crop.count(0) >= 16:
+                    pooled = defocus(model, crop)
+                    if pooled is not None and pooled <= 32:
+                        trace.withheld.append(step)
+                        continue
                 trace.finishes.append(step)
         if step:
             trace.steps.append(step)
@@ -343,6 +354,8 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS,
                                       if (scene(s.start)-s.origin)*s.delta <= 0]
                 trace.wrong_returns = sum((scene(s.start)-s.origin)*s.delta <= 0
                                           for s in trace.returns)
+                trace.wrong_withheld = sum((scene(s.start)-s.origin)*s.delta <= 0
+                                           for s in trace.withheld)
         starts = {name: [(s.start, s.origin, s.delta, scene(s.start)) for s in queued]
                   for name, (_, queued) in paths.items()}
         result[duration] = truth, traces, starts

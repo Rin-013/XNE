@@ -2,12 +2,30 @@ import unittest
 from unittest.mock import patch
 
 from tools.check_xh1_chart import chart
-from tools.check_xh1_probe import ANCHOR, LENGTHS, RECOVER, RecoveryTrace, Step, observations
+from tools.check_xh1_probe import ANCHOR, LENGTHS, RECOVER, VETO, RecoveryTrace, Step, observations
 from tools.check_xh1_resume import PROFILES, episode, near_probes, resume_time, score
 from tools.xh1_loop import Tracker
 
 
 class ResumeTests(unittest.TestCase):
+    def test_pooled_check_blocks_a_wrong_finish_after_motion_resumes(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("chart generation needs numpy")
+        _, scan = [s for s in observations() if s[0]["run"] == "move_1"]
+        _, traces, _ = episode(scan, "gaussian", "dim", "resume", 161019, -1, "columns",
+                               methods=VETO)
+        original, veto = (traces[k] for k in VETO)
+        self.assertEqual(original.wrong_starts, [24.2])
+        self.assertEqual(original.finishes, veto.withheld)
+        self.assertEqual(veto.wrong_withheld, 1)
+        self.assertEqual(veto.wrong_starts, [])
+        self.assertEqual(original.positions[:13], veto.positions[:13])
+        self.assertEqual(original.steps[:3], veto.steps[:3])
+        self.assertEqual(veto.positions[13], veto.positions[12])
+        self.assertLess(original.positions[13], original.positions[12])
+
     def test_probe_length_only_changes_ambiguous_clipped_readings(self):
         def run(rule, position, distance, clipped=True):
             tracker = Tracker("direct", "gaussian", probe_rule=rule)
