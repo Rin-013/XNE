@@ -213,6 +213,9 @@ Only offline work is currently authorized.
 - [x] [Suspend the fit process during host replay](docs/embedded-runtime.md#isolating-the-contrast-fit).
   The guest kept all 20 recorded requests during a stall. Discard late
   replies and keep the final decision local to the guest path.
+- [x] [Link all four observation modules without runtime libraries](docs/embedded-runtime.md#freestanding-arm-link).
+  The Cortex-A7 test build links without a division helper. Host tests
+  verified integer predictions. Camera execution remains unverified.
 - [ ] Verify available compute, memory, image inputs and deadlines.
   Measure worst-case runtime, stack, RAM, power and heat on the intended
   target under separate authorization. Mac and emulator timings cannot

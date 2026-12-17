@@ -178,11 +178,10 @@ and UndefinedBehaviorSanitizer passed 25,000 fits checked against
 exact fractions (seed 80019). The unit test covers all 16 masks for
 the earlier four slots and half-way rounding at both boundaries.
 
-The Cortex-A7 compile check with the flags above reported a 72-byte
-stack frame for the fit. Its assembly calls `__aeabi_ldivmod` twice.
-A compatible integer division runtime is required to link this object.
-The stack estimate excludes the helper. There is no verified target
-build, runtime cost or camera ABI.
+The original Cortex-A7 compile check with the flags above reported
+a 72-byte stack frame for the fit, excluding two calls to
+`__aeabi_ldivmod`. The [freestanding link check](#freestanding-arm-link)
+below covers the replacement.
 
 ### Optional projection limit
 
@@ -213,8 +212,70 @@ The C and Python predictors agreed across 232,000 deadlines for each
 of the five fit modes. A separate 25,000-case host sanitizer run
 (seed 80019) included 1,910 refits checked against exact fractions.
 The Cortex-A7 compile check reported a 56-byte wrapper frame in
-addition to called functions. The division runtime dependency remains.
-No hardware resource or timing claim follows from this check.
+addition to called functions. No hardware resource or timing claim
+follows from this check.
+
+### Freestanding ARM link
+
+The [link check](../tools/check_arm_link.py) compiles the five-slot fit,
+FocusNet kernel, observer and selector for the existing Cortex-A7 test
+profile. It links all functions with no startup code or support libraries
+and rejects undefined symbols. The temporary ELF has no runnable entry
+point. The linker uses its own default layout. No X-H1 memory map,
+startup configuration or firmware is involved.
+
+On a Mac with Clang and the project's existing Rust LLVM tools, point
+`--llvm-bin` at the directory containing `rust-lld`, `llvm-size` and
+`llvm-nm`. For example, with the pinned toolchain installed locally,
+
+```sh
+bin="$HOME/.rustup/toolchains/nightly-2026-10-10-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin"
+.venv/bin/python -m tools.check_arm_link --llvm-bin "$bin"
+.venv/bin/python -m unittest discover -s tests -p test_xh1_delivery.py -k test_native_and_exact_rational_fit -v
+```
+
+With the GNU `arm-linux-gnueabihf` cross tools use
+`python -m tools.check_arm_link`. The [ARM workflow](../.github/workflows/arm.yml)
+also runs the C test drivers under QEMU. That workflow was updated
+locally. Only the Clang/LLD cross-link and native Mac tests were run
+for this result.
+
+At `c0d79ab` the link failed on two calls to `__aeabi_ldivmod`.
+At `d587230`, Apple clang 21 and LLD 23.1.3 produced a link with no
+undefined symbols. It contained 5,716 bytes of code, 66 bytes of
+read-only constants and 32 bytes of ARM unwind metadata. This excludes
+trained weights, live state and any integration code. Fit object code
+grew from 2,136 to 2,164 bytes. Its compiler-reported stack frame grew
+from 72 to 76 bytes. The bounded and turn wrappers used 40 and 56
+bytes respectively, each excluding callees. These figures establish
+neither a usable camera ABI nor available memory.
+
+The fit now rounds the absolute projection before reflection. Integer
+translation by 4096 and reflection preserve half-to-even rounding.
+Only the lowest 12 quotient bits and the exact remainder are needed.
+Rounding 4095 up to 4096 therefore gives position zero. Hosted builds
+use integer division. Freestanding builds use shifts and subtraction.
+With at most five slots, the denominator is at most 750 times the
+largest 32-bit unsigned value. The absolute numerator is bounded by
+3,072,000 times that value, below 2⁵⁴. The divisor only doubles while
+it is at most half the numerator, so the shifts stay within range.
+
+The two native builds agreed with an exact fraction reference on
+108,192 cases under address and undefined behavior sanitizers. These
+included 8,192 positive and negative half ties covering a full period
+in both directions and 100,000 generated cases across all availability
+masks (seed 157000). Checks included bounded and turn forecasts with
+3,142 pivot refits. Local input SHA-256 was
+`918750f2d6bab9cc806c7b2ffdacb3b318faca4cdc18ceea91659705aa8b60f4`.
+
+On the M2, Darwin 27.2.0 arm64, a separate native check used 4,096
+synthetic tracks (seed 157001), a period of 800,000 and alternating
+horizons of 3,134,119 and 3,747,744. Median batch averages across
+20 batches of 262,144 calls were 12.85 ns for the prior fit, 8.89 ns
+for the new hosted fit and 18.03 ns for the freestanding arithmetic.
+Every batch summed to 267470208. The freestanding calculation costs
+more on this host. The ARM objects were not executed on the Mac and
+no target timing or worst-case deadline has been established.
 
 ### Guest fallback in offline replay
 
