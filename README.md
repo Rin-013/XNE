@@ -108,6 +108,16 @@ half of each dimension. Use `--box LEFT TOP RIGHT BOTTOM` in oriented pixels
 to isolate your subject and exclude overlays. Noise, textures, changes in
 lighting and subject motion can affect the ranking. Originals stay untouched.
 
+### Check how long a burst stays sharp
+
+Use a numbered sequence and separate sharp and soft references of the
+same fixed scene. The [burst guide](docs/burst.md) explains file layout,
+the three-frame check and its limits.
+
+```sh
+.venv/bin/python -m xne.burst burst/*.JPG --sharp sharp/*.JPG --soft soft/*.JPG
+```
+
 See the [synthetic tracking comparison](docs/focus-comparison.md) for
 FocusNet and the classical predictors.
 
