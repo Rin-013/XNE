@@ -67,7 +67,7 @@ def direction(pair):
         return 1 if shifts[0] > 0 else -1
 
 
-def render(texture, errors, *, scale=1/16):
+def render(texture, errors, *, scale=1/16, height=48):
     """Average two half discs over the exposure. Geometry is entirely synthetic."""
     import numpy as np
 
@@ -82,12 +82,14 @@ def render(texture, errors, *, scale=1/16):
                 for y in (floor(dy), floor(dy)+1):
                     w = (1-abs(x-dx)) * (1-abs(y-dy))
                     weights[x, y] = weights.get((x, y), 0.) + w
-    if texture.shape != (192, 192) or not weights or any(abs(x) > 64 or abs(y) > 72 for x, y in weights):
+    top = (192-height)//2
+    if (height not in (48, 96) or texture.shape != (192, 192) or not weights
+            or any(abs(x) > 64 or abs(y) > top for x, y in weights)):
         raise ValueError("Invalid pupil simulation geometry")
-    pair = np.zeros((2, 48, 64))
+    pair = np.zeros((2, height, 64))
     for (x, y), weight in weights.items():
         for view, offset in zip(pair, (x, -x)):
-            view += weight * texture[72-y:120-y, 64+offset:128+offset]
+            view += weight * texture[top-y:top+height-y, 64+offset:128+offset]
     return pair / (len(errors)*len(RAYS))
 
 

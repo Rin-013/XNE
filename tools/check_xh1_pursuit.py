@@ -49,7 +49,7 @@ def residual(pair, *, center=False):
     return round(float(estimates.mean()))
 
 
-def follow(initial, method, read):
+def follow(initial, method, read, *, predict=True, accept=None):
     """A separate virtual lens starts at the last pre-motion position."""
     steps, rows = [], []
     previous = check = rejected = None
@@ -83,6 +83,9 @@ def follow(initial, method, read):
             combined = True
         rejected = None
         target = position+error
+        if accept is not None and not accept(frame, target):
+            previous = check = None
+            continue
         speed = 0 if previous is None else (target-previous[1])/(frame-previous[0])
         # A two-frame measurement never supplies velocity to a later forecast.
         previous = None if combined else (frame, target)
@@ -99,7 +102,7 @@ def follow(initial, method, read):
         if abs(delta) <= 32:
             continue
         step = Step(frame+LAG, position, delta)
-        if method == "lead" or (settle and not combined and abs(target-position) > 32):
+        if predict and (method == "lead" or (settle and not combined and abs(target-position) > 32)):
             step = intercept(step, speed, frame-.125/2, limits=(0, UPPER))
         if step.ready <= (RELEASE-TIMES.start)/FRAME:
             steps.append(step)
