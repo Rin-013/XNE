@@ -2341,3 +2341,31 @@ all 168 rows. Local raw log SHA-256 is
 `1f912cc86c2482b4e0642611fd410deaa04111b94be740d4213a6c566c8c325d`.
 All 189 tests passed. Both seed 42 benchmarks reproduced. The speed,
 scene limits and optics remain synthetic.
+
+### Confirming continued motion trial design
+
+Retain the same seven scenes, exposures, losses and scoring. Check
+two additional scenes where the time of the second change is drawn
+uniformly between frames 13 and 17 using a separate random stream
+seeded with [seed, 6]. Pair the stop and turn at the same instant.
+The controller has no access to the motion label or change time.
+
+Compare handoff with two options that preserve the initial drive.
+Two readings uses the handoff trigger and the exposure two periods
+later. Apply the previous refresh rule, also allowing that reading
+if it is the first settled poll. If it fails, retain the ordinary
+poll where eligible. Three readings adds a delivered frame between
+those two observations. Require one reachable middle candidate
+within 128 units of the trigger estimate and a unique final candidate
+within 192 of the first. Require both successive changes along the
+drive to exceed 16 and be at most 96, differing by at most 32.
+Use the calibrated noise floor plus the crossing allowance for
+the final reading with three observations. Predict from mean speed
+over both periods. Do not change travel bounds or chain follow-ups.
+
+Use seeds 122000–122019 for development, 123000–123099 for validation
+and 124000 for 2,000 paired resamples. Compare first against handoff
+at one eighth period on turns using the previous criteria. In addition
+require no extra recovery failures on either surprise, including
+variable times. Check the three wrong-direction seeds separately.
+Retain flat, stationary and complete-loss controls.
