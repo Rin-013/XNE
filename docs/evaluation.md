@@ -3126,3 +3126,57 @@ stationary false probes, travel, late reversals and return direction.
 Retain the default unless recovery improves without a stationary or
 motion penalty. Keep flat scenes, normal light and independent noise
 as controls. These are synthetic host experiments.
+
+### Early restart results
+
+Keep the default unchanged. On [fresh simulated trials](../evidence/xh1-af-early-restart.csv)
+an earlier move improved sharpness during motion at the cost of more
+travel and more returns in the wrong direction. The effect on the
+primary outcome remains uncertain.
+
+Dim scenes with shared column offsets, both optical models combined.
+Each entry compares the weighted controller, early restart and confirmed
+restart in that order. Travel is the mean per trial in virtual units.
+
+| Motion | Trials per method | Failed recovery | Held all eight | Late reversals | Wrong returns | Travel |
+|---|---:|---:|---:|---:|---:|---:|
+| Still | 200 | 38 / 36 / 37 | 130 / 133 / 132 | 79 / 79 / 79 | 0 / 0 / 0 | 318 / 323 / 323 |
+| Departure | 400 | 280 / 268 / 270 | 16 / 20 / 19 | 479 / 480 / 479 | 6 / 10 / 10 | 627 / 677 / 673 |
+| Resumed motion | 400 | 220 / 204 / 209 | 27 / 43 / 42 | 290 / 281 / 278 | 3 / 10 / 9 | 768 / 830 / 825 |
+| Frozen after turns | 400 | 168 / 153 / 154 | 154 / 171 / 170 | 195 / 194 / 192 | 1 / 2 / 2 | 732 / 774 / 768 |
+
+Early restart gained 30 departure recoveries and lost 18. The change
+in failure rate was −3 percentage points (95% paired interval −6.5 to
++0.5). The local estimate alone missed 270. The final three frames
+stayed sharp in 113, 123 and 121 trials respectively for the three
+methods in the table. Probes while already sharp on stationary scenes
+from frame 20 increased from 70 to 74 for both variants.
+
+Counting only frames with a changing target, early restart improved
+departure sharpness from 417 to 462 of 2,172 frames (gain of 2.07 points,
+95% paired interval 1.25–2.91). On resumed motion it improved from 483
+to 543 of 2,436 frames. Of the 272 departures where early restart
+changed the path, the first different probe was already underway before
+motion in 138. On development seed 169004, negative Gaussian departure,
+both variants started at 25.2 instead of 26.2 and stopped at 1088
+instead of 1056. The subject stopped near 1044. The earlier return
+left a 44-unit error inside the clipped controller's 64-unit deadband
+but outside the 32-unit scoring tolerance. This case is a regression test.
+
+All four methods agreed under normal light and on both noise profiles
+without shared offsets. No flat control triggered tracking movement.
+The unmodified shared comparison reproduced byte for byte. No physical
+camera, stock AF comparison or target timing measurement was involved.
+
+Reproduce at `09ec8d4` on Darwin 27.2.0 arm64, Python 3.13.7 and NumPy 2.5.5.
+
+```sh
+python -m tools.check_xh1_resume --early --validation > artifacts/early.csv
+cmp artifacts/early.csv evidence/xh1-af-early-restart.csv
+```
+
+Two runs agreed. Independent scoring verified 240 rows and 38,400
+paths. Local trace SHA-256 was
+`407bbb2aba0d68752cb44e8320a8bf6a831a96d8f91e0f703e9eb6385e6ca509`.
+At `66ee26f` all 242 tests passed and the two seed 42 benchmarks
+(40 episodes each, with and without FocusNet) matched prior outputs.

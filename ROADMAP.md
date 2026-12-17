@@ -163,6 +163,9 @@ and recovery are open feasibility questions. There is no installable build.
   The optional filter reduced stationary hunting in dim simulations
   with shared offsets. It missed more recoveries on departure. Real
   sensor behavior and performance on natural subjects remain unknown.
+- [x] [Test earlier restarts on strong defocus](docs/evaluation.md#early-restart-results).
+  The simulated subject stayed sharp more often during motion, with
+  more lens travel and wrong returns. Keep both variants experimental.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
