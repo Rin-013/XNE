@@ -1178,3 +1178,36 @@ arrival masks, repeated inputs and shifted endpoints. A second run
 reproduced the new CSV and the prior delivery CSV byte for byte. The local
 per-trial log has SHA-256
 `b9d5b8bde0fd1f19f0f607fc44a0c942729967728183bad422b10b1f8a37cf78`.
+
+### Turn trial design
+
+On development seeds 86000–86049 a new line through the most recent
+direction change lowered arrival error on turn trials. It also reacted
+to noise on dim stops. Test two versions against the limited line.
+Require two or more consecutive changes in the new direction of at
+least 16 virtual units per period. The preceding change must be at
+least as large in the opposite direction (the same 16-unit minimum).
+Use the longest such final run and retain its starting point. Preserve
+capture spacing across losses. If the pattern is absent, use the
+limited line. The second version also falls back to the limited line
+if any valid input in the five slots used the chart's black clipping
+correction (at least 16 zero pixels). This is a chart heuristic. Do
+not give the predictor the simulated light, direction or turn time.
+
+Use validation seeds 87000–87249 with the previous jitter, transport
+loss and all stop controls. Add reversals at frames four and six.
+Compare each to its matched stop. The frame-five reversal remains
+primary. Run each predictor with the original horizon and with one
+extra period of lead. Keep scoring at the original arrival and the
+same three renders. Include the feasible count, arrival mean and p95,
+three-frame successes, post-stop stability, coverage and how often a
+proposal changes from the limited line. Verify that hidden turns give
+identical proposals to continuing motion. Resample matched seeds as
+above with seed 88000.
+
+Prefer a turn rule at a given horizon only if it improves both primary
+turn mean error and three-frame success in both lights, without losing
+stop successes, increasing post-stop error or reversals, reducing
+coverage or increasing moving mean or p95 error. Assess the shifted
+turns separately. A favorable comparison against a single baseline
+does not establish superiority to fixed FocusNet or the trend estimator.
