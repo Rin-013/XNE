@@ -99,9 +99,12 @@ Only offline work is currently authorized.
 
 ## 3. Beat stock autofocus (M3)
 
-- [ ] Define sustained focus and preregister the [evaluation](docs/evaluation.md)
-  before tuning. Obtain independent, owner-approved stock traces with
-  ground truth. Separate training, tuning and final tests by session.
+- [x] Define sustained focus and preregister the [synthetic comparison](docs/evaluation.md#sustained-autofocus-comparison)
+  before tuning. The [held-out runs](docs/focus-comparison.md#sustained-tracking-on-held-out-motion)
+  exposed a regression on midrange reversals.
+- [ ] Freeze a calibrated optical threshold and matched trial protocol.
+  Obtain independent, owner-approved stock traces with ground truth.
+  Separate training, tuning and final tests by session.
 - [ ] Compare stock, velocity, alpha-beta, five-sample and neural predictors
   on matched trials by lens, light, subject and motion. Retain the best
   classical method if neural performance falls short.

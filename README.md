@@ -27,6 +27,11 @@ python -m xne.benchmark --model artifacts/focusnet.pt --episodes 40
 ```
 Synthetic simulation is not a reproduction of stock AF. Compare neural methods with classical predictors and validate with camera traces before hardware integration.
 
+To compare sustained tracking and lens reversals without camera hardware
+or PyTorch, run `python -m xne.stress --paired`. The
+[held-out comparison](docs/focus-comparison.md#sustained-tracking-on-held-out-motion)
+shows where the new predictor missed subject turns.
+
 ## Offline focus tools
 
 ### Combine an X-H1 focus bracket on your Mac
