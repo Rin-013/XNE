@@ -66,6 +66,32 @@ class IncomingTests(unittest.TestCase):
             self.assertEqual(trace.steps, [self.probe, replace(self.drive, delta=72 if delay == 0 else 216)])
             self.assertEqual(len(trace.shortened), int(delay == 0))
 
+    @patch("tools.check_xh1_probe.early_move", return_value=None)
+    def test_any_clipped_reading_blocks_adjustment(self, _):
+        delays = [None]*(END+1)
+        delays[17:21] = [0]*4
+        for clipped in (18, 19, 20):
+            for zeros in (15, 16):
+                def image(i, samples):
+                    count = zeros if i == clipped else 0
+                    return bytes(count)+bytes([{17:120, 18:152, 19:200, 20:216}[i]])*(3072-count)
+                with patch("tools.xh1_loop.defocus", side_effect=lambda m, c, **kw: c[-1]):
+                    trace, _ = replay([1638]*24, 13, -1, "disc", "unclipped", delays, image, .125)
+                self.assertEqual(trace.steps[1].delta, 192 if zeros == 15 else 216)
+
+    def test_clipping_fallback_keeps_stationary_recovery_and_long_path(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("requires NumPy")
+        _, scan = (s for s in observations() if s[0]["run"] == "move_1")
+        for width, (truth, traces, _) in trial(scan, "gaussian", "dim", "still", 245056, 0,
+                methods=("local_guard", "half_period", "unclipped"), noise_profile="columns").items():
+            self.assertEqual(traces["local_guard"].steps, traces["unclipped"].steps)
+            if width == .125:
+                self.assertEqual(score(truth, traces["half_period"])[3], 1)
+                self.assertEqual(score(truth, traces["unclipped"])[3], 0)
+
     def test_stopped_subject_and_reversals(self):
         try:
             import numpy

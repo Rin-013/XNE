@@ -30,6 +30,7 @@ EARLY = ("local_guard", "shared") + EARLY_RESTART
 DURATIONS = (.125, .5)
 INCOMING = ("local_guard", "matched", "incoming", "matched_incoming", "matched_adaptive")
 HALF_PERIOD = ("local_guard", "matched", "half_period", "matched_half")
+UNCLIPPED = ("local_guard", "half_period", "unclipped")
 
 
 def exposure(frame, duration, position, probe=None):
@@ -266,7 +267,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     delayed = method in ("two", "three")
     finish = method if method in RECOVER[1:] + GUARDS[1:] else None
     return_rule = method if method in RETURN_RULES else None
-    half_period = method in HALF_PERIOD[2:]
+    half_period = method in HALF_PERIOD[2:] or method == "unclipped"
     incoming = method in INCOMING[2:] or half_period
     if method in ("matched_incoming", "matched_adaptive", "matched_half"):
         return_rule = "matched"
@@ -296,6 +297,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     refresh_frame = target = None
     queued = []
     return_image = None
+    eligible = True
     for i in range(FIRST, END+1):
         current = trace.steps[-1] if trace.steps else None
         position = current.sample(i)[0] if current else initial[i-FIRST]
@@ -310,7 +312,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
         recheck = i == refresh_frame and len(trace.steps) == 1 and (delayed or i-duration < ready)
         survey = finish in INTERMEDIATE and tracker.remainder is not None and i < ready
         check_probe = return_rule in ("corroborated", "matched") and tracker.trend is not None and i < ready
-        check_return = (incoming and current and current.probe and tracker.pending
+        check_return = (incoming and eligible and current and current.probe and tracker.pending
                         and i == ceil(ready+duration)-1)
         moving = survey or check_return or check_probe or midway or recheck or ((during_probe or during_direct)
                                                  and current.start < i-duration and i < current.ready)
@@ -326,6 +328,11 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
             samples = exposure(i, duration, position, path)
             position = mean(x for _, x in samples)
             crop = image(i, samples)
+        if method == "unclipped":
+            # A probe starts a new three-image check. Missing or clipped
+            # evidence during this probe leaves its normal return intact.
+            clean = duration == .125 and crop is not None and crop.count(0) < 16
+            eligible = clean and (not tracker.pending or eligible)
         if survey:
             tracker.survey(i, position, crop)
             continue
@@ -395,7 +402,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
             if tracker.retreated:
                 trace.retreats.append(i)
             if finish and pending and i - pending[0] <= 3 and step and not step.probe:
-                if incoming:
+                if incoming and eligible:
                     adjusted = incoming_return(current, step, pending, return_image, duration,
                                                half_period=half_period)
                     if adjusted != step:
