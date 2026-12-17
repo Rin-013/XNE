@@ -1,0 +1,401 @@
+"""Review a local burst, compare matches and correct subject switches on the Mac."""
+from dataclasses import dataclass
+from pathlib import Path
+import re
+
+from PIL import Image, ImageOps
+
+from .sharpness import track_frames
+
+
+@dataclass(frozen=True)
+class Match:
+    score: float | None
+    box: tuple | None
+    after_gap: bool
+    anchor: bool
+
+
+def follow(paths, box, *, low_light=False, reacquire=False):
+    """A gap makes every following match suspect until a person marks the subject."""
+    gap = False
+    for i, (score, _, region) in enumerate(track_frames(paths, box, low_light=low_light,
+                                                        reacquire=reacquire)):
+        gap |= region is None
+        yield Match(score, region, gap, i == 0)
+
+
+def suggested(matches, excluded):
+    eligible = (i for i, m in enumerate(matches) if m.score is not None and i not in excluded)
+    return max(eligible, key=lambda i: matches[i].score, default=None)
+
+
+def ordered(paths):
+    """Sort numbered exports within a single folder. Never infer capture times."""
+    if len(paths) < 2 or len(set(paths)) != len(paths) or len({p.parent for p in paths}) != 1:
+        raise ValueError("Select at least two distinct images from the same folder.")
+    def key(path):
+        return [int(s) if i % 2 else s.casefold()
+                for i, s in enumerate(re.split(r"([0-9]+)", path.name))]
+    return sorted(paths, key=key)
+
+
+def oriented(path):
+    with Image.open(path, formats=("JPEG", "PNG")) as image:
+        return ImageOps.exif_transpose(image).convert("RGB")
+
+
+def image_point(point, display, size):
+    """Map a canvas point to oriented pixels using the actual letterboxed image."""
+    left, top, w, h = display
+    return tuple(round(limit*min(1, max(0, (v-origin)/span)))
+                 for v, origin, span, limit in zip(point, (left, top), (w, h), size))
+
+
+def selection(start, end):
+    x, r = sorted((start[0], end[0]))
+    y, b = sorted((start[1], end[1]))
+    if x == r or y == b:
+        raise ValueError("Drag a rectangle around a distinctive detail.")
+    return x, y, r, b
+
+
+def recenter(box, point, size):
+    """Retain the scoring area when marking the same subject after a switch."""
+    w, h = box[2]-box[0], box[3]-box[1]
+    x = min(size[0]-w, max(0, point[0]-w//2))
+    y = min(size[1]-h, max(0, point[1]-h//2))
+    return x, y, x+w, y+h
+
+
+class Review:
+    def __init__(self, root):
+        import tkinter as tk
+        from tkinter import ttk
+
+        self.root = root
+        root.title("XNE  •  Burst Review")
+        root.geometry("1120x720")
+        root.minsize(920, 620)
+        self.paths = []
+        self.image = self.box = self.drag = self.job = None
+        self.matches, self.excluded = [], set()
+        self.index = 0
+        self.fixing = self.zoom = False
+        self.low, self.wide = tk.BooleanVar(), tk.BooleanVar()
+
+        main = ttk.Frame(root, padding=14)
+        main.pack(expand=True, fill="both")
+        main.columnconfigure(0, weight=1)
+        main.rowconfigure(1, weight=1)
+        bar = ttk.Frame(main)
+        bar.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
+        self.choose = ttk.Button(bar, text="Open burst…", command=self.open)
+        self.new = ttk.Button(bar, text="New selection", command=self.reset)
+        self.dark = ttk.Checkbutton(bar, text="Low light", variable=self.low)
+        self.search = ttk.Checkbutton(bar, text="Wider search", variable=self.wide)
+        self.run = ttk.Button(bar, text="Rank burst", command=self.rank)
+        for widget in (self.choose, self.new, self.dark, self.search, self.run):
+            widget.pack(side="left", padx=(0, 12))
+        self.best = ttk.Button(bar, text="Suggested pick", command=self.pick)
+        self.best.pack(side="right")
+        self.detail = ttk.Button(bar, text="100% crop", command=self.zoom_mode)
+        self.detail.pack(side="right", padx=6)
+        self.view = tk.Canvas(main, bg="#14191e", highlightthickness=0, width=400, height=300)
+        self.view.grid(row=1, column=0, sticky="nsew")
+        self.view.bind("<Configure>", lambda event: self.draw())
+        self.view.bind("<ButtonPress-1>", self.press)
+        self.view.bind("<B1-Motion>", self.outline)
+        self.view.bind("<ButtonRelease-1>", self.release)
+
+        side = ttk.Frame(main)
+        side.grid(row=1, column=1, sticky="ns", padx=(14, 0))
+        side.rowconfigure(3, weight=1)
+        side.columnconfigure((0, 1), weight=1)
+        self.crops = []
+        for col, title in enumerate(("Original detail", "Current match")):
+            ttk.Label(side, text=title).grid(row=0, column=col, pady=(0, 6))
+            crop = tk.Canvas(side, width=154, height=132, bg="#14191e", highlightthickness=0)
+            crop.grid(row=1, column=col, padx=3)
+            self.crops.append(crop)
+        self.caption = ttk.Label(side, text="Shooting order", width=34)
+        self.caption.grid(row=2, column=0, columnspan=2, sticky="w", pady=(14, 6))
+        self.list = ttk.Treeview(side, columns=("frame", "detail", "check"),
+                                 show="headings", selectmode="browse", height=6)
+        for name, title, width in (("frame", "File", 149), ("detail", "Detail", 63),
+                                    ("check", "Status", 91)):
+            self.list.column(name, width=width, stretch=False)
+            self.list.heading(name, text=title)
+        self.list.grid(row=3, column=0, columnspan=2, sticky="nsew")
+        scroll = ttk.Scrollbar(side, orient="vertical", command=self.list.yview)
+        scroll.grid(row=3, column=2, sticky="ns")
+        self.list.configure(yscrollcommand=scroll.set)
+        self.list.bind("<<TreeviewSelect>>", self.select)
+        self.exclude = ttk.Button(side, text="Exclude", command=self.toggle)
+        self.fix = ttk.Button(side, text="Mark subject here", command=self.fix_mode)
+        for col, button in enumerate((self.exclude, self.fix)):
+            button.grid(row=4, column=col, sticky="ew", pady=(10, 0))
+        self.note = ttk.Label(main, text="", wraplength=870)
+        self.note.grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        root.bind("<Escape>", lambda event: self.cancel())
+        self.controls()
+        self.draw()
+
+    def controls(self, message=None):
+        busy, reviewed = self.job is not None, bool(self.matches)
+        can_edit = reviewed and not busy and not self.fixing
+        for widget, enabled in (
+            (self.choose, not busy), (self.new, not busy and bool(self.paths)),
+            (self.dark, not reviewed and not busy), (self.search, not reviewed and not busy),
+            (self.run, busy or (not reviewed and self.box is not None)),
+            (self.best, can_edit and suggested(self.matches, self.excluded) is not None),
+            (self.detail, can_edit and self.box is not None),
+            (self.exclude, can_edit and self.matches[self.index].box is not None),
+            (self.fix, reviewed and not busy and self.index > 0),
+        ):
+            widget.state(["!disabled" if enabled else "disabled"])
+        self.run.configure(text="Cancel" if busy else "Rank burst")
+        self.detail.configure(text="Fit frame" if self.zoom and self.box else "100% crop")
+        self.fix.configure(text="Cancel mark" if self.fixing else "Mark subject here")
+        self.exclude.configure(text="Restore" if self.index in self.excluded else "Exclude")
+        if not message:
+            if not self.paths:
+                message = "Open JPEG or PNG exports from one burst. Originals stay untouched."
+            elif self.fixing:
+                message = "Click the subject center. This replaces tracking from this frame onward and keeps your exclusions."
+            elif not reviewed:
+                message = "Check filename order. Drag a box around a distinctive detail in the first photo, then rank the burst."
+            elif self.matches[self.index].box is None:
+                message = "No confident match. Mark the subject here if it is visible."
+            elif self.matches[self.index].after_gap:
+                message = "Check identity after a gap. A look-alike can win. Mark the subject again to correct later frames."
+            else:
+                message = "Compare the two crops. Excluding a frame only changes the suggested pick. New selection clears this review."
+        self.note.configure(text=message)
+
+    def open(self):
+        from tkinter import filedialog
+        paths = filedialog.askopenfilenames(parent=self.root, title="Choose one numbered burst",
+                                            filetypes=[("Photos", "*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG")])
+        if paths:
+            self.load([Path(p) for p in paths])
+
+    def load(self, paths):
+        try:
+            paths = ordered(paths)
+            image = oriented(paths[0])
+        except (OSError, ValueError) as error:
+            self.controls(str(error))
+            return
+        self.paths = paths
+        self.reset(image)
+
+    def reset(self, image=None):
+        if image is None:
+            try:
+                image = oriented(self.paths[0])
+            except (OSError, ValueError) as error:
+                self.controls(str(error))
+                return
+        self.image = image
+        self.matches, self.excluded = [], set()
+        self.box = self.drag = None
+        self.fixing = self.zoom = False
+        self.index = 0
+        self.refresh()
+        self.draw()
+        self.crop(0, None)
+        self.crop(1, None)
+        self.controls()
+
+    def draw(self):
+        from PIL import ImageTk
+        canvas = self.view
+        canvas.delete("all")
+        width, height = canvas.winfo_width(), canvas.winfo_height()
+        if self.image is None:
+            canvas.create_text(width//2, height//2, fill="#c9d4dc", font=("Helvetica", 18),
+                               text="Open a burst to select your subject")
+            return
+        if self.zoom and self.box:
+            # Crop before transferring to Tk so only visible pixels are copied.
+            w, h = min(width, self.image.width), min(height, self.image.height)
+            x, y, r, b = self.box
+            region = recenter((0, 0, w, h), ((x+r)//2, (y+b)//2), self.image.size)
+            preview = self.image.crop(region)
+        else:
+            ratio = min(width/self.image.width, height/self.image.height)
+            w, h = max(1, round(self.image.width*ratio)), max(1, round(self.image.height*ratio))
+            preview = self.image.resize((w, h), Image.Resampling.BILINEAR)
+        left, top = (width-w)//2, (height-h)//2
+        self.display = left, top, w, h
+        canvas.photo = ImageTk.PhotoImage(preview)
+        canvas.create_image(left, top, image=canvas.photo, anchor="nw")
+        if self.box and not self.zoom:
+            x, y, r, b = self.box
+            canvas.create_rectangle(left+x*w/self.image.width, top+y*h/self.image.height,
+                                    left+r*w/self.image.width, top+b*h/self.image.height,
+                                    outline="#17d4ff", width=2, tags="box")
+
+    def crop(self, col, box):
+        from PIL import ImageTk
+        canvas = self.crops[col]
+        canvas.delete("all")
+        canvas.photo = None
+        if box:
+            patch = self.image.crop(box)
+            scale = min(154/patch.width, 132/patch.height)
+            size = max(1, round(patch.width*scale)), max(1, round(patch.height*scale))
+            canvas.photo = ImageTk.PhotoImage(patch.resize(size, Image.Resampling.LANCZOS))
+            canvas.create_image(77, 66, image=canvas.photo)
+        elif self.matches:
+            canvas.create_text(77, 66, fill="white", text="No match")
+
+    def press(self, event):
+        if self.job or not self.paths:
+            return
+        left, top, w, h = self.display
+        if not (left <= event.x < left+w and top <= event.y < top+h):
+            return
+        if self.fixing:
+            point = image_point((event.x, event.y), self.display, self.image.size)
+            self.start(self.index, recenter(self.matches[0].box, point, self.image.size))
+        elif not self.matches:
+            self.drag = (event.x, event.y)
+
+    def outline(self, event):
+        if self.drag:
+            self.view.delete("box")
+            self.view.create_rectangle(*self.drag, event.x, event.y,
+                                       outline="#17d4ff", width=2, tags="box")
+
+    def release(self, event):
+        if self.drag is None:
+            return
+        start, self.drag = self.drag, None
+        try:
+            self.box = selection(image_point(start, self.display, self.image.size),
+                                 image_point((event.x, event.y), self.display, self.image.size))
+            self.crop(0, self.box)
+            self.controls()
+        except ValueError as error:
+            self.controls(str(error))
+        self.draw()
+
+    def rank(self):
+        if self.job:
+            self.cancel()
+        else:
+            self.start(0, self.box)
+
+    def start(self, index, box):
+        self.fixing = False
+        self.job = follow(self.paths[index:], box, low_light=self.low.get(), reacquire=self.wide.get())
+        self.pending = self.matches[:index]
+        self.controls("Tracking subject…")
+        self.timer = self.root.after(1, self.advance)
+
+    def advance(self):
+        try:
+            self.pending.append(next(self.job))
+        except StopIteration:
+            self.matches, self.job = self.pending, None
+            self.refresh()
+            self.show(self.index)
+        except (OSError, ValueError, ImportError) as error:
+            self.job = None
+            self.controls(f"Could not track frame {len(self.pending)+1}. {error}")
+        else:
+            self.note.configure(text=f"Checked {len(self.pending)} of {len(self.paths)} frames")
+            self.timer = self.root.after(1, self.advance)
+
+    def cancel(self):
+        if self.job:
+            self.root.after_cancel(self.timer)
+            self.job.close()
+            self.job = None
+        self.fixing = False
+        self.controls()
+
+    def refresh(self):
+        best = suggested(self.matches, self.excluded)
+        self.caption.configure(text=f"{len(self.paths)} frames  •  Filename order" if not self.matches
+                               else "No eligible pick" if best is None else f"Suggested pick  •  Frame {best+1}")
+        self.list.delete(*self.list.get_children())
+        for i, path in enumerate(self.paths):
+            score, status = "", ""
+            if self.matches:
+                m = self.matches[i]
+                score = "—" if m.score is None else f"{m.score:.2f}"
+                if i in self.excluded:
+                    status = "Excluded"
+                elif m.box is None:
+                    status = "Missed"
+                elif m.after_gap:
+                    status = "Check ID"
+                elif m.anchor:
+                    status = "Marked"
+            self.list.insert("", "end", iid=str(i), values=(path.name, score, status))
+        self.highlight()
+
+    def highlight(self):
+        key = str(self.index)
+        self.list.selection_set(key)
+        self.list.focus(key)
+        self.list.see(key)
+
+    def select(self, event):
+        keys = self.list.selection()
+        if keys and int(keys[0]) != self.index:
+            if self.matches and not self.job and not self.fixing:
+                self.show(int(keys[0]))
+            else:
+                self.highlight()
+
+    def show(self, index):
+        try:
+            image = oriented(self.paths[index])
+            if image.size != self.image.size:
+                raise ValueError("The photo size changed. Reopen the burst.")
+        except (OSError, ValueError) as error:
+            self.highlight()
+            self.controls(str(error))
+            return
+        self.image, self.index, self.box = image, index, self.matches[index].box
+        self.highlight()
+        self.draw()
+        self.crop(1, self.box)
+        self.controls()
+
+    def pick(self):
+        self.show(suggested(self.matches, self.excluded))
+
+    def toggle(self):
+        self.excluded.symmetric_difference_update({self.index})
+        self.refresh()
+        self.controls()
+
+    def fix_mode(self):
+        if self.zoom:
+            self.zoom_mode()
+        self.fixing = not self.fixing
+        self.controls()
+
+    def zoom_mode(self):
+        self.zoom = not self.zoom
+        self.draw()
+        self.controls()
+
+
+def main():
+    import tkinter as tk
+    import sys
+    root = tk.Tk()
+    app = Review(root)
+    if sys.argv[1:]:
+        app.load([Path(p) for p in sys.argv[1:]])
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

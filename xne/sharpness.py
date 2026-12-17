@@ -69,11 +69,10 @@ def rank(paths, box=None, *, low_light=False):
     return sorted(rows, key=lambda row: row[0], reverse=True)
 
 
-def rank_tracked(paths, box, *, low_light=False, steady=False, reacquire=False):
-    """Follow the first crop in input order, excluding lost or ambiguous matches."""
-    from .tracking import Tracker, excursions
+def track_frames(paths, box, *, low_light=False, reacquire=False):
+    """Yield each match or miss in capture order, before ranking."""
+    from .tracking import Tracker
 
-    frames = []
     tracker = None
     for path, image in _frames(paths):
         if tracker is None:
@@ -82,7 +81,14 @@ def rank_tracked(paths, box, *, low_light=False, steady=False, reacquire=False):
         else:
             region = tracker.locate(image)
         score = None if region is None else _measure(image.crop(region), low_light)[0]
-        frames.append((score, path, region))
+        yield score, path, region
+
+
+def rank_tracked(paths, box, *, low_light=False, steady=False, reacquire=False):
+    """Follow the first crop in input order, excluding lost or ambiguous matches."""
+    from .tracking import excursions
+
+    frames = list(track_frames(paths, box, low_light=low_light, reacquire=reacquire))
     suspect = excursions([region for _, _, region in frames]) if steady else set()
     rows, skipped = [], []
     for i, (score, path, region) in enumerate(frames):
