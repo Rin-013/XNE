@@ -6,7 +6,7 @@ from pathlib import Path
 import socket
 import sys
 
-from .xh1_travel import FRAME, PROFILES, interrupt, plan
+from .xh1_travel import FRAME, PROFILES, UPPER, interrupt, plan, tracking
 from .xh1_watchdog import PROPOSAL, STOP, SelectionWatchdog
 
 DATA = Path(__file__).resolve().parents[1] / "evidence"
@@ -25,6 +25,7 @@ class VirtualDrive:
         self.substituted = picked != guest
         self.motion = plan(picked/2, picked/2, profile, 0)
         self.halt = self.returned = None
+        self.capture = None
         self.elapsed = 0.
         self.last_request = token
 
@@ -36,11 +37,55 @@ class VirtualDrive:
         self.elapsed = elapsed
         if self.returned is not None:
             return self.returned.sample(elapsed - self.return_at)
+        if self.capture is not None and elapsed >= self.capture + 1:
+            self.owner.abort()
         if self.substituted and self.owner.aborted and self.halt is None:
             self.halt = interrupt(self.motion, elapsed, self.profile)
         if self.halt is not None:
             return self.halt.sample(elapsed)
         return self.motion.sample(elapsed)
+
+    def start_tracking(self, rate, *, capture, arrival, limit_to_feedback=True):
+        """At the scheduled restart, check a single synthetic tracking update.
+
+        Times are relative to launch, in frame periods. A missed update leaves
+        the lens stopped. No queued correction survives a failed check.
+        """
+        start = self.motion.restart
+        if (not self.substituted or self.halt is not None or self.motion.velocity
+                or self.elapsed > start):
+            return False
+        self.poll(start)
+        if self.owner.aborted:
+            return False
+        x = self.motion.endpoint
+        if (type(rate) is not int or not 0 < abs(rate) <= 64 or not 0 <= x+rate <= UPPER
+                or type(capture) not in (float, int) or type(arrival) not in (float, int)
+                or not start-1 < capture <= arrival < start):
+            self.owner.abort()
+            self.poll(start)
+            return False
+        window = capture + 1 - start if limit_to_feedback else None
+        self.motion = tracking(x, self.motion.duration, rate, self.profile, window=window)
+        if not self.motion.velocity:
+            self.owner.abort()
+            self.poll(start)
+            return False
+        self.capture = capture
+        return True
+
+    def refresh(self, capture, arrival):
+        """Keep the watchdog current. A refresh cannot extend the programmed move."""
+        if (self.capture is None or self.halt is not None
+                or type(arrival) not in (float, int) or not isfinite(arrival)
+                or arrival < self.elapsed):
+            return False
+        self.poll(arrival)
+        if (self.owner.aborted or type(capture) not in (float, int)
+                or not self.capture < capture <= arrival):
+            return False
+        self.capture = capture
+        return True
 
     def handoff(self, token, tick, guest, *, deadline):
         """Only a new, on-time guest request after settling can leave the hold."""
@@ -54,6 +99,10 @@ class VirtualDrive:
         elapsed = (tick - self.epoch) / FRAME
         if elapsed < self.elapsed:
             return False
+        if (self.substituted and token > self.owner.last_token and type(deadline) is int
+                and tick == deadline and type(guest) is int and 0 <= guest <= 4096):
+            # A new guest request also preempts tracking. Never queue it while busy.
+            self.owner.abort()
         self.poll(elapsed)
         if (self.halt is None or type(deadline) is not int or tick != deadline
                 or tick < self.epoch + ceil(self.halt.ready * FRAME)):

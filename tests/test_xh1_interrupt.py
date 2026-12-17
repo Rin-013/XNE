@@ -5,7 +5,7 @@ import socket
 import unittest
 
 from tools.check_xh1_interrupt import launch, records
-from tools.xh1_travel import FRAME, PROFILES, UPPER, Profile, interrupt, plan
+from tools.xh1_travel import FRAME, PROFILES, UPPER, Profile, interrupt, plan, tracking
 
 
 class BrakingTests(unittest.TestCase):
@@ -45,12 +45,54 @@ class BrakingTests(unittest.TestCase):
         p = PROFILES["pause"]
         with self.assertRaises(ValueError):
             plan(100, 100, p, 0, origin=-1)
-        with self.assertRaises(ValueError):
-            interrupt(plan(100, 164, p, 64), 1, p)
         m = plan(0, 0, p, 0)
         for invalid in (Profile(320, 1, 0), Profile(1, 360, 0), Profile(320, 360, -1)):
             with self.assertRaises(ValueError):
                 interrupt(m, m.duration/2, invalid)
+
+    def test_queued_tracking_cancelled_before_or_during_dwell(self):
+        p = PROFILES["pause"]
+        m = plan(100, 164, p, 64)
+        for t in (1, m.duration, m.restart-.01, m.restart):
+            h = interrupt(m, t, p)
+            self.assertEqual(h.sample(t), m.sample(t))
+            self.assertEqual(h.sample(20), (h.position, 0))
+            if t >= m.duration:
+                self.assertEqual((h.position, h.rest, h.ready), (100, m.duration, m.restart))
+            else:
+                self.assertGreater(h.position, 100)
+
+    def test_stop_in_each_tracking_phase_and_both_directions(self):
+        for p in PROFILES.values():
+            for rate in (-64, 64):
+                m = tracking(1408, 4, rate, p)
+                end = m.restart + m.brake + m.ramp
+                for offset in (m.ramp/2, 1, m.brake, m.brake+m.ramp/2, 4):
+                    t = m.restart + offset
+                    x, v = m.sample(t)
+                    h = interrupt(m, t, p)
+                    self.assertEqual(h.sample(t), (x, v))
+                    self.assertAlmostEqual(h.position, x + v*abs(v)/(2*p.acceleration))
+                    self.assertAlmostEqual(h.rest, min(end, t + abs(v)/p.acceleration))
+                    self.assertEqual(h.sample(h.ready+1), (h.position, 0))
+                    if offset >= m.brake:
+                        self.assertEqual(h.position, m.final)
+
+    def test_tracking_stop_near_limits_and_short_windows(self):
+        for p in PROFILES.values():
+            for start, rate in ((6.5, -64), (4.5, -64), (UPPER-4.5, 64)):
+                m = tracking(start, 4, rate, p)
+                h = interrupt(m, m.restart + .99*(m.brake + m.ramp), p)
+                self.assertTrue(0 <= h.position <= UPPER)
+                self.assertAlmostEqual(h.position, 0 if rate < 0 else UPPER)
+            for window in (0, .1, .5, .75, 1):
+                m = tracking(1408, 4, 64, p, window=window)
+                if window <= p.pause:
+                    self.assertEqual(m.velocity, 0)
+                else:
+                    self.assertLessEqual(m.brake+m.ramp+p.pause, window+1e-12)
+                    self.assertLessEqual(m.ramp, m.brake+1e-12)
+                    self.assertLessEqual(m.velocity, 64)
 
 
 @unittest.skipUnless(os.name == "posix", "Local ARM return replay")
@@ -67,10 +109,49 @@ class InterruptTests(unittest.TestCase):
             self.assertEqual(d.substituted, i in (4, 8))
             if d.substituted:
                 continue
+            self.assertFalse(d.start_tracking(64, capture=3, arrival=3.5))
             d.owner.abort()
             self.assertEqual(d.poll(1), d.motion.sample(1))
             self.assertEqual(d.poll(10), d.motion.sample(10))
             self.assertIsNone(d.halt)
+
+    def test_only_timely_feedback_can_start_tracking(self):
+        for offset, delay, rate in ((.25, None, 64), (1, .1, 64), (.25, .25, 64),
+                                    (.25, -.1, 64), (.25, .1, 65), (.25, .1, -65)):
+            d = self.launch(4)
+            t = d.motion.restart-offset
+            arrival = t+delay if delay is not None else None
+            self.assertFalse(d.start_tracking(rate, capture=t, arrival=arrival))
+            self.assertTrue(d.owner.aborted)
+            self.assertFalse(d.start_tracking(64, capture=t, arrival=t))
+            self.assertEqual(d.poll(8), (1434, 0))
+
+    def test_expiry_cannot_be_reversed_by_late_feedback(self):
+        d = self.launch(4)
+        t = d.motion.restart
+        self.assertTrue(d.start_tracking(64, capture=t-.25, arrival=t-.125, limit_to_feedback=False))
+        self.assertTrue(d.refresh(t+.25, t+.5))
+        self.assertFalse(d.refresh(t+.25, t+.75))
+        self.assertFalse(d.refresh(t+1, t+1.25))
+        self.assertTrue(d.owner.aborted)
+        self.assertAlmostEqual(d.halt.position, 1434+64*1.25)
+        self.assertFalse(d.refresh(t+1.5, t+1.75))
+        self.assertEqual(d.poll(12), (d.halt.position, 0))
+
+    def test_no_poll_until_next_guest_command(self):
+        for limited in (False, True):
+            d = self.launch(8)
+            t = d.motion.restart
+            self.assertTrue(d.start_tracking(-64, capture=t-.25, arrival=t-.125,
+                                             limit_to_feedback=limited))
+            tick = 3029827094
+            self.assertEqual(d.handoff(9, tick, 4096, deadline=tick), limited)
+            self.assertTrue(d.owner.aborted)
+            if limited:
+                self.assertEqual(d.poll(15), (2048, 0))
+            else:
+                self.assertEqual(d.poll(15), (d.halt.position, 0))
+                self.assertFalse(d.handoff(9, tick+10*FRAME, 4096, deadline=tick+10*FRAME))
 
     def test_abort_brakes_once_and_waits_for_fresh_guest(self):
         d = self.launch(4)
