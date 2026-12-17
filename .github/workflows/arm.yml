@@ -15,13 +15,9 @@ jobs:
         env:
           CC: arm-linux-gnueabihf-gcc
           XNE_RUNNER: qemu-arm -cpu cortex-a7 -L /usr/arm-linux-gnueabihf
-        run: python -m unittest discover -s tests -p test_fixed.py -v
-      - name: Compile freestanding observer and scalar kernel for Cortex-A7
         run: |
-          for unit in focusnet observer; do
-            arm-linux-gnueabihf-gcc -mcpu=cortex-a7 -mfpu=vfpv4 -mfloat-abi=hard \
-              -std=c99 -O2 -ffreestanding -fstack-usage -Wall -Wextra -Werror \
-              -c "runtime/$unit.c" -o "/tmp/$unit.o"
-            arm-linux-gnueabihf-size "/tmp/$unit.o"
-            cat "/tmp/$unit.su"
-          done
+          python -m unittest discover -s tests -p test_fixed.py -v
+          python -m unittest discover -s tests -p test_xh1_delivery.py -k test_native_and_exact_rational_fit -v
+          python -m unittest discover -s tests -p test_selection.py -v
+      - name: Link all freestanding runtime objects without support libraries
+        run: python -m tools.check_arm_link
