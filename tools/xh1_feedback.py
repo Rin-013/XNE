@@ -98,3 +98,19 @@ def correction(original, time, capture, values, clipped, profile, *, selective):
                       and abs(rate-original.velocity) <= 16):
         return None
     return revise(original, time, min(UPPER, max(0, proposal)), rate, profile)
+
+
+def consensus(original, time, capture, anchor, values, clipped, profile, *, confirm):
+    """Treat nearby readings as a stop before projecting the last change."""
+    if anchor is None or values is None:
+        return None
+    a, b = values
+    width = 64 if clipped else 24
+    low, middle, high = sorted((anchor, a, b))
+    if high-low <= width:
+        return revise(original, time, middle, 0, profile)
+    if confirm and ((a-anchor)*(b-a) <= 0 or abs(b-a) < width/2):
+        if abs(b-a) <= width:
+            return revise(original, time, (a+b)/2, 0, profile)
+        return None
+    return correction(original, time, capture, values, clipped, profile, selective=False)

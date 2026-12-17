@@ -5,7 +5,7 @@ from unittest.mock import patch
 from tools.check_xh1_feedback import PROFILE, paths, trial
 from tools.check_xh1_path import FRAME, observations, trial as initial_trial
 from tools.check_xh1_travel import scores
-from tools.xh1_feedback import Preview, correction, read_pair, revise
+from tools.xh1_feedback import Preview, consensus, correction, read_pair, revise
 from tools.xh1_travel import NOMINAL, plan
 
 
@@ -45,6 +45,19 @@ class FeedbackTests(unittest.TestCase):
         self.assertEqual(changed.tail.velocity, -50)
         self.assertAlmostEqual(changed.tail.endpoint, 1350-50*(NOMINAL-1.8))
         self.assertEqual(update((1300, 1290)).tail.velocity, 0)
+
+    def test_consensus_needs_an_anchor_and_two_fresh_readings(self):
+        def update(anchor, pair, noisy=False, confirm=True):
+            return consensus(self.original, 2, 1.8, anchor, pair, noisy, PROFILE, confirm=confirm)
+        self.assertIsNone(update(None, (1500, 1496)))
+        self.assertIsNone(update(1500, None))
+        self.assertEqual(update(1500, (1480, 1496)).tail.endpoint, 1496)
+        # The old anchor disagrees. A turn lacks two agreeing changes.
+        self.assertIsNone(update(1300, (1450, 1400)))
+        self.assertEqual(update(1300, (1450, 1400), confirm=False).tail.velocity, -50)
+        self.assertEqual(update(1300, (1450, 1440)).tail.endpoint, 1445)
+        self.assertEqual(update(1300, (1340, 1364), noisy=True).tail.endpoint, 1340)
+        self.assertEqual(update(1300, (1340, 1364)).tail.velocity, 24)
 
     def test_unreachable_reversal_brakes_first(self):
         x, v = self.original.sample(2)
@@ -87,7 +100,7 @@ class FeedbackTests(unittest.TestCase):
             _, scan = [s for s in observations() if s[0]["run"] == name]
             for seed in range(93000, 93004):
                 def run(mode):
-                    return paths(scan, model, "normal", mode, seed, 1)
+                    return paths(scan, model, "normal", mode, seed, 1, stops=True)
                 original, updates, target = run("moving")
                 for mode in ("late_stop", "late_reverse"):
                     self.assertEqual(original, run(mode)[0])

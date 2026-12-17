@@ -7,7 +7,7 @@ from statistics import mean
 
 from .check_xh1_delivery import forecast, observations, schedules, settled_targets
 from .check_xh1_forecast import FRAME, TRAVEL, chart_scene
-from .xh1_feedback import Preview, correction, read_pair, revise
+from .xh1_feedback import Preview, consensus, correction, read_pair, revise
 from .xh1_travel import NOMINAL, PROFILES, UPPER, plan
 
 PROFILE = PROFILES["pause"]
@@ -15,15 +15,16 @@ MODES = ("moving", "late_stop", "late_reverse", "blind_reverse", "slow", "stop",
          "slow_stop", "reverse", "random_stop", "random_reverse")
 
 
-def paths(scan, model, light, mode, seed, sign):
+def paths(scan, model, light, mode, seed, sign, *, stops=False):
     row, start, decision, _ = scan
     request = row["tick"]
-    target, sequence, render = chart_scene(scan, model, light, sign, seed, mode)
+    target, sequence, render = chart_scene(scan, model, light, 0 if mode == "still" else sign, seed, mode)
     clipped = []
     samples = list(sequence(9, 0, 1, clipped))
     delays = schedules(seed, 11)["loss"]
-    first, second = (forecast(samples, delays[:9], start, decision, clipped=clipped,
-                              lead=i)[1]["clear_turn"] for i in (0, 1))
+    now, ahead = (forecast(samples, delays[:9], start, decision, clipped=clipped,
+                           lead=i)[1] for i in (0, 1))
+    first, second = now["clear_turn"], ahead["clear_turn"]
     missing = first is None or second is None
     if missing:
         first = second = row["guest"]
@@ -47,11 +48,16 @@ def paths(scan, model, light, mode, seed, sign):
         options[label + "_control"] = (revise(original, time, first, original.velocity, PROFILE)
                                         if update else None)
         options[label] = update
+    if stops:
+        for label in ("median", "confirmed"):
+            options[label] = consensus(original, time, capture, now["latest"], values, noisy,
+                                       PROFILE, confirm=label == "confirmed")
+        options["confirmed_control"] = options["all_control"] if options["confirmed"] else None
     return original, options, target
 
 
-def trial(scan, model, light, mode, seed, sign):
-    original, options, target = paths(scan, model, light, mode, seed, sign)
+def trial(scan, model, light, mode, seed, sign, *, stops=False):
+    original, options, target = paths(scan, model, light, mode, seed, sign, stops=stops)
     request = scan[0]["tick"]
     _, frames = settled_targets(target, request)
     start = NOMINAL + (-(request+TRAVEL) % FRAME)/FRAME
@@ -69,7 +75,7 @@ def trial(scan, model, light, mode, seed, sign):
     return results
 
 
-def report(seeds, output):
+def report(seeds, output, *, stops=False):
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["light", "motion", "method", "n", "revised", "held", "gained", "lost",
                      "frame_mae", "p95", "travel", "reversals", "unfinished"])
@@ -77,10 +83,12 @@ def report(seeds, output):
     for name, model in (("move_1", "gaussian"), ("delayed-move", "disc")):
         _, scan = [s for s in observations() if s[0]["run"] == name]
         scans.append((scan, model))
+    modes = (*MODES, "still") if stops else MODES
     for light in ("normal", "dim"):
-        for mode in MODES:
-            cases = [trial(scan, model, light, mode, seed, sign)
-                     for scan, model in scans for sign in (-1, 1) for seed in seeds]
+        for mode in modes:
+            signs = (0,) if mode == "still" else (-1, 1)
+            cases = [trial(scan, model, light, mode, seed, sign, stops=stops)
+                     for scan, model in scans for sign in signs for seed in seeds]
             baseline = [max(c["original"][0]) <= 32 for c in cases]
             for method in cases[0]:
                 errors, travel, reverse, late, revised = zip(*(c[method] for c in cases))
@@ -97,5 +105,8 @@ def report(seeds, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--validation", action="store_true")
+    parser.add_argument("--stops", action="store_true", help="include three-reading stop tests")
     args = parser.parse_args()
-    report(range(94000, 94250) if args.validation else range(93000, 93050), sys.stdout)
+    start = 96000 if args.stops else 94000
+    seeds = range(start, start+250) if args.validation else range(93000, 93050)
+    report(seeds, sys.stdout, stops=args.stops)
