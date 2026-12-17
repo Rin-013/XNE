@@ -1741,3 +1741,39 @@ Two runs matched, the previous drift results reproduced and a second
 integration verified all 264 rows and matched blind paths. Local
 log SHA-256 is
 `f5eea3c0ffab27deb6eaad30110f2f383b552f0f7cd13b96232c5e3b6926bcd3`.
+
+### Repeated chart feedback trial design
+
+Start with the nominal hold study. Preserve frames 12–14, including
+late approaches. Extend scoring through frame 35. A turn at frame 11
+is primary. Pair it with continuing motion, slow drift and a stationary
+subject. Freeze each target at frame 20. Some continuing targets may
+reach the chart limits earlier. Never give the controller the stop time,
+direction or underlying position. Keep the previous blur models,
+direction pairing, lighting and delivery schedules. Use development
+seeds 102000–102019 and validation seeds 103000–103099. Each stationary
+seed runs once per blur model. Give all paths identical pixel noise at
+each capture even when their positions differ.
+
+Compare the single correction with repeated feedback using only
+unambiguous range estimates, and with a bounded probe to resolve
+ambiguous signs. Test both immediate and two-reading triggers. The
+two-reading probe is primary. Never interrupt a move. Require a fresh
+crop taken after the lens has rested for a quarter period, including
+after the original tracking segment. Permit a new decision 0.2 periods
+after each capture starting at frame 14. Limit subsequent moves to 256
+virtual units, with the same speed and acceleration caps. Score all
+frames including those during travel or missing delivery. Use complete
+loss and flat crops as negative controls.
+
+Measure fraction within 32 units and absolute error on frames 15–19
+and 20–35 separately. Confirm reacquisition on the third consecutive
+in-tolerance render from frame 20. Report failures through frame 35,
+median and p95 confirmation delay among successes, late holds on all
+eight frames 28–35, travel and actual direction changes across pauses.
+Count even a single probe return as a reversal. Compare paired seeds
+with 2,000 bootstrap draws using seed 104000. Require higher late hold
+rate and lower post-stop error on turns than the single correction
+and the range-only alternative in both lights. Check for any additional
+late reversals or loss of stationary holds relative to a single correction.
+Treat all lens limits, scene bounds and thresholds as synthetic.
