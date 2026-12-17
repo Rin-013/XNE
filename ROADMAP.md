@@ -186,6 +186,11 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Test spatial residuals from a public X-H1 RAF](docs/evaluation.md#spatial-noise-results).
   A sharp neighbor masked departures in the simulated focus test.
   Keep the single-region comparator. Temporal noise remains unmeasured.
+- [x] [Check departures against the first accepted crop](docs/evaluation.md#temporal-results).
+  Both rules rejected some sharp readings on further tests. In dim
+  simulations, [rounding order](docs/evaluation.md#rounding-during-virtual-lens-travel-results)
+  changed which restart rule recovered more departures. Keep both
+  renderers for comparison until the image path is calibrated.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

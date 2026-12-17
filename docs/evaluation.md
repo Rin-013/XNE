@@ -4060,3 +4060,65 @@ within tolerance in that window) and mean error on frames 20–27.
 Report changes by ordering, including any reversed method preference.
 The renderer affects the entire initial approach. Do not attribute
 changes to the restart rule alone.
+
+### Rounding during virtual lens travel results
+
+**Keep the controller unchanged and test both renderers.** Changing
+where noise enters the simulation reversed one apparent advantage
+of waiting for stable readings. This comparison uses the closed
+loop's existing eight-pixel fine stripe. The earlier four-pixel
+departure veto is disabled. Only the synthetic signal path changed.
+
+Each row gives counts across 100 dim Gaussian trials per motion.
+Probes start from frame 20 when the lens is already within ±32.
+Late reversals start from frame 28. Holds require all eight final
+frames sharp. The last two columns count failed recoveries after
+departure in opposite directions.
+
+| Noise applied | Restart | Probes at rest | Late reversals at rest | Holds at rest | Failures moving − | Failures moving + |
+|---|---|---:|---:|---:|---:|---:|
+| After rounding | Local | 34 | 36 | 67 | 63 | 64 |
+| After rounding | Stable pair | 17 | 21 | 76 | 59 | 70 |
+| Before rounding | Local | 3 | 4 | 89 | 63 | 68 |
+| Before rounding | Stable pair | 0 | 2 | 91 | 67 | 72 |
+
+For negative motion the stable pair recovered seven cases lost by
+the local rule and lost three in return with noise after rounding.
+With noise before rounding it recovered zero extra cases and lost
+four. These are descriptive comparisons. On the dim disc target the
+two restart rules produced the same counts and moving noise earlier
+increased late reversals at rest from eight to eleven. The
+[full results](../evidence/xh1-af-rounding-loop.csv) include normal
+light and mean absolute position error over frames 20–27.
+
+Seed 233001 shows how an unnecessary virtual move starts. The dim
+Gaussian target stayed at 1408. The two initial approaches ended at
+1424 and 1384. To isolate rounding from approach error, the
+[regression test](../tests/test_xh1_temporal.py) holds each of those
+positions and 1408 itself for frames 24 and 25. For all three positions
+the original renderer gave estimated distances of 96 and 80, triggering
+a probe. With noise before rounding the estimates were 64 and 48,
+and the lens stayed put. No physical camera or guest AF gain follows
+from changing the renderer.
+
+### Reproducing the temporal and rounding checks
+
+From the repository root, with a local copy of the public RAF, run
+
+```sh
+.venv/bin/python -m tools.check_xh1_temporal
+.venv/bin/python -m tools.check_xh1_temporal --sample artifacts/xh1-samples/2538.RAF
+.venv/bin/python -m tools.check_xh1_rounding
+.venv/bin/python -m tools.check_xh1_rounding --sample artifacts/xh1-samples/2538.RAF
+.venv/bin/python -m tools.check_xh1_rounding_loop
+```
+
+Each command prints trial rows. The evidence tables sum counts
+within each condition and average `active_mae`. Temporal columns
+carry the rule name followed by the count from the spatial protocol.
+For rounding, `same_accepted` counts rows with both `same_as_edge`
+and `single`. All five outputs repeated byte for byte on Darwin
+27.2.0 arm64, Python 3.13.7 and NumPy 2.5.5. Independent checks
+matched 1,296 temporal rows using separate phase fits, harmonic
+comparisons and stopping logic with the same chart and measurement
+code. All 48 lens summary rows matched the 4,800 trial records.

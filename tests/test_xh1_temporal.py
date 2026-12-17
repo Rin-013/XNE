@@ -71,3 +71,30 @@ class TemporalTests(unittest.TestCase):
         noise = rng.standard_normal((48, 64))
         edge = next(compare(phases, noise, "normal", False))
         self.assertEqual(edge, (32, 1, 1, 1, 0))
+
+    def test_rounding_order_can_change_a_virtual_probe_at_rest(self):
+        from tools.check_xh1_rounding_loop import trials
+        rows = list(trials([233001]))
+        self.assertEqual(len(rows), 48)
+        probes = {noise: (near, held)
+                  for _, model, light, sign, noise, method, near, _, held, _, _ in rows
+                  if (model, light, sign, method) == ("gaussian", "dim", 0, "local_guard")}
+        self.assertEqual(probes, {"after": (1, 0), "before": (0, 1)})
+
+    def test_same_lens_position_isolates_rounding_from_initial_approach(self):
+        from tools.check_xh1_loop import FIRST, FRAME, fixture, observations
+        from tools.check_xh1_probe import exposure
+        from tools.xh1_loop import LAG, Tracker
+        _, scan = (s for s in observations() if s[0]["run"] == "move_1")
+        for profile, expected in (("signal", [96, 80]), ("signal_before_rounding", [64, 48])):
+            _, _, _, delays, noise, render, target, _ = fixture(
+                scan, "gaussian", "dim", "still", 233001, 0, noise_profile=profile)
+            for position in (1384, 1408, 1424):
+                tracker = Tracker("direct", "gaussian", finish="interim", exposure=.125, local=True)
+                for i, distance in zip((24, 25), expected):
+                    self.assertEqual(target(i), 1408)
+                    self.assertLess(delays[i], LAG*FRAME)
+                    crop = render(i, None, noise=noise[i-FIRST], exposure=exposure(i, .125, position))
+                    self.assertEqual(tracker.distance(crop), distance)
+                    step = tracker.observe(i, position, crop)
+                    self.assertEqual(bool(step and step.probe), i == 25 and profile == "signal")
