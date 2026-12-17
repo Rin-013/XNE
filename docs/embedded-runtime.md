@@ -554,3 +554,65 @@ decision. The separate suspension test checked silence during that
 slice. Neither establishes enough time to schedule this work on the
 camera. The owner, its clock and the emulator supervisor must remain
 independent and responsive. No physical or firmware handoff was tested.
+
+### Verifying a completed ARM result
+
+A normal return can contain a wrong position. In the old watchdog
+(`16e9e21`), flipping bit 9 of 2868 gave 2356. Both positions were
+within the allowed 512 Q12 counts of the guest's 2556. The change
+reversed direction and still passed the return and timing checks.
+
+At `81eb6ef` the independent Mac owner runs `verify_scan` once per
+request using its own copy of the [scan readings](../evidence/xh1-af-observer.json)
+and [timing](../evidence/xh1-af-observer-timing.csv). The Python fit uses
+exact fractions. The ARM fit uses integer arithmetic. Neither sees the
+target position. The owner stages the answer before sampling the
+supervisor socket. For this replay the check completes at the simulated
+decision tick. That timing is assumed.
+
+A substitution needs an exact match to a fresh, confident result for
+the same token. The owner still enforces the movement and spacing
+limits. A newer scan clears the prior check even if the new input is
+unusable. Missing or contradictory evidence on a proposed change
+keeps the original guest position and disables changes for the run.
+A matching guest return needs no fit. Early polls bind the deadline,
+guest and instruction budget. Duplicate polls still advance the clock
+so they cannot conceal a time reversal.
+
+The local Unicorn adapter ran the same XNE-only Cortex-A7 fixture
+as the interruption test above. For each of 20 requests it saved the
+[normal return](../evidence/xne-arm-selector-returns.csv), then repeated
+the run with isolated changes to the returned choice in emulated memory.
+Each run had an independent owner and a 512-instruction selector budget.
+The token, status, instruction count, PC and stack checks were intact.
+
+| Returned choice | Attempts | Changes accepted before | Changes accepted after |
+|---|---:|---:|---:|
+| Unmodified | 20 | 2 | 2 |
+| One bit flipped in the 16-bit position | 320 | 20 | 0 |
+| Proposal of 2868 regardless of scene | 20 | 4 | 2 |
+| Proposal two counts above guest | 20 | 20 | 0 |
+
+Only moving and occluded rows 4 and 8 supported 2868. Row 6 had
+the same guest position and request tick but showed a reversal.
+The other independent fit on row 18 exceeded the movement limit.
+A separate sweep of all 4,097 Q12 positions across the 20 recorded
+returns allowed just those two changes. Both process suspensions and
+all 254 interruptions still kept the guest position. Two ARM runs
+agreed on all 380 records. Local CSV SHA-256 was
+`5ffb980a3899999ad856a715dd10351474878bb8eed05012ef0010528c96c345`.
+
+Reproduce the comparison from recorded returns without Unicorn using
+`python -m unittest discover -s tests -p test_watchdog.py -v`. The
+test applies the same changes to the records. All 251 host tests
+passed, and both 40-episode seed 42 benchmarks matched prior outputs.
+
+On the M2 with Darwin 27.2.0 arm64 and Python 3.13.7, a local timing
+check sampled 4,000 normal requests with replacement after 100 warmups
+(seed 192000). Median and p95 times were 2.17 and 7.04 µs to check
+the scan and 1.13 and 1.38 µs to sample a staged reply. These times
+exclude the ARM work and input delivery. The owner needs independent
+execution time and trusted inputs. Agreement cannot detect a shared
+sensor error or motion after the final observation. This replay covers
+an uncommitted request only. It does not undo a move already in flight
+or establish an X-H1 watchdog, timing budget or recovery path.

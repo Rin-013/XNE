@@ -239,6 +239,10 @@ Only offline work is currently authorized.
   An independent Mac process kept the guest position at 254 interruption
   points and during two process suspensions. The replay assumes a
   scheduled CPU slice. No such budget has been verified on the X-H1.
+- [x] [Check completed ARM results against the recorded scan](docs/embedded-runtime.md#verifying-a-completed-arm-result).
+  The Mac watchdog rejected all 320 single-bit position errors and
+  preserved both eligible changes. It relies on trusted scan inputs
+  and applies before the simulated move begins.
 - [ ] Verify available compute, memory, image inputs and deadlines.
   Measure worst-case runtime, stack, RAM, power and heat on the intended
   target under separate authorization. Mac and emulator timings cannot
@@ -248,7 +252,8 @@ Only offline work is currently authorized.
   burst rate, video, stabilization, file integrity and battery behavior.
 - [ ] Test automatic return to stock on low confidence, lost input,
   overload, timeout and failure. Exercise watchdog, manual abort, lens
-  limits, rate limits and recovery in the emulator.
+  limits, rate limits and recovery in the emulator. Check interruption
+  during simulated travel as well as before the decision.
 - [ ] After recovery proof and explicit approval, test temporary,
   observation-only execution first. Verify removal and return to stock.
   Physical lens control requires separate approval and calibrated bounds.
