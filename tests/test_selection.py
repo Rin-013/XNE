@@ -3,13 +3,17 @@ import csv
 import json
 import os
 from pathlib import Path
+import select
 import shlex
 import shutil
+import signal
 import subprocess
 import tempfile
+import time
 import unittest
 
 from tools.observe_xh1_focus import checked_peak
+from tools.xh1_preview_worker import PreviewWorker
 from tools.xh1_travel import PROFILES, plan
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,7 +21,7 @@ FRAME = 800000
 NONE, GUEST, PROPOSAL = range(3)
 
 
-def replay_events(fault):
+def replay_events(fault, *, worker=None, stage=False, offset=0):
     """Use a fresh owner for each archived run. Never pass target truth to C."""
     data = ROOT / "evidence"
     scans = json.loads((data / "xh1-af-observer.json").read_text())
@@ -25,7 +29,7 @@ def replay_events(fault):
         timing = list(csv.DictReader(source))
     previous = None
     events, cases = [], []
-    for token, (scan, row) in enumerate(zip(scans, timing, strict=True), 1):
+    for token, (scan, row) in enumerate(zip(scans, timing, strict=True), offset+1):
         run = scan["run"]
         capture, read, decision, request = (int(row[k]) for k in ("frame", "read", "decision", "request"))
         if (run, request) != (row["run"], scan["tick"]) or not capture <= read < decision < request:
@@ -35,12 +39,23 @@ def replay_events(fault):
             age = (8 if fault == "expired" else 9)*FRAME
             events.append(("I", age, 3072, FRAME, 512))
             previous = run
-        fit = checked_peak(scan["points"], scan["later"])
-        confidence = 0 if fit is None else 3071 if fault == "uncertain" else 4096
+        if worker is not None:
+            sent = worker.submit(token, scan["points"], scan["later"])
+            if stage:
+                # Set up a ready-before-decision control outside simulated time.
+                if not sent or not select.select([worker.channel], [], [], 5)[0]:
+                    raise RuntimeError("Missing control reply")
+            value = worker.sample(token)
+            fit = None if value is None else value//2
+        else:
+            fit = checked_peak(scan["points"], scan["later"])
+        confidence = 3071 if fault == "uncertain" else 4096
+        if worker is None and fit is None:
+            confidence = 0
         estimate = 0 if fit is None else 2*fit
         if fault != "lost":
             events.append(("O", read, token, capture, confidence))
-        if fault not in ("lost", "stalled", "late"):
+        if fault not in ("lost", "stalled", "late") and (worker is None or fit is not None):
             finish = request if fault == "tie" else decision
             events.append(("F", finish, token, int(fault == "failed"), estimate))
         if fault == "abort":
@@ -101,6 +116,65 @@ class SelectionTests(unittest.TestCase):
         guest, selected = row["guest"], picks[i][1]//2
         self.assertLess(abs(selected-row["target"]), abs(guest-row["target"]))
         self.assertGreater(abs(selected-1024), abs(guest-1024))
+
+    @unittest.skipUnless(os.name == "posix", "POSIX worker isolation")
+    def test_stopped_process_does_not_block_guest_and_old_answer_expires(self):
+        worker = PreviewWorker()
+        self.addCleanup(worker.close)
+        control, scans = replay_events("normal")
+        ready, observed = replay_events("normal", worker=worker, stage=True)
+        self.assertEqual(observed, scans)
+        expected = self.replay(control)
+        self.assertEqual(self.replay(ready), expected)
+        baseline = [(GUEST, 2*scan["guest"]) for scan, _ in scans]
+        self.assertNotEqual(expected, baseline)
+
+        child = worker.process
+        child.send_signal(signal.SIGSTOP)
+        try:
+            end = time.monotonic()+5
+            while time.monotonic() < end:
+                pid, status = os.waitpid(child.pid, os.WUNTRACED | os.WNOHANG)
+                if pid and os.WIFSTOPPED(status):
+                    break
+                time.sleep(.001)
+            else:
+                self.fail("Worker did not stop")
+            # Queue a genuinely useful estimate, then miss the whole replay.
+            scan = scans[3][0]
+            self.assertTrue(worker.submit(21, scan["points"], scan["later"]))
+            self.assertIsNone(worker.sample(21))
+            stalled, _ = replay_events("normal", worker=worker, offset=21)
+            self.assertEqual(self.replay(stalled), baseline)
+            self.assertEqual(worker.pending, 21)
+        finally:
+            child.send_signal(signal.SIGCONT)
+        self.assertTrue(select.select([worker.channel], [], [], 5)[0])
+        self.assertIsNone(worker.sample(21))  # the reply arrived after closure
+        self.assertFalse(worker.submit(21, scan["points"], scan["later"]))
+        recovered, _ = replay_events("normal", worker=worker, stage=True, offset=41)
+        self.assertEqual(self.replay(recovered), expected)
+        aborted, _ = replay_events("abort", worker=worker, stage=True, offset=61)
+        self.assertEqual(self.replay(aborted), baseline)
+        child.terminate()
+        child.wait(timeout=5)
+        exited, _ = replay_events("normal", worker=worker, offset=81)
+        self.assertEqual(self.replay(exited), baseline)
+
+    @unittest.skipUnless(os.name == "posix", "POSIX worker isolation")
+    def test_worker_accepts_only_one_sample_and_preserves_newer_work(self):
+        worker = PreviewWorker()
+        self.addCleanup(worker.close)
+        _, cases = replay_events("normal")
+        scan, fit = cases[3]
+        self.assertIsNotNone(fit)
+        self.assertFalse(worker.submit(0, [], []))
+        self.assertFalse(worker.submit(1, scan["points"]*100, []))
+        self.assertTrue(worker.submit(2, scan["points"], scan["later"]))
+        self.assertTrue(select.select([worker.channel], [], [], 5)[0])
+        self.assertIsNone(worker.sample(1))
+        self.assertEqual(worker.sample(2), 2*fit)
+        self.assertIsNone(worker.sample(2))
 
     def test_failure_recovery_and_abort(self):
         self.assertEqual(self.replay([
