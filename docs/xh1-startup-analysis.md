@@ -2499,3 +2499,66 @@ Group 28 was selected 92 times during each hold. Two frequent
 handler loads used slots 0x1bdb338 and 0x1bdb340 (31 and 28 reads).
 Trace the selection of groups 27 and 28 upstream before assigning
 either a hardware meaning. The phase-data format remains unknown.
+
+## How firmware selects groups 27 and 28
+
+The [route replays](../evidence/xh1-af-route.json) use X-H1 2.15 with
+the local gate fixture on the pinned FujiMod revision. Use the delayed
+motion command above for AF-C. For AF-S omit `--track delayed-move` and
+switch to `--selector s`. For the existing idle control omit the selector,
+disc and tracking options, use `--scan-factor 2` and add `--no-press`.
+Idle checks for unsolicited activity only. Its optics and scan settings
+differ from the two half-press trials.
+
+Two group 20 handlers at 0x1945c38 and 0x1945d3c call 0x1961334.
+Offline analysis of this predicate gives the following decision for
+the four guest bytes in the trace.
+
+| Byte | Guest address | Compared at |
+| --- | --- | --- |
+| A | 0x1ecba74 | 0x1961340 |
+| B | 0x1fa4ec6 | 0x196134c |
+| C | 0x1f8e00c | 0x1961358 |
+| D | 0x1e61884 | 0x1961364 |
+
+The two handlers call the group 27 wrapper when
+`A != 0 or B == 1 or (C == 0 and D == 1)`. Otherwise they call the
+group 28 wrapper. The checker follows the guest's short-circuit
+comparisons, return value, call site and forwarded argument on each
+core. Only the group 28 outcome occurred via this predicate. The group
+27 outcome has synthetic test coverage only.
+
+In both half-press runs the first call with argument 298 entered with
+D equal to 2. The guest wrote zero at 0x196397c before testing the
+predicate. All four bytes were then zero. AF-S made this decision once
+and showed 12 green frames at peak simulated contrast. AF-C repeated
+the call three more times while held and made two more decisions
+after release with arguments 291 and 292. On all five subsequent
+decisions C was 6, so the guest skipped the D comparison. The idle
+control had no calls to either handler.
+
+Of the 92 group 28 dispatches during the AF-C hold, four came through
+the predicate and 88 came from the separate call returning to 0x1945e2c.
+The observed group 27 call after release came from a different path
+that invoked both groups. Forcing the predicate would bypass the
+firmware decision and leave the separate calls unexplained.
+
+### Why the first scan cleared D
+
+A fourth run repeated AF-C with the local route fixture. The first scan
+returned 0 at 0x1963880, 0 at 0x1963898 and 3 at 0x19638b8. The last
+value came from 0x1961bd0. The nonzero branch clears register R2
+and skips the remaining checks before the store at 0x196397c. The next
+three writes of zero did not visit these comparison sites. The guest
+also wrote 2 at 0x19608c0 before each of the four calls.
+
+Static analysis suggests a possible source for the 3. The unsigned
+comparison at 0x1961eb0 can lead to a store of 3 at 0x1e61965 and an
+immediate return. Trace both operands and the store before assigning
+any physical meaning to the value. No physical sensor inputs or phase
+measurements have been verified.
+
+Each run matched its prior control in per-core instruction counts,
+end tick, ordered lens and scene events and final frame bytes. The
+extra probes left the AF-C failure unchanged at 27 misses in 27
+scored frames. The emulator fixtures and raw outputs remain local.

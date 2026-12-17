@@ -601,6 +601,68 @@ def phase_dispatch(log):
             "path_hits": sum(line.startswith("XH1 path ") for line in log.splitlines())}
 
 
+def phase_routes(log):
+    """Check the two X-H1 2.15 callers of 0x1961334 against the observed guest calls."""
+    # Handler entry -> predicate return PC, group 27 LR, group 28 LR.
+    handlers = {0x1945c38: (0x1945c58, 0x1945c6c, 0x1945c90),
+                0x1945d3c: (0x1945d50, 0x1945d64, 0x1945d88)}
+    checks = {0x1961340, 0x196134c, 0x1961358, 0x1961364, 0x1945c58, 0x1945d50}
+    wrappers = {0x19336f0: 27, 0x193395c: 28}
+    pending, routes = {}, Counter()
+    for line in log.splitlines():
+        if not line.startswith("XH1 gate "):
+            continue
+        m = re.fullmatch(r"XH1 gate tick=(\d+) core=(\d+) pc=(0x[0-9a-f]+) lr=(0x[0-9a-f]+) "
+                         r"value=(\d+) flags=\[(\d+), (\d+), (\d+), (\d+)\]", line)
+        if not m:
+            raise ValueError("Malformed AF route observation")
+        tick, core, pc, lr, value, *flags = (int(x, 0) for x in m.groups())
+        if max(flags) > 255:
+            raise ValueError("Invalid AF route byte")
+        if pc in handlers:
+            if core in pending:
+                raise ValueError("Overlapping AF handlers")
+            pending[core] = (tick, value, handlers[pc], None, [])
+            continue
+        if pc in wrappers and not any(lr in h[1:] for h in handlers.values()):
+            continue  # Other callers can invoke either or both groups directly.
+        if pc not in checks and pc not in wrappers and pc != 0x1961334:
+            continue
+        if core not in pending or tick < pending[core][0]:
+            raise ValueError("Unpaired AF route observation")
+        _, message, handler, snapshot, expected = pending[core]
+        result_pc, lr27, lr28 = handler
+        if pc == 0x1961334:
+            if snapshot is not None or lr != result_pc:
+                raise ValueError("Unexpected AF predicate caller")
+            # Earlier setup in the handler can change D before this snapshot.
+            a, b, c, d = flags
+            expected.append((0x1961340, int(a == 0)))
+            if a == 0:
+                expected.append((0x196134c, b))
+                if b != 1:
+                    expected.append((0x1961358, int(c == 0)))
+                    if c == 0:
+                        expected.append((0x1961364, int(d == 1)))
+            select27 = a != 0 or b == 1 or (c == 0 and d == 1)
+            expected.append((result_pc, int(select27)))
+            expected.append((0x19336f0 if select27 else 0x193395c, message))
+            snapshot = flags
+        elif flags != snapshot or not expected or expected.pop(0) != (pc, value):
+            raise ValueError("AF route diverged from predicate or message")
+        if pc in wrappers:
+            group = wrappers[pc]
+            if lr != (lr27 if group == 27 else lr28):
+                raise ValueError("Wrong AF wrapper caller")
+            routes[group] += 1
+            del pending[core]
+        else:
+            pending[core] = (tick, message, handler, snapshot, expected)
+    if pending:
+        raise ValueError("Incomplete AF route trace")
+    return dict(routes)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-press", action="store_true", help="run the startup control")
@@ -745,6 +807,8 @@ def main():
         print("Phase task observations:", phase_activity(receipt["stderr"]))
         if args.track and "XH1 table " in receipt["stderr"]:
             print("AF dispatch:", phase_dispatch(receipt["stderr"]))
+        if "XH1 gate " in receipt["stderr"] or "XH1 set " in receipt["stderr"]:
+            print("AF groups selected by predicate:", phase_routes(receipt["stderr"]))
     if args.disc:
         print("Disc observations and negative amplitudes:",
               check_disc(receipt["stderr"], args.track, args.scene, args.sweep))

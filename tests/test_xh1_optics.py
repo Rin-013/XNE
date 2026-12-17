@@ -4,6 +4,33 @@ from tools.xh1_live_view import check_disc, disc_amplitude
 
 
 class DiscTests(unittest.TestCase):
+    def test_route_checks_predicate_and_forwarded_message(self):
+        from tools.xh1_live_view import phase_routes
+
+        def event(pc, value, lr=0, flags="0, 0, 0, 0"):
+            return f"XH1 gate tick=5 core=0 pc={pc:#x} lr={lr:#x} value={value} flags=[{flags}]\n"
+
+        start = event(0x1945c38, 298, flags="0, 0, 0, 2")
+        first = event(0x1961334, 0, 0x1945c58) + event(0x1961340, 1)
+        second = event(0x196134c, 0) + event(0x1961358, 1)
+        last = event(0x1961364, 0) + event(0x1945c58, 0)
+        wrapper = event(0x193395c, 298, 0x1945c90)
+        log = start + first + second + last + wrapper
+        direct = event(0x19336f0, 290, 0x1945d34)
+        self.assertEqual(phase_routes(log + direct), {28: 1})
+        self.assertEqual(phase_routes(direct), {})
+        for bad in (log.replace(first, ""), log.replace(second, ""), log.replace(wrapper, ""),
+                    log.replace("0x1945c90", "0x1945d88"), log.replace("0x193395c", "0x19336f0"),
+                    log.replace("value=298", "value=299", 1), log.replace("0, 0, 0, 0", "0, 0, 0, 1"),
+                    log.replace("core=0", "core=1", 1), log.replace("tick=5", "tick=9", 1)):
+            with self.assertRaises(ValueError):
+                phase_routes(bad)
+
+        # Synthetic counterfactual. B == 1 skips both remaining comparisons.
+        other = (first + event(0x196134c, 1) + event(0x1945c58, 1)
+                 + event(0x19336f0, 298, 0x1945c6c)).replace("0, 0, 0, 0", "0, 1, 0, 0")
+        self.assertEqual(phase_routes(start + other), {27: 1})
+
     def test_focus_and_polarity(self):
         self.assertEqual(disc_amplitude(0), 96)
         self.assertAlmostEqual(disc_amplitude(-512), -6.573108038, places=7)
