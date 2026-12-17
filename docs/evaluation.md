@@ -3730,3 +3730,44 @@ clip checks, crop size and timing paired. Compare full stationary
 holds and wrong renewals under all three rules, especially at −8.
 Report false renewals on faster departures and the dim control too.
 Do not use the eight-pixel distance lookup on the new pattern.
+
+### Finer grating results
+
+Run `.venv/bin/python -m tools.check_xh1_stationary --periods` from
+`ea85e50`. The four-pixel stripe produces a larger change in amplitude
+near focus. At 32 units the Gaussian model gives 96,427 against an
+in-focus 98,304. At eight pixels the same boundary gives 97,831.
+This calculation assumes that the chart and imaging system preserve
+the higher spatial frequency.
+
+Counts out of 100 show eight pixels → four pixels. A full hold needs
+seven accepted observations. A wrong renewal means at least one
+accepted sample outside tolerance. Starting from 1434, a subject
+moving from 1408 by −8 per period is outside tolerance at sample two.
+
+| Scene | Rule | Full hold at rest | Wrong renewal at −8 | Wrong at −48 | Wrong at +48 |
+|---|---|---:|---:|---:|---:|
+| Normal | Fine | 53 → 88 | 40 → 28 | 0 → 0 | 0 → 0 |
+| Normal | Ratio | 34 → 73 | 26 → 20 | 0 → 0 | 0 → 0 |
+| Normal | Guard | 20 → 73 | 23 → 20 | 0 → 0 | 0 → 0 |
+| Dim | Fine | 17 → 26 | 30 → 33 | 19 → 0 | 13 → 0 |
+| Dim | Ratio | 8 → 14 | 29 → 29 | 23 → 0 | 12 → 1 |
+| Dim | Guard | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
+| Lower contrast | Fine | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
+| Lower contrast | Ratio | 24 → 63 | 20 → 12 | 0 → 0 | 0 → 0 |
+| Lower contrast | Guard | 13 → 63 | 17 → 12 | 0 → 0 | 0 → 0 |
+
+In normal light the finer absolute test gained 41 complete stationary
+holds and lost six. At −8 it prevented 27 wrong renewals but introduced
+15 others. In dim light it made more errors on slow departures even
+though the total wrong samples fell from 98 to 58. The guard abstained
+on every dim trial. The fine rule abstained on every lower-contrast
+trial. At +8 the target stayed within tolerance and the normal-light
+fine rule improved from 71 to 96 full holds.
+
+Keep the original fixture and guest schedule. These results justify
+testing finer chart detail in the simulator, without establishing a
+safe rescan decision, natural-image reliability or an on-body gain.
+The two synthetic bands have no verified X-H1 equivalent. Validation
+CSV SHA-256 on the same Mac and Python environment was
+`e1dbb131144e1081930cdf9030657fbff5391b23dabd2b2f82bb63b28eecb18d`.

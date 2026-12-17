@@ -173,6 +173,11 @@ and recovery are open feasibility questions. There is no installable build.
   All 20 archived approaches had a fresh contrast read before scanning
   again, including eight within tolerance. The effect of changing the
   feedback remains untested.
+- [x] [Check a stationary interval after an approach](docs/evaluation.md#stationary-interval-results).
+  In the moving trial the target had stopped. Holding the correction
+  added six sharp frames but omitted a guest request. [Finer chart
+  detail](docs/evaluation.md#finer-grating-results) improved normal-light
+  holds. Slow departures still fooled every rule. Keep the guest path unchanged.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
