@@ -210,6 +210,9 @@ Only offline work is currently authorized.
   Check one decision per request, late answers, confidence, timeout,
   abort, substitution size and spacing in the host replay. A fresh
   proposal can still be wrong after unseen motion.
+- [x] [Suspend the fit process during host replay](docs/embedded-runtime.md#isolating-the-contrast-fit).
+  The guest kept all 20 recorded requests during a stall. Discard late
+  replies and keep the final decision local to the guest path.
 - [ ] Verify available compute, memory, image inputs and deadlines.
   Measure worst-case runtime, stack, RAM, power and heat on the intended
   target under separate authorization. Mac and emulator timings cannot

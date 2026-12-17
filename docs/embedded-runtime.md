@@ -286,3 +286,59 @@ from the owner, a blocked guest path or a move already in progress. The
 exact-tick policy is specific to the replay. An independently scheduled
 watchdog, measured target deadlines, emulator integration and recovery
 on X-H1 2.15 remain open.
+
+### Isolating the contrast fit
+
+Keep the final selector on the guest side. In the archived runs the
+guest position first appears at the request tick. Sending that position
+to another process earlier would leak future information into a replay.
+
+The [POSIX worker](../tools/xh1_preview_worker.py) computes the existing
+contrast-checked fit from a token and chart samples. The replay owner
+keeps the guest position and the clock. It sends at most one local
+datagram per job and samples the reply once using nonblocking I/O.
+Missing the sample closes the job. Until the old reply can be discarded,
+new work is skipped so a stall cannot build a queue. Tokens must increase
+across runs sharing a worker. A dead process requires replacement outside
+the timed path. Startup and cleanup may block.
+
+Run the [regression tests](../tests/test_selection.py) on macOS from
+the repository root with a C99 compiler.
+
+```sh
+python -m unittest discover -s tests -p test_selection.py -v
+```
+
+At `f1d66be` the test stopped the fit process with SIGSTOP, verified
+the stop, queued an otherwise usable fit, then replayed all 20 requests
+through the C selector before continuing the process. All 20 kept the
+guest position. The late answer was discarded. Staging ready replies
+again restored both eligible changes. Aborting with ready replies and
+terminating the worker each kept all 20 guest positions. The sequence
+passed 20 repeat runs. The ready controls wait outside simulated time.
+The C replay consumes recorded events and does not run camera firmware.
+
+#### Mac timing checks
+
+On Darwin 27.2.0 arm64, Python 3.13.7, a local check sampled the 20
+recorded inputs with replacement using seed 150000. After 100 warmups,
+1,000 ready jobs took a median 15.0 µs and p95 17.0 µs from submission
+through receipt, including a harness wait for the positive control.
+During 1,000 attempts with the worker stopped, only one job entered the
+socket. Submission and immediate sampling took a median 0.96 µs, p95
+1.04 µs and observed maximum 12.13 µs. There were no substitutions
+available. The first 1,000 jobs after resuming all received replies.
+After termination, 1,000 attempts returned no estimates. These checks
+exclude the C selector, camera input and any actual guest scheduling.
+
+A separate experiment moved the selector itself into a process compiled
+with Apple clang 21 at `-O2`. It alternated the two eligible requests,
+preloaded the observations, then sent the guest position at the request
+and made one immediate nonblocking read. No answer was available in
+200 attempts with a stopped selector or 200 with a running selector.
+All later replies proposed 1434 in place of 1278. The harness drained
+them after the decision. Adding a wait here would delay the guest.
+No host time has been converted into camera ticks.
+
+This isolates a stalled fit in a host fixture. A stall of the guest
+path itself, a hardware watchdog and device rollback remain untested.
