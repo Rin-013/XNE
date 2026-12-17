@@ -3027,3 +3027,78 @@ negative controls. Compare valid counts and errors, false warnings above
 Resample whole seeds 2,000 times with seed 167000. Prefer reduced hunting
 at rest without more recovery failures, wrong corrections or lost holds.
 Reject a change that helps only by suppressing valid readings.
+
+### Shared column results
+
+The weighted correction reduced hunting on a stationary dim chart with
+shared column noise. **Keep it optional.** Recovery after departure was
+worse in the observed sample. The paired interval still allows either
+an improvement or a loss.
+
+The [single-image comparison](../evidence/xh1-chart-columns.csv) used
+7,000 dim crops including flat controls. For the 1,200 nonflat crops
+with shared offsets, the gate opened 1,178 times. The weighted estimate
+returned 1,188 valid readings versus 1,154 originally. On the 1,143
+crops accepted by both, mean absolute error fell from 25.49 to 19.02
+virtual units. The paired 95% interval for the reduction was 4.40–8.78
+units. False warnings fell from 76 to 56 out of 400 near images. Weak
+or missing warnings fell from 19 to five out of 600 far images.
+
+With independent offsets the gate stayed closed on all 1,200 nonflat
+crops. Full subtraction reduced valid readings from 1,131 to 1,044.
+With offsets repeating every 32 pixels the gate opened only four times.
+These patterns can corrupt the measured harmonics while disappearing
+from the column differences. The weighted method returned a distance on
+one independent and five repeating flat disc crops. All six were at
+least 1,648 units away, outside the tracker's feasible range. A nonempty
+estimate alone cannot establish a usable target.
+
+The [tracking comparison](../evidence/xh1-af-shared-columns.csv) covers
+28,800 virtual paths. Each pair below compares the original local guard
+with weighted subtraction on dim images with shared column noise.
+Recovery requires three consecutive frames within 32 units in frames
+28–35. A hold requires all eight. Late reversals start at frame 28.
+
+| Scene | Trials per method | Failed recovery | Holds | Late reversals | Mean travel |
+|---|---:|---:|---:|---:|---:|
+| Stationary | 200 | 53 → 39 | 117 → 129 | 85 → 57 | 319.86 → 270.38 |
+| Departure | 400 | 237 → 246 | 17 → 20 | 447 → 435 | 607.86 → 590.39 |
+| Resumed motion | 400 | 226 → 214 | 33 → 38 | 284 → 275 | 746.88 → 730.56 |
+| Frozen after turns | 400 | 166 → 138 | 166 → 176 | 181 → 165 | 710.00 → 691.45 |
+
+At rest, failures fell by 7 percentage points (95% paired interval
+2.5–11.5) and reversals fell by 0.14 per trial (0.055–0.23). On
+departure, failures increased by 2.25 points (−2.5 to +7.0). There
+were 42 newly missed and 33 newly successful recoveries. Among the
+280 paired trials with identical moves before departure, failures went
+from 166 to 169. The weighted paths matched the control under constant
+and signal-dependent noise without shared offsets. No flat tracking
+control issued a new drive.
+
+On the two earlier counterexamples, keeping the original lens position
+and synthetic pixels fixed gave 112 → 112 units on seed 161019 and
+144 → 112 on 163035. In a complete replay the first case still finished
+in the wrong direction and lost recovery. In the second, an earlier
+change to the path avoided the wrong finish and restored recovery.
+A correct final decision cannot be inferred from improved distance
+accuracy alone.
+
+Reproduce the tracking study at `7e3a9ac` and both studies at `195d392`
+on Darwin 27.2.0 arm64, Python 3.13.7 and NumPy 2.5.5.
+
+```sh
+python -m tools.check_xh1_chart --columns > artifacts/chart-columns.csv
+cmp artifacts/chart-columns.csv evidence/xh1-chart-columns.csv
+python -m tools.check_xh1_resume --shared --validation > artifacts/shared-columns.csv
+cmp artifacts/shared-columns.csv evidence/xh1-af-shared-columns.csv
+```
+
+Both tables reproduced. Independent scoring checked 180 tracking rows
+and all 28,800 paths. The prior veto table reproduced. Local trace
+SHA-256 was `3a7a4667a8e9646ecf36887288d8605974e4ba9ab461510912186c02c8f477e4`.
+All 239 tests and both 40-episode seed 42 benchmarks passed. On the M2,
+15 alternating batches of 120 dim Gaussian images from the development
+seeds took median batch averages of 211 µs per estimate for the control,
+231 µs for full subtraction and 258 µs for the weighted method. This
+excludes rendering and scheduling. These results depend on a known,
+aligned chart and simulated noise. They do not measure X-H1 hardware.

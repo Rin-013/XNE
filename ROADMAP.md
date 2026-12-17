@@ -159,6 +159,10 @@ and recovery are open feasibility questions. There is no installable build.
   Shorter probes helped after motion resumed but missed more stationary
   recoveries. The extra check missed a wrong finish on a fresh trial.
   Keep both changes experimental.
+- [x] [Estimate shared column noise from the two chart stripes](docs/evaluation.md#shared-column-results).
+  The optional filter reduced stationary hunting in dim simulations
+  with shared offsets. It missed more recoveries on departure. Real
+  sensor behavior and performance on natural subjects remain unknown.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
