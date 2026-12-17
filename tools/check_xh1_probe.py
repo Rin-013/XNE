@@ -41,7 +41,7 @@ def exposure(frame, duration, position, probe=None):
     return [(t, probe.sample(t)[0] if probe else position) for t in times]
 
 
-def correction(tracker, probe, frame, position, crop, deferred):
+def correction(tracker, probe, frame, position, crop, deferred, *, end=END):
     """Try the one moving crop. A rejection preserves the settled fallback."""
     if (not probe.probe or not tracker.pending or tracker.pending[0] != frame-1
             or not probe.start < frame < probe.ready or frame+LAG > probe.ready
@@ -56,7 +56,7 @@ def correction(tracker, probe, frame, position, crop, deferred):
     if target is None or abs(target-endpoint) <= floor:
         return None
     start = frame+1+LAG if deferred else probe.ready
-    if start >= END:
+    if start >= end:
         return None
     delta = max(-MAX_STEP, min(MAX_STEP, target-endpoint))
     return Step(start, endpoint, delta)
@@ -67,7 +67,7 @@ def launch_margin(crop, start, frame, width):
     return floor if width is None else floor + 64*(start-(frame-width))
 
 
-def continuation(tracker, step, frame, position, crop, *, width=None):
+def continuation(tracker, step, frame, position, crop, *, width=None, end=END):
     """Only extend a capped direct move with a unique reachable observation."""
     if (tracker.direct_target is None or step.probe or abs(step.delta) != MAX_STEP
             or step.start != frame-1+LAG or frame+LAG > step.ready
@@ -83,7 +83,7 @@ def continuation(tracker, step, frame, position, crop, *, width=None):
     endpoint = step.origin+step.delta
     delta = feasible[0]-endpoint
     floor = launch_margin(crop, step.ready, frame, width)
-    if delta*step.delta <= 0 or abs(delta) <= floor or step.ready >= END:
+    if delta*step.delta <= 0 or abs(delta) <= floor or step.ready >= end:
         return None
     return Step(step.ready, endpoint, max(-MAX_STEP, min(MAX_STEP, delta)))
 
@@ -206,10 +206,10 @@ def confirmed(first, middle, last, delta):
 
 
 def refresh(step, target, frame, position, crop, width, model, *,
-            allow_settled=False, middle=None):
+            allow_settled=False, middle=None, end=END):
     """Use one reading two periods after the initial decision."""
     start = max(step.ready, frame+LAG)
-    if (frame != int(step.start)+2 or start >= END
+    if (frame != int(step.start)+2 or start >= end
             or frame-width < step.start or (not allow_settled and frame-width >= step.ready)):
         return None
     feasible = [y for y in readings(position, crop, model) if abs(y-target) <= 192]
@@ -230,7 +230,7 @@ def refresh(step, target, frame, position, crop, width, model, *,
     return intercept(drive, velocity, frame-width/2)
 
 
-def early_move(approach, frame, position, crop, width, model, *, choices=None):
+def early_move(approach, frame, position, crop, width, model, *, choices=None, end=END):
     """Cancel only the tracking tail, with a full stop before the next drive."""
     decision = frame+LAG
     tail = approach.tail
@@ -256,13 +256,13 @@ def early_move(approach, frame, position, crop, width, model, *, choices=None):
         start = max(decision, stop+PROFILE.pause)
     delta = target-rest
     if (delta*(target-position) <= 0 or abs(delta) <= launch_margin(crop, start, frame, width)
-            or start >= END):
+            or start >= end):
         return None
     step = Step(start, rest, max(-MAX_STEP, min(MAX_STEP, delta)))
     return Handoff(decision, x, v, sign, step)
 
 
-def replay(initial, ready, sign, model, method, delays, image, duration, approach=None):
+def replay(initial, ready, sign, model, method, delays, image, duration, approach=None, *, end=END):
     predict = method in ("lead", "refresh")
     delayed = method in ("two", "three")
     finish = method if method in RECOVER[1:] + GUARDS[1:] else None
@@ -298,13 +298,13 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     queued = []
     return_image = None
     eligible = True
-    for i in range(FIRST, END+1):
+    for i in range(FIRST, end+1):
         current = trace.steps[-1] if trace.steps else None
         position = current.sample(i)[0] if current else initial[i-FIRST]
         trace.positions.append(position)
         early = handoff and not current and (i < FIRST+2 or i-duration < ready)
         midway = method == "three" and refresh_frame == i+1
-        if (i < FIRST+2 and not early and not midway) or i == END:
+        if (i < FIRST+2 and not early and not midway) or i == end:
             continue
         during_probe = method in ("queued", "deferred") and current and current.probe
         during_direct = (direct and tracker.direct_target is not None
@@ -348,7 +348,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
             continue
         if early:
             choices = readings(position, crop, model)
-            change = early_move(approach, i, position, crop, duration, model, choices=choices)
+            change = early_move(approach, i, position, crop, duration, model, choices=choices, end=end)
             if not change:
                 previous = choices
                 continue
@@ -368,14 +368,14 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
         elif moving:
             if recheck:
                 step = refresh(current, target, i, position, crop, duration, model,
-                               allow_settled=delayed, middle=middle)
+                               allow_settled=delayed, middle=middle, end=end)
                 trace.refreshed = step is not None
             elif during_direct:
                 width = None if method == "follow" else duration
-                step = continuation(tracker, current, i, position, crop, width=width)
+                step = continuation(tracker, current, i, position, crop, width=width, end=end)
                 tracker.direct_target = None
             else:
-                step = correction(tracker, current, i, position, crop, method == "deferred")
+                step = correction(tracker, current, i, position, crop, method == "deferred", end=end)
             if step:
                 tracker.pending = None
                 queued.append(step)
@@ -430,9 +430,9 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
 
 
 def trial(scan, model, light, mode, seed, sign, *, methods=METHODS,
-          noise_profile="constant", durations=DURATIONS):
+          noise_profile="constant", durations=DURATIONS, end=END):
     initial, ready, previous, delays, noise, render, scene, approach = fixture(
-        scan, model, light, mode, seed, sign, noise_profile=noise_profile)
+        scan, model, light, mode, seed, sign, noise_profile=noise_profile, end=end)
     result = {}
     for duration in durations:
         # Share pixels only for identical exposure paths in this episode.
@@ -449,9 +449,9 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS,
         paths = {}
         for method in methods:
             paths[method] = replay(initial, ready, previous, model, method, delays, image,
-                                   duration, approach)
+                                   duration, approach, end=end)
         # Only the scorer sees the independent truth at a command start.
-        truth = [scene(i) for i in range(FIRST, END+1)]
+        truth = [scene(i) for i in range(FIRST, end+1)]
         traces = {name: trace for name, (trace, _) in paths.items()}
         for trace in traces.values():
             if isinstance(trace, ArrivalTrace) and trace.handoff:
@@ -473,7 +473,7 @@ def trial(scan, model, light, mode, seed, sign, *, methods=METHODS,
                                             for s in trace.redirects)
                 for step in trace.redirects:
                     arrival = step.start + 2*step.ramp
-                    if arrival <= END:
+                    if arrival <= end:
                         gap = scene(arrival)-step.origin
                         trace.arrived += 1
                         trace.farther += int(abs(gap-step.delta) > abs(gap))

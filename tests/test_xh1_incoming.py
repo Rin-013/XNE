@@ -110,10 +110,12 @@ class IncomingTests(unittest.TestCase):
             self.assertTrue(probe.probe)
             self.assertEqual(probe.start, 34.2)
             self.assertLess(abs(probe.origin-truth[-1]), 32)
-            with patch("tools.check_xh1_loop.END", 43), patch("tools.check_xh1_probe.END", 43):
-                longer, paths, _ = trial(*args, **opts)[.125]
+            longer, paths, _ = trial(*args, **opts, end=43)[.125]
             self.assertEqual(longer[:len(truth)], truth)
             self.assertEqual(paths["unclipped"].positions[:len(truth)], changed.positions)
+            for key, path in paths.items():
+                self.assertEqual([s for s in path.steps if s.start < END], traces[key].steps)
+                self.assertEqual(path.movement(END), traces[key].movement())
             errors = [abs(round(x)-y) for x, y in zip(paths["unclipped"].positions, longer)]
             self.assertTrue(all(e > 32 for e in errors[-9:-6]))  # frames 35–37
             self.assertTrue(all(e <= 32 for e in errors[-6:]))

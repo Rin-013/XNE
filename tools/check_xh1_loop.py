@@ -25,12 +25,12 @@ class Trace:
     previous_sign: int
     ready: float
 
-    def movement(self):
+    def movement(self, end=END):
         """Count travel after the initial path, including partial final moves."""
         sign = self.previous_sign
         travel = turns = after_stop = late = 0
         for step in self.steps:
-            moved = step.sample(END)[0]-step.origin
+            moved = step.sample(end)[0]-step.origin
             if not moved:
                 continue
             travel += abs(moved)
@@ -75,7 +75,7 @@ class Approach:
         return self.motion.sample(frame-self.epoch)
 
 
-def fixture(scan, model, light, mode, seed, sign, *, noise_profile="constant"):
+def fixture(scan, model, light, mode, seed, sign, *, noise_profile="constant", end=END):
     import numpy as np
 
     if mode == "mismatch":
@@ -88,12 +88,12 @@ def fixture(scan, model, light, mode, seed, sign, *, noise_profile="constant"):
         raise ValueError("Unexpected first scored frame")
     approach = Approach(motion, request/FRAME)
     tail = approach.tail
-    initial = [approach.sample(i)[0] for i in range(FIRST, END+1)]
+    initial = [approach.sample(i)[0] for i in range(FIRST, end+1)]
     finish = tail.restart + tail.brake + tail.ramp if tail.velocity else tail.duration
     ready = request/FRAME + finish + PROFILE.pause
     previous_sign = 1 if tail.velocity > 0 else -1 if tail.endpoint < UPPER or tail.velocity else 0
-    delays = schedules(seed, END+1)["loss"]
-    noise = np.random.default_rng([seed, 5]).normal(size=(END-FIRST+1, 48, 64))
+    delays = schedules(seed, end+1)["loss"]
+    noise = np.random.default_rng([seed, 5]).normal(size=(end-FIRST+1, 48, 64))
 
     def scene(t):
         return target(scan[1]+(t if mode in CONTINUING_MOTION else min(t, STOP))*FRAME)

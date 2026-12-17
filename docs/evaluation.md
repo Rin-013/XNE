@@ -4911,3 +4911,31 @@ Append `--raw` for SHA-256
 ```sh
 .venv/bin/python -m tools.check_xh1_probe_trend --validation --unclipped
 ```
+
+### Checking a restart after a shortened return
+
+On both known losses the four readings admitted every Gaussian chart
+sample from 0 to 80. The midpoint was 40. The nearest modulation match
+was 48 on all four, so switching to that fit would still have started
+both searches. Repeated images can share a column error.
+
+Compare local, the existing unclipped forecast, and two alternatives
+only on the first two settled readings after a shortened return.
+Require two on-time, unclipped warnings no larger than the unclipped
+near-focus calibration floor and a proposed direction probe. Move the
+remaining 16–32 units toward the original destination, or as a control
+move the same distance in the ordinary probe direction. Treat both as
+standalone corrections. Resume normal monitoring immediately after
+settling. Expire the opportunity on a missing or strong reading.
+Do not broaden the threshold for new departures.
+
+Use fresh seeds 249000–249099 for the same seven motion cases, four
+noise profiles, two light levels and both blur models at one eighth
+period. Preserve recovery and holds on 28–35. Also measure holds on
+36–43 and sharpness on 41–43. Count movements, late reversals,
+wrong directions and probes launched within tolerance at their actual
+start. Compare gains and losses per episode against the unclipped
+forecast, checking departures and active error on 20–27 separately.
+Require fewer probes in tolerance without lost recoveries or later
+holds, wrong new corrections or poorer tracking. Report how many
+distinct seeds actually test the change. This is an offline chart test.
