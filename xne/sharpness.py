@@ -1,9 +1,10 @@
-"""Rank a fixed-composition burst by local contrast and preview fine edges."""
+"""Rank exported burst frames by local contrast and preview fine edges."""
 import argparse
 from math import sqrt
 from pathlib import Path
+import sys
 
-from PIL import Image, ImageChops, ImageFilter, ImageOps, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
 
 
 def edge_map(image, *, low_light=False):
@@ -46,8 +47,7 @@ def highlight_mask(edges, *, low_light=False):
     return edges.point(lambda x: 255 if x >= threshold else 0)
 
 
-def regions(paths, box=None):
-    """Yield the same oriented crop for each equal-sized frame."""
+def _frames(paths):
     size = None
     for path in paths:
         with Image.open(path) as source:
@@ -55,7 +55,13 @@ def regions(paths, box=None):
             if size is not None and image.size != size:
                 raise ValueError("use frames of equal dimensions")
             size = image.size
-            yield path, image.crop(_region(image, box))
+            yield path, image
+
+
+def regions(paths, box=None):
+    """Yield the same oriented crop for each equal-sized frame."""
+    for path, image in _frames(paths):
+        yield path, image.crop(_region(image, box))
 
 
 def rank(paths, box=None, *, low_light=False):
@@ -63,26 +69,63 @@ def rank(paths, box=None, *, low_light=False):
     return sorted(rows, key=lambda row: row[0], reverse=True)
 
 
+def rank_tracked(paths, box, *, low_light=False):
+    """Follow the first crop in input order, excluding lost or ambiguous matches."""
+    from .tracking import Tracker
+
+    rows, skipped = [], []
+    tracker = None
+    for path, image in _frames(paths):
+        if tracker is None:
+            region = _region(image, box)
+            tracker = Tracker(image, region)
+        else:
+            region = tracker.locate(image)
+        if region is None:
+            skipped.append(path)
+            continue
+        rows.append((_measure(image.crop(region), low_light)[0], path, region))
+    return sorted(rows, key=lambda row: row[0], reverse=True), skipped
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("frames", nargs="+", type=Path)
     parser.add_argument("--box", nargs=4, type=int, metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"))
     parser.add_argument("--preview", type=Path, help="new PNG with strong edges highlighted")
+    parser.add_argument("--track", action="store_true",
+                        help="follow the first frame's --box in input order (needs NumPy)")
     parser.add_argument("--low-light", action="store_true",
                         help="suppress pixel noise when ranking and highlighting edges")
     args = parser.parse_args()
     try:
-        rows = rank(args.frames, args.box, low_light=args.low_light)
-        for score, path in rows:
-            print(f"{score:7.3f}  {path}")
+        if args.track:
+            if args.box is None:
+                parser.error("--track needs --box LEFT TOP RIGHT BOTTOM on the first frame")
+            rows, skipped = rank_tracked(args.frames, args.box, low_light=args.low_light)
+            for path in skipped:
+                print(f"Skipped uncertain match  {path}", file=sys.stderr)
+            for score, path, region in rows:
+                print(f"{score:7.3f}  {region}  {path}")
+            winner_box = rows[0][2]
+        else:
+            rows = rank(args.frames, args.box, low_light=args.low_light)
+            for score, path in rows:
+                print(f"{score:7.3f}  {path}")
+            winner_box = args.box
         if args.preview:
             with Image.open(rows[0][1]) as source:
                 image = ImageOps.exif_transpose(source).convert("RGB")
-            _, box, edges = detail(image, args.box, low_light=args.low_light)
+            _, box, edges = detail(image, winner_box, low_light=args.low_light)
             image.paste((0, 255, 128), box, highlight_mask(edges, low_light=args.low_light))
+            if args.track:
+                x, y, right, bottom = box
+                ImageDraw.Draw(image).rectangle((x, y, right-1, bottom-1), outline=(0, 210, 255), width=2)
             image.info.clear()
             with args.preview.open("xb") as output:
                 image.save(output, format="PNG")
+    except ImportError as error:
+        parser.error(f"tracking requires NumPy ({error})")
     except (ValueError, OSError) as error:
         parser.error(str(error))
 
