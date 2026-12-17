@@ -2242,3 +2242,41 @@ delivery, braking and dwell checks. The local raw log SHA-256 is
 All 184 tests passed. Both 40-episode seed 42 benchmarks, with and
 without the existing FocusNet model, matched earlier runs. These are
 synthetic chart measurements. There was no new guest or camera run.
+
+### Arrival prediction trial design
+
+Keep handoff as the control. Compare two changes on the same seed,
+lens path up to the first decision, noise, exposures and deliveries.
+
+1. Lead the initial handoff only. Use the prior frame's signed chart
+   candidates, even below the trigger threshold. Require exactly one
+   within 128 units of the current unique target. Extrapolate only if
+   the subject moved more than 16 units per period in the drive
+   direction. Limit speed to 64. Solve for interception at the end of
+   the triangular drive, counting from the exposure midpoint. Keep
+   braking, pause and the 256-unit cap. Never shorten a step or
+   extend it beyond the nominal chart limits. Fall back on ambiguity
+   or lost data. Do not defer the first move to collect more evidence.
+2. In addition, allow one renewed measurement two frames after the
+   handoff trigger, before an ordinary settled poll. If one candidate
+   is reachable from the trigger within 192 units, is still ahead by
+   the crossing margin and shows the same forward trend, aim for its
+   predicted position at arrival. Start only after delivery and full
+   settling. Allow no further chain. Keep the normal fallback.
+
+Use the previous controls plus two variants of the frame 11 turn.
+At 14.25 the subject either stops or turns back at the same speed.
+Both variants must match the original through frame 14 decisions.
+Freeze all scenes from frame 20 and score the same fixed windows,
+including 15–19 even after the sudden stop. Check the actual target
+at the end of the first drive separately to see whether an accurate
+intercept translates into useful frames. Never provide this to the
+controller.
+
+Use seeds 119000–119019 for development, 120000–120099 for validation
+and 121000 for 2,000 paired seed resamples. Compare each change with
+handoff at one eighth period on turns. Look for higher time in
+tolerance and lower mean error in both lights, without a rise in
+recovery failures or renewed stationary reversals, lost stationary
+holds or wrong-way queued starts. Require no rise in error on either
+surprise before adopting a lead. Report half-period results separately.
