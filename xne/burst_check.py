@@ -69,17 +69,21 @@ def score(labels, rows):
                 false_matches=counts["false_match"], results=results)
 
 
-def compare(paths, labels, *, low_light=False):
+def snapshot(paths):
+    """Local-only file identity and edit check. No file identifiers enter a report."""
+    return tuple((s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns) for s in (p.stat() for p in paths))
+
+
+def compare(paths, labels, *, low_light=False, original=None):
     """Yield progress per file, then one report. Never accept an edited tracking run."""
     paths, labels = tuple(paths), tuple(labels)
     if (len(paths) < 2 or len(labels) != len(paths) or not all(isinstance(x, Label) for x in labels)
             or labels[0].box is None):
         raise ValueError("Label every frame, starting with a visible subject")
-    seen = set()
-    for path in paths:
-        info = path.stat()
-        seen.add((info.st_dev, info.st_ino))
-    if len(seen) != len(paths):
+    before = snapshot(paths)
+    if original is not None and original != before:
+        raise ValueError("The burst changed during labeling. Reopen the exports.")
+    if len({s[:2] for s in before}) != len(paths):
         raise ValueError("Each frame must be a separate file")
     report = dict(schema="xne.burst.check.v1", low_light=low_light,
                   labels=[label.grade for label in labels],
@@ -100,6 +104,8 @@ def compare(paths, labels, *, low_light=False):
         result = score(labels, rows)
         result["ms_per_file"] = round(1000*elapsed/len(paths), 3)
         report["methods"][name] = result
+    if snapshot(paths) != before:
+        raise ValueError("The burst changed during comparison. Reopen the exports.")
     return report
 
 

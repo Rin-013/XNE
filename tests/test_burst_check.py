@@ -1,5 +1,6 @@
 """Independent human labels stay out of XNE's automatic burst ranking."""
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -85,3 +86,97 @@ class BurstCheckTests(unittest.TestCase):
                     next(compare([path, path], labels))
             with self.assertRaises(ValueError):
                 Label("absent", label.box)
+
+    def test_changed_export_invalidates_comparison(self):
+        from xne.burst_check import Label, compare, snapshot
+        from tools.check_tracking import generate
+        with TemporaryDirectory() as folder:
+            data = generate(Path(folder), 213000, "move")
+            paths = list(data)
+            labels = [Label("soft", box) for box, _, _ in data.values()]
+            before = snapshot(paths)
+            check = compare(paths, labels, original=before)
+            for _ in range(3*len(paths)):
+                next(check)
+            paths[3].write_bytes(b"replaced")
+            with self.assertRaisesRegex(ValueError, "during comparison"):
+                next(check)
+            with self.assertRaisesRegex(ValueError, "during labeling"):
+                next(compare(paths, labels, original=before))
+
+    @unittest.skipUnless(os.environ.get("XNE_TEST_TK") == "1", "requires a desktop session")
+    def test_label_window_locks_grades_and_never_edits_review(self):
+        import tkinter as tk
+        import time
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from xne.review import Review
+        from tools.check_tracking import generate
+
+        root = tk.Tk()
+        self.addCleanup(root.destroy)
+        root.attributes("-alpha", 0.0)
+        errors = []
+        root.report_callback_exception = lambda typ, error, tb: errors.append(error)
+        app = Review(root)
+        with TemporaryDirectory() as tmp:
+            labels = generate(Path(tmp), 213000, "gap")
+            paths = list(labels)
+            app.load(paths)
+            root.update()
+            app.box = labels[paths[0]][0]
+            app.controls()
+            self.assertTrue(app.check.instate(["!disabled"]))
+            test = app.check_picks()
+            test.window.attributes("-alpha", 0.)
+            root.update()
+            self.assertTrue(test.run.instate(["disabled"]))
+            self.assertTrue(test.grades["unsure"].instate(["disabled"]))
+            self.assertGreaterEqual(test.window.winfo_width(), test.window.winfo_reqwidth())
+            for i, (truth, _, blur) in enumerate(labels.values()):
+                self.assertEqual(test.index, i)
+                self.assertFalse(test.report)
+                if i and truth:
+                    self.assertTrue(test.grades["sharp"].instate(["disabled"]))
+                    l, t, w, h = test.display
+                    point = SimpleNamespace(x=l+round(w*(truth[0]+truth[2])/1280),
+                                            y=t+round(h*(truth[1]+truth[3])/960))
+                    test.center(point)
+                    test.zoom_button.invoke()
+                    self.assertTrue(test.zoom)
+                test.grades[("sharp" if blur <= .7 else "soft") if truth else "absent"].invoke()
+                root.update()
+            self.assertTrue(test.run.instate(["!disabled"]))
+            test.center(point)
+            self.assertTrue(test.run.instate(["disabled"]))
+            test.grades["unsure"].invoke()
+            frozen = list(test.labels)
+            test.run.invoke()
+            test.close()
+            root.update()
+            self.assertFalse(app.revealed)
+            self.assertIsNone(test.report)
+            test = app.check_picks()
+            test.window.attributes("-alpha", 0.)
+            test.labels = frozen
+            test.draw()
+            test.run.invoke()
+            self.assertTrue(test.grades["absent"].instate(["disabled"]))
+            deadline = time.monotonic()+10
+            while not test.report and not errors and time.monotonic() < deadline:
+                root.update()
+                time.sleep(.004)
+            root.update()
+            self.assertFalse(errors)
+            self.assertEqual(test.report["labels"][-1], "unsure")
+            self.assertTrue(app.check.instate(["disabled"]))
+            self.assertFalse(app.matches or app.excluded)
+            dest = Path(tmp)/"out.json"
+            with patch("xne.label_window.filedialog.asksaveasfilename", return_value=str(dest)):
+                test.save()
+                test.save()
+            self.assertIn("No file was replaced", test.note.cget("text"))
+            self.assertEqual(json.loads(dest.read_text()), test.report)
+            test.window.destroy()
+            app.reset()
+            self.assertTrue(app.revealed)

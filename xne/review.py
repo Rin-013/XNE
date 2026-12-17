@@ -5,6 +5,7 @@ import re
 
 from PIL import Image, ImageOps
 
+from .burst_check import snapshot
 from .sharpness import track_frames
 
 
@@ -68,6 +69,35 @@ def recenter(box, point, size):
     return x, y, x+w, y+h
 
 
+def draw_photo(canvas, image, box, zoom):
+    from PIL import ImageTk
+    canvas.delete("all")
+    width, height = canvas.winfo_width(), canvas.winfo_height()
+    if image is None:
+        canvas.create_text(width//2, height//2, fill="#c9d4dc", font=("Helvetica", 18),
+                           text="Open a burst to select your subject")
+        return
+    if zoom and box:
+        # Crop before transferring to Tk so only visible pixels are copied.
+        w, h = min(width, image.width), min(height, image.height)
+        x, y, r, b = box
+        region = recenter((0, 0, w, h), ((x+r)//2, (y+b)//2), image.size)
+        preview = image.crop(region)
+    else:
+        ratio = min(width/image.width, height/image.height)
+        w, h = max(1, round(image.width*ratio)), max(1, round(image.height*ratio))
+        preview = image.resize((w, h), Image.Resampling.BILINEAR)
+    left, top = (width-w)//2, (height-h)//2
+    canvas.photo = ImageTk.PhotoImage(preview)
+    canvas.create_image(left, top, image=canvas.photo, anchor="nw")
+    if box and not zoom:
+        x, y, r, b = box
+        canvas.create_rectangle(left+x*w/image.width, top+y*h/image.height,
+                                left+r*w/image.width, top+b*h/image.height,
+                                outline="#17d4ff", width=2, tags="box")
+    return left, top, w, h
+
+
 class Review:
     def __init__(self, root):
         import tkinter as tk
@@ -78,6 +108,7 @@ class Review:
         root.geometry("1120x720")
         root.minsize(920, 620)
         self.paths = []
+        self.revealed = False
         self.image = self.box = self.drag = self.job = None
         self.matches, self.excluded = [], set()
         self.index = 0
@@ -135,6 +166,8 @@ class Review:
         self.fix = ttk.Button(side, text="Mark subject here", command=self.fix_mode)
         for col, button in enumerate((self.exclude, self.fix)):
             button.grid(row=4, column=col, sticky="ew", pady=(10, 0))
+        self.check = ttk.Button(side, text="Check picks before ranking…", command=self.check_picks)
+        self.check.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         self.note = ttk.Label(main, text="", wraplength=870)
         self.note.grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
         root.bind("<Escape>", lambda event: self.cancel())
@@ -145,7 +178,8 @@ class Review:
         busy, reviewed = self.job is not None, bool(self.matches)
         can_edit = reviewed and not busy and not self.fixing
         for widget, enabled in (
-            (self.choose, not busy), (self.new, not busy and bool(self.paths)),
+            (self.choose, not busy),
+            (self.check, not busy and not self.revealed and self.box is not None), (self.new, not busy and bool(self.paths)),
             (self.dark, not reviewed and not busy), (self.search, not reviewed and not busy),
             (self.run, busy or (not reviewed and self.box is not None)),
             (self.best, can_edit and suggested(self.matches, self.excluded) is not None),
@@ -183,11 +217,14 @@ class Review:
     def load(self, paths):
         try:
             paths = ordered(paths)
+            sources = snapshot(paths)
             image = oriented(paths[0])
         except (OSError, ValueError) as error:
             self.controls(str(error))
             return
         self.paths = paths
+        self.sources = sources
+        self.revealed = False
         self.reset(image)
 
     def reset(self, image=None):
@@ -209,33 +246,17 @@ class Review:
         self.controls()
 
     def draw(self):
-        from PIL import ImageTk
-        canvas = self.view
-        canvas.delete("all")
-        width, height = canvas.winfo_width(), canvas.winfo_height()
-        if self.image is None:
-            canvas.create_text(width//2, height//2, fill="#c9d4dc", font=("Helvetica", 18),
-                               text="Open a burst to select your subject")
+        self.display = draw_photo(self.view, self.image, self.box, self.zoom)
+
+    def check_picks(self):
+        from .label_window import LabelWindow
+        try:
+            from .tracking import Tracker
+            Tracker(self.image, self.box)
+        except (ImportError, ValueError) as error:
+            self.controls(str(error))
             return
-        if self.zoom and self.box:
-            # Crop before transferring to Tk so only visible pixels are copied.
-            w, h = min(width, self.image.width), min(height, self.image.height)
-            x, y, r, b = self.box
-            region = recenter((0, 0, w, h), ((x+r)//2, (y+b)//2), self.image.size)
-            preview = self.image.crop(region)
-        else:
-            ratio = min(width/self.image.width, height/self.image.height)
-            w, h = max(1, round(self.image.width*ratio)), max(1, round(self.image.height*ratio))
-            preview = self.image.resize((w, h), Image.Resampling.BILINEAR)
-        left, top = (width-w)//2, (height-h)//2
-        self.display = left, top, w, h
-        canvas.photo = ImageTk.PhotoImage(preview)
-        canvas.create_image(left, top, image=canvas.photo, anchor="nw")
-        if self.box and not self.zoom:
-            x, y, r, b = self.box
-            canvas.create_rectangle(left+x*w/self.image.width, top+y*h/self.image.height,
-                                    left+r*w/self.image.width, top+b*h/self.image.height,
-                                    outline="#17d4ff", width=2, tags="box")
+        return LabelWindow(self, self.paths, self.box, self.low.get())
 
     def crop(self, col, box):
         from PIL import ImageTk
@@ -299,6 +320,7 @@ class Review:
         try:
             self.pending.append(next(self.job))
         except StopIteration:
+            self.revealed = True
             self.matches, self.job = self.pending, None
             self.refresh()
             self.show(self.index)
