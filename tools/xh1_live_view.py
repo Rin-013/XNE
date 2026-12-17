@@ -610,6 +610,55 @@ def phase_dispatch(log):
             "path_hits": sum(line.startswith("XH1 path ") for line in log.splitlines())}
 
 
+def profile_intervals(log, cap=None):
+    """Verify lookup and both executed comparisons for the index-zero disc trials."""
+    expected = (0x1ac03c4, 0x1ac03dc, 0x1ac03e4, 0x1ac03f4, 0x1961e00)
+    events = []
+    setup = None
+    byte = cap or 0
+    for line in log.splitlines():
+        if not line.startswith(("XH1 cap ", "XH1 interval ", "XH1 bound ")):
+            continue
+        if line.startswith("XH1 cap setup "):
+            m = re.fullmatch(r"XH1 cap setup tick=(\d+) key=0x1a48d1 value=(\d+)", line)
+            if not m or int(m[2]) != cap or setup is not None or events:
+                raise ValueError("Unexpected virtual profile setup")
+            setup = int(m[1])
+            continue
+        row = {k: int(v, 0) for k, v in (pair.split("=") for pair in line.split()[2:])}
+        if not {"pc", "core", "tick"} <= row.keys():
+            raise ValueError("Missing profile observation")
+        if row["tick"] >= 2970000000 and (line.startswith("XH1 cap ") or row["pc"] in expected):
+            if events and row["tick"] < events[-1]["tick"]:
+                raise ValueError("Unordered profile observations")
+            events.append(row)
+    if not events or len(events) % 7 or (setup is None) != (cap is None):
+        raise ValueError("Incomplete profile trace")
+    results = Counter()
+    for i in range(0, len(events), 7):
+        group = events[i:i + 7]
+        lookup, read, lower, limits, upper, result, caller = group
+        try:
+            pc = lookup["pc"]
+            if (pc not in (0x1ac0254, 0x1ac02ac) or len({r["core"] for r in group}) != 1
+                    or tuple(r["pc"] for r in group[1:]) != (pc + 4, *expected)):
+                raise ValueError("Out-of-order profile observations")
+            if (lookup["value"] != 0x1a48d1 or lookup["prior"] != (byte if i else 0)
+                    or (not i and cap and lookup["tick"] != setup)
+                    or read["prior"] != byte or read["value"] != byte):
+                raise ValueError("Unexpected profile lookup or readback")
+            limit = min(limits["r5"], limits["r6"])
+            value = limits["r0"]
+            if (lower["r0"] < lower["r7"] or limits["r5"] != 10 * byte
+                    or upper["r5"] != limit or upper["r0"] != value
+                    or result["r0"] != int(limit >= value) or caller["r0"] != result["r0"]):
+                raise ValueError("Inconsistent profile comparison")
+            results[limit, value] += 1
+        except KeyError as exc:
+            raise ValueError("Missing profile observation") from exc
+    return dict(results)
+
+
 def phase_routes(log):
     """Check the two X-H1 2.15 callers of 0x1961334 against the observed guest calls."""
     # Handler entry -> predicate return PC, group 27 LR, group 28 LR.
@@ -695,6 +744,8 @@ def main():
     parser.add_argument("--phase-trace", action="store_true", help="observe phase AF task entries and message IDs")
     parser.add_argument("--disc", action="store_true", help="use FujiMod disc blur on the virtual grating")
     parser.add_argument("--dim", action="store_true", help="reduce simulated scene light and disc signal to 1/8")
+    parser.add_argument("--profile-cap", type=int, choices=(16, 17),
+                        help="test adjacent synthetic profile bytes at the AF range comparison")
     parser.add_argument("--track", choices=("fixed", "move", "reverse", "occluded",
                                             "delayed-fixed", "delayed-move", "delayed-reverse"),
                         help="hold S1 for 1200 ms. Delayed profiles shift motion and scoring by five frames")
@@ -713,6 +764,8 @@ def main():
         parser.error("--phase-trace requires --scan")
     if args.dim and not args.disc:
         parser.error("--dim requires --disc")
+    if args.profile_cap and not (args.phase_trace and args.disc and args.scan_limit and not args.no_press):
+        parser.error("--profile-cap needs --phase-trace --disc --scan-limit with a half-press")
     if args.disc and (not args.scan or args.scene == "flat"):
         parser.error("--disc requires --scan and a textured target")
     if args.rescan_factor != 1 and not args.track:
@@ -754,6 +807,8 @@ def main():
         env["XNE_XH1_DISC"] = "1"
     if args.dim:
         env["XNE_XH1_DIM"] = "1"
+    if args.profile_cap:
+        env["XNE_XH1_PROFILE_CAP"] = str(args.profile_cap)
     if args.track:
         env["XNE_XH1_TRACK"] = args.track.removeprefix("delayed-")
         if track_delay(args.track):
@@ -818,6 +873,8 @@ def main():
         except ValueError as error:
             raise SystemExit(str(error)) from error
     if args.phase_trace:
+        if args.profile_cap or "XH1 cap " in receipt["stderr"]:
+            print("Profile comparisons (upper, input):", profile_intervals(receipt["stderr"], args.profile_cap))
         print("Phase task observations:", phase_activity(receipt["stderr"]))
         if args.track and "XH1 table " in receipt["stderr"]:
             print("AF dispatch:", phase_dispatch(receipt["stderr"]))

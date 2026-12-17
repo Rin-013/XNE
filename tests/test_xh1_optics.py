@@ -4,6 +4,35 @@ from tools.xh1_live_view import check_disc, disc_amplitude
 
 
 class DiscTests(unittest.TestCase):
+    def test_virtual_profile_boundary_and_readback(self):
+        from tools.xh1_live_view import profile_intervals
+
+        def trial(cap):
+            tick = 2971000000
+            limit = cap * 10
+            result = int(limit >= 168)
+            setup = f"XH1 cap setup tick={tick} key=0x1a48d1 value={cap}\n" if cap else ""
+            return setup + "".join(f"XH1 {kind} tick={tick} core=0 pc={pc:#x} {fields}\n"
+                                    for kind, pc, fields in (
+                ("cap", 0x1ac02ac, f"value={0x1a48d1} prior=0"),
+                ("cap", 0x1ac02b0, f"value={cap} prior={cap}"),
+                ("interval", 0x1ac03c4, "r0=168 r7=50"),
+                ("interval", 0x1ac03dc, f"r5={limit} r6=1170 r0=168"),
+                ("interval", 0x1ac03e4, f"r5={limit} r0=168"),
+                ("interval", 0x1ac03f4, f"r0={result}"),
+                ("bound", 0x1961e00, f"r0={result}")))
+
+        self.assertEqual(profile_intervals(trial(0)), {(0, 168): 1})
+        for cap in (16, 17):
+            log = trial(cap)
+            self.assertEqual(profile_intervals(log, cap), {(10 * cap, 168): 1})
+            for bad in (log.replace("1170", "120"), log.replace("core=0", "core=1", 1),
+                        log.replace("prior=0", "prior=1"), log.split("\n", 1)[1],
+                        log.replace("0x1ac03f4 r0=", "0x1ac03f4 r0=9"),
+                        log.replace("0x1961e00", "0x1961e04"), log + log):
+                with self.assertRaises(ValueError):
+                    profile_intervals(bad, cap)
+
     def test_route_checks_predicate_and_forwarded_message(self):
         from tools.xh1_live_view import phase_routes
 

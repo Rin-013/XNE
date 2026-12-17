@@ -2619,3 +2619,43 @@ equal to one. On all three repeat setups in AF-C, C was 6 and R0 was
 zero. That earlier check cleared D directly on the repeat path. Other
 calls that returned 3 occurred outside this setup path. Neither the
 light reduction nor the mode change yielded a phase task message.
+
+## Virtual profile limit and return code 4
+
+Use the local cap fixture with the AF-C command above, omitting
+`--dim`. Run once without a profile change, then once each with
+`--profile-cap 16` and `--profile-cap 17`. The two bytes bracket the
+observed comparison after scaling by ten. Neither is a camera setting
+recommendation.
+
+In the baseline the guest requested key 0x1a48d1 eight times at
+0x1ac02ac or 0x1ac0254 and received zero. The fixture checked that
+the emulated configuration pointer was 0x3268000 and the corresponding
+byte at 0x340c8d1 was zero. Only the two opt-in trials supplied one
+synthetic byte in volatile emulator memory on the first matching lookup
+after S1. Guest instructions and the private update were unchanged.
+The checker verifies the original byte, setup, readbacks, comparison
+operands and return to the caller.
+
+Across the [three strict runs](../evidence/xh1-af-profile-cap.json)
+500 lens and scene events matched before the first lookup. The lower
+comparison at 0x1ac03c4 passed with 168 against 50. The upper comparison
+at 0x1ac03e4 tested 168 against the smaller of ten times the profile
+byte and 1170. Physical units and the origin of the zero are unknown.
+
+| Profile byte | Upper limit | Range passes | Return from 0x1961bd0 | AF-C misses |
+| --- | ---: | ---: | --- | ---: |
+| Unchanged (0) | 0 | 0/8 | 3 eight times | 27/27 |
+| 16 | 160 | 0/8 | 3 eight times | 27/27 |
+| 17 | 170 | 8/8 | 4 eight times | 27/27 |
+
+At 16 the lens commands, rendered targets, travel, contrast trace,
+per-core counts, end tick and final image matched the baseline. At 17
+the guest reached 0x1961eb0 with both operands zero on all eight
+calls, then stored code 4 at 0x1961ff4. Both 3 and 4 are nonzero
+at 0x19638b8. All runs still selected group 28 through the predicate,
+issued the same destinations and had no observed phase task messages.
+
+Leave the profile unchanged by default. The next check is the signed
+R7 versus R3 comparison at 0x1961fe0 leading to code 4. Trace the two
+operands back to their inputs before varying any more profile fields.
