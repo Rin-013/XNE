@@ -30,6 +30,19 @@
     "installed_version": "2.15",
     "installed_version_source": "Owner report, 2026-12-14. No device query or verification of installed bytes.",
     "hash": null,
+    "deployment_review": {
+      "date": "2026-12-17",
+      "version": "2.15",
+      "measurement": null,
+      "confidence": "Public documentation only. No independent recovery demonstration.",
+      "supported_custom_execution": null,
+      "verified_rollback": null,
+      "sources": [
+        "https://www.fujifilm-x.com/global/support/download/firmware/cameras/x-h1/",
+        "https://fujifilm-dsc.com/en-int/manual/error_message_recovery/",
+        "https://www.fujifilm-x.com/en-us/news/important-notice-regarding-software-modification-tools/"
+      ]
+    },
     "exact_model_emulator_support": "Local FujiMod fixture runs X-H1 2.15 application entry through live view and an AF-S attempt. See xh1-lens-drives.json. Full ROM boot and physical performance unverified.",
     "latest_official": {
       "version": "2.15",
@@ -44,6 +57,16 @@
     "pid": null,
     "interfaces": null,
     "measured_latency_ms": null,
+    "vendor_support": {
+      "date": "2026-12-17",
+      "confidence": "Documented at model level. No X-H1 2.15 tether session observed.",
+      "tether_app": "X-H1 footnote 2 requires the PRO plug-in for full functionality.",
+      "camera_control_sdk": "X-H1 absent from published compatibility list.",
+      "sources": [
+        "https://www.fujifilm-x.com/global/support/compatibility/software/tether-app/",
+        "https://www.fujifilm-x.com/global/camera-control-sdk/"
+      ]
+    },
     "libgphoto2": {
       "status": "listed image capture, live view, configuration; exact capabilities and latency untested",
       "source": "https://gphoto.sourceforge.io/proj/libgphoto2/support.php"

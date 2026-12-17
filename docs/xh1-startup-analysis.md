@@ -2659,3 +2659,22 @@ issued the same destinations and had no observed phase task messages.
 Leave the profile unchanged by default. The next check is the signed
 R7 versus R3 comparison at 0x1961fe0 leading to code 4. Trace the two
 operands back to their inputs before varying any more profile fields.
+
+### Code 4 under normal and reduced light
+
+Two [archived AF-C replays](../evidence/xh1-af-code4.json) used the
+delayed moving scene, profile byte 17 and the local signed fixture.
+One used full light and the other used one eighth. The full-light
+run matched the previous profile-17 control in per-core counts, end
+tick, ordered lens and scene events, and final frame bytes.
+
+Neither replay reached the proposed comparison at 0x1961fe0. In each
+run, the eight observations at 0x1961f68 had signed inputs of −1076,
+−1117 or −1159 and two zero byte arguments. Each check returned zero
+at 0x1961f6c, taking the earlier path to the code 4 store at 0x1961ff4.
+The observed inputs and result were unchanged by the light reduction.
+No phase task messages were observed. Both runs missed all 27 scored
+frames. This identifies the executed path in these fixtures only.
+
+See the [deployment review](public-hardware-research.md#x-h1-215-deployment-review)
+for firmware usage restrictions and unresolved recovery questions.

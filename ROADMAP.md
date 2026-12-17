@@ -80,9 +80,9 @@ and recovery are open feasibility questions. There is no installable build.
 Run this investigation alongside the emulator work. Follow [SAFETY.md](SAFETY.md).
 Only offline work is currently authorized.
 
-- [ ] Review documented interfaces, allowed uses and available recovery
-  evidence for the exact body and firmware. Record what a tethered app
-  can observe, what needs on-body execution and what remains unknown.
+- [x] Review [documented interfaces, usage restrictions and recovery
+  evidence](docs/public-hardware-research.md#x-h1-215-deployment-review)
+  for the X-H1. No supported custom execution or rollback path was found.
 - [ ] After separate approval, have one owner-operated session confirm
   the installed firmware, lens and lens version. Start with passive
   inventory and documented read-only discovery. Record sanitized sources,
