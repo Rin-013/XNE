@@ -4251,3 +4251,54 @@ wrong-way correction, new drive on flat input, lost stationary hold
 or increase in failures in a motion, light and noise group with
 both optics and directions pooled. Report direction-specific
 regressions separately.
+
+### Updating a capped return results
+
+**Reject an unconditional extension.** The
+[validation comparison](../evidence/xh1-af-extend.csv) contains
+9,600 paired paths. Each moving row below pools both directions
+across four noise assumptions, two light levels, two optical models
+and 100 common seeds. Multiple variations of the same seed are
+correlated. Recovery needs three consecutive sharp samples in frames
+28–35. A complete hold needs all eight.
+
+| Motion | Extensions | Failures before → after | Gained / lost | Late reversals before → after |
+|---|---:|---:|---:|---:|
+| Departure | 400 | 1745 → 1351 | 394 / 0 | 3984 → 3228 |
+| Renewed motion | 51 | 822 → 830 | 12 / 20 | 2865 → 2829 |
+
+The correction launched in the right direction in all 451 cases.
+Only one departure launch and 15 renewed-motion launches occurred
+while the target was moving. The other departures had already
+stopped or reached a boundary. Thirteen of the 20 lost recoveries
+involved a moving launch. Two paths on seed 237038 acquired a later
+wrong-way return. Two complete holds were lost on renewed motion.
+No stationary or flat path changed. In the flat control the shared
+initial approach precedes the flat tracking images.
+
+For seed 234000 the virtual lens moved from 1504 to 1760 at the
+existing cap, ending exactly 32 units from 1792. The old sequence
+ended 192 away. Conversely, on resumed motion with seed 237080, disc
+blur, normal light and linear noise, the target began moving between
+the image at frame 22 and the command at 22.2. Correct direction at
+launch did not ensure recovery. The experiment uses only host
+simulation, with no change to X-H1 guest commands.
+
+### Requiring a prior hold
+
+Limit the optional extension to probes preceded by at least three
+consecutive settled readings at the same lens position within 32
+estimated units. Require the last such reading within four periods
+of the probe. No missing or unusable observation may bridge the
+confirmation run. Keep all previous direction, freshness, distance
+and single-correction constraints. No scene labels or future samples
+enter the decision.
+
+Use the same profiles and criteria with validation seeds
+238000–238099. Add a reversal after a stationary start. Move at
+the existing seeded speed for four periods from departure, then
+reverse at the same speed until frame 28. Stop at frame 28 even
+if the reversal has not yet occurred. Compare against the same
+controller with no extension. Count moving launches separately
+from launches after the target stopped. Report regressions and
+keep both options experimental pending independent calibration.

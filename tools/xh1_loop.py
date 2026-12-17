@@ -96,15 +96,16 @@ class Tracker:
             raise ValueError("Unknown virtual probe length")
         self.probe_rule = probe_rule
         self.anchor = None
-        if finish not in (None, "pair", "triple", "endpoints", "interim"):
+        if finish not in (None, "pair", "triple", "endpoints", "interim", "extend"):
             raise ValueError("Unknown probe return rule")
-        if finish in ("endpoints", "interim") and exposure not in (.125, .5):
+        if finish in ("endpoints", "interim", "extend") and exposure not in (.125, .5):
             raise ValueError("Guard needs a known exposure")
         self.finish = finish
         self.exposure = exposure
         self.reachable = None
         self.remainder = None
         self.finished = False
+        self.extended_return = False
         self.pending = None
         self.warning = None
         self.direct_target = None
@@ -118,7 +119,7 @@ class Tracker:
 
     def survey(self, frame, position, crop):
         """Narrow the possible directions without triggering a drive."""
-        if self.finish != "interim" or not self.remainder:
+        if self.finish not in ("interim", "extend") or not self.remainder:
             return
         step, _ = self.remainder
         if (not step.start <= frame-self.exposure < frame < step.ready
@@ -190,6 +191,7 @@ class Tracker:
         previous, self.remainder = self.remainder, None
         reachable, self.reachable = self.reachable, None
         self.finished = False
+        self.extended_return = False
         if self.pending and frame-self.pending[0] > 3:
             self.pending = None
         if crop is None or len(crop) != 2*BAND_SIZE:
@@ -208,12 +210,18 @@ class Tracker:
                 choices = reachable.advance(frame, choices, floor).choices
                 if len(choices) != 1 or distance <= floor + 64*(LAG+self.exposure):
                     choices = set()
+            # A moving target can outpace a capped return. Only follow a
+            # farther estimate when the guarded path resolves its sign.
+            extend = (self.finish == "extend" and reachable is not None
+                      and sign*(forward-target) > 32)
             if (step.ready <= frame <= int(step.start)+3
                     and position == step.origin+step.delta
-                    and forward in choices and abs(forward-target) <= 32):
+                    and forward in choices and (extend or abs(forward-target) <= 32)):
                 self.finished = True
+                self.extended_return = extend
                 self.warning = self.close = self.anchor = None
-                return Step(frame+LAG, position, sign*min(distance, abs(target-position), MAX_STEP))
+                remaining = distance if extend else min(distance, abs(target-position))
+                return Step(frame+LAG, position, sign*min(remaining, MAX_STEP))
         if not self.pending and self.method in ("calibrated", "fast"):
             floor = calibration(self.model)[clipped][-1]
         if distance is None or distance <= floor:
@@ -255,6 +263,6 @@ class Tracker:
         if (returning and self.finish and abs(target-position) > MAX_STEP+32
                 and (self.finish != "triple" or min(abs(x-target) for x in before) <= 32)):
             self.remainder = step, target
-            if self.finish in ("endpoints", "interim"):
+            if self.finish in ("endpoints", "interim", "extend"):
                 self.reachable = Reachable(frame, choices, floor)
         return step

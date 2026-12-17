@@ -116,6 +116,7 @@ class ArrivalTrace(HandoffTrace):
 @dataclass
 class RecoveryTrace(ArrivalTrace):
     finishes: list[Step] = field(default_factory=list)
+    extensions: list[Step] = field(default_factory=list)
     wrong_starts: list[float] = field(default_factory=list)
     returns: list[Step] = field(default_factory=list)
     wrong_returns: int = 0
@@ -220,6 +221,9 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
     local_guard = method in ANCHOR + LENGTHS + VETO + COLUMNS + EARLY_RESTART
     if local_guard:
         finish = "interim"
+    if method == "extend":
+        local_guard = True
+        finish = "extend"
     handoff = method in CLIPPING or bool(finish) or predict or delayed
     direct = method in HANDOFF or handoff
     columns = "shared" if method in EARLY_RESTART else method
@@ -248,7 +252,7 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
         during_direct = (direct and tracker.direct_target is not None
                          and current and abs(current.delta) == MAX_STEP)
         recheck = i == refresh_frame and len(trace.steps) == 1 and (delayed or i-duration < ready)
-        survey = finish == "interim" and tracker.remainder is not None and i < ready
+        survey = finish in ("interim", "extend") and tracker.remainder is not None and i < ready
         moving = survey or midway or recheck or ((during_probe or during_direct)
                                                  and current.start < i-duration and i < current.ready)
         if not early and not moving and i-duration < ready:
@@ -318,6 +322,8 @@ def replay(initial, ready, sign, model, method, delays, image, duration, approac
                         trace.withheld.append(step)
                         continue
                 trace.finishes.append(step)
+                if tracker.extended_return:
+                    trace.extensions.append(step)
         if step:
             trace.steps.append(step)
             ready = step.ready
