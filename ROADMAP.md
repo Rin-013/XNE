@@ -117,8 +117,13 @@ and recovery are open feasibility questions. There is no installable build.
   stopped subjects saw extra reversals. The clipping check blocked dim updates.
 - [x] [Check stopped targets against real motion in the simulator](docs/evaluation.md#three-reading-stop-results).
   Three readings protected stops but mistook slow drift for noise.
-- [ ] Test whether retaining a consistent slow forecast protects drift
-  without reintroducing reversals at rest.
+- [x] [Compare retaining and refitting slow forecasts](docs/evaluation.md#protecting-slow-drift-results).
+  Continuing the refit improved drift but caused extra reversals at rest.
+- [x] [Hold the slow forecast at arrival](docs/evaluation.md#holding-a-slow-forecast-results).
+  This passed the short drift and stop checks. Late changes after the
+  final input remain undetected.
+- [ ] Test repeated observations beyond three frames. Preserve position
+  and speed at each correction and measure hunting after the last stop.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

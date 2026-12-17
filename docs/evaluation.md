@@ -1682,3 +1682,62 @@ holding the position forecast one period earlier to reduce overshoot.
 Leave every other path untouched. Compare each with the confirmed
 rule and the moving refit as well as the original path. The hold
 at nominal arrival is primary. Record late-stop regressions separately.
+
+### Holding a slow forecast results
+
+**Keep the nominal hold as a candidate for longer offline trials.**
+It met the slow-drift and stop criteria for one correction. When
+the slow fit changed a proposed stop, holding its arrival position
+cost six normal slow successes compared with continuing to move,
+but removed 228 reversals. These are virtual chart results. The
+original path is a simulated forecast without feedback, not stock AF.
+
+The [complete results](../evidence/xh1-af-hold.csv) cover 21,000 fresh
+trials. Each row below has 1,000 trials. A hold requires three
+consecutive renders within 32 units. Reversals count a change in
+lens direction through the third render.
+
+| Light and motion | Original holds | Confirmed | Moving refit | Nominal hold | Reversals, original → hold |
+|---|---:|---:|---:|---:|---:|
+| Normal, slow drift | 757 | 537 | 858 | 852 | 211 → 78 |
+| Normal, frame-five stop | 890 | 934 | 930 | 934 | 18 → 4 |
+| Normal, slow stop | 932 | 945 | 945 | 945 | 101 → 24 |
+| Normal, off-grid stop | 887 | 931 | 927 | 931 | 23 → 5 |
+| Normal, late stop | 193 | 697 | 611 | 679 | 404 → 102 |
+| Normal, late turn | 0 | 302 | 302 | 302 | 404 → 407 |
+| Dim, slow drift | 311 | 381 | 381 | 381 | 176 → 51 |
+| Dim, frame-five stop | 530 | 723 | 723 | 723 | 104 → 26 |
+| Dim, late stop | 256 | 622 | 622 | 622 | 276 → 57 |
+| Dim, late turn | 2 | 48 | 48 | 48 | 276 → 117 |
+
+On normal slow drift, the nominal hold gained 133 and lost 38
+against the original, a 9.5 percentage point gain (95% paired interval
++6.6 to +12.5). Against confirmation it gained 315 and lost none
+(+31.5 points, +27.1 to +35.9). Mean absolute frame error fell
+from 30.27 on the original and 37.37 on confirmation to 27.81.
+P95 fell from 64.52 and 61.04 to 57.32. Stationary holds rose from
+473 to 474 out of 500 in normal light and from 271 to 394 in dim
+light. Corresponding reversals fell from one to zero and 101 to 24.
+The dim results came from the three-reading rule. Clipping prevented
+the slow override there.
+
+**Limits.** Normal late stops lost 18 holds against confirmation.
+The earlier destination recovered those 18 but lost 90 normal slow
+holds against the nominal destination. On a turn after the last input,
+normal holds fell from 24 to 11 against the original. Continuing
+and turning subjects received identical paths until the end of scoring.
+A single correction cannot recover from later unexpected changes.
+Test repeated updates and longer sequences before judging hunting.
+
+Reproduce at `f55d26c` on Darwin 27.2.0 arm64 with Python 3.13.7
+and NumPy 2.5.5.
+
+```sh
+python -m tools.check_xh1_feedback --hold --validation > artifacts/hold.csv
+cmp artifacts/hold.csv evidence/xh1-af-hold.csv
+```
+
+Two runs matched, the previous drift results reproduced and a second
+integration verified all 264 rows and matched blind paths. Local
+log SHA-256 is
+`f5eea3c0ffab27deb6eaad30110f2f383b552f0f7cd13b96232c5e3b6926bcd3`.
