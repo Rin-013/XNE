@@ -215,3 +215,74 @@ of the five fit modes. A separate 25,000-case host sanitizer run
 The Cortex-A7 compile check reported a 56-byte wrapper frame in
 addition to called functions. The division runtime dependency remains.
 No hardware resource or timing claim follows from this check.
+
+### Guest fallback in offline replay
+
+The [selector](../runtime/selection.h) compares the recorded guest
+position with one independently computed estimate. It runs only in
+the host replay. Neither FujiMod nor a physical lens receives its output.
+
+Use a single serialized owner and an independent sequence of scheduled
+guest requests. Assign each job its request ID before computation.
+Never derive the expected ID from the worker's last answer. Drain old
+work before resetting for another run. The saved move, reversal and
+occlusion runs share request tick 3025107416 and guest position 1278,
+yet the reversal has no eligible fit.
+
+Call `xne_select` even when no frame or completion arrives. The owner
+must supply both the scheduled tick and its actual handling time. The
+simulated scheduler can call exactly on tick. A late owner keeps the
+guest position. An early call returns no decision and leaves the request
+open. Only a matching, fresh result with the last observer event strictly
+before the scheduled tick can change the position. A decision closes
+the request, so late results cannot reopen it. Repeats, zero IDs and
+invalid guest positions yield no position. A later valid request can
+recover from a transient failure. Abort and clock reversal disable
+substitutions until reset.
+
+#### Replay checks
+
+Run from the repository root with a C99 compiler.
+
+```sh
+python -m unittest discover -s tests -p test_selection.py -v
+```
+
+At `fda47a2`, the [tests](../tests/test_selection.py) replayed 20
+[recorded requests](../evidence/xh1-af-observer.json) with their
+[timing](../evidence/xh1-af-observer-timing.csv). The experiment used
+the contrast-checked fit, a permissive nine-period age limit, threshold
+3072 out of 4096, one period between changes and a maximum difference
+of 256 virtual units from the guest. One virtual unit equals two Q12
+counts. These are test settings. They do not limit physical speed or
+establish acceptable lens travel.
+
+- Two of three eligible fits changed the simulated destination to 1434.
+  The third differed from the guest by 441 units and was rejected.
+  The other 17 requests had no fit.
+- All 180 fault cases retained the original position and the corresponding
+  simulated approach. The nine variants covered lost input, low confidence,
+  stalled work, expiry at eight periods, worker error, a completion at the
+  request tick, a later completion, late handling and manual abort.
+  Only two cases per variant could otherwise have changed the destination.
+- On the moving example the error fell from 130 to 26 virtual units.
+  Changing only the unseen target to 1024 raised error from 254 to 410.
+  Timeliness cannot establish prediction quality.
+
+An additional local stress run used seed 149000, Darwin 27.2.0 arm64,
+Python 3.13.7 and Apple clang 21 with address and undefined behavior
+sanitizers. A separate schedule calculation matched 45,670 guest
+choices and 4,330 changes. All 12,500 duplicates yielded no decision.
+The input event log SHA-256 was
+`93be6f53ab1fb113f139c6c815e809aa5e0d19231bd4422a81f3b87a1112eea5`.
+A pipe test withheld completion until the guest answer was received,
+then verified rejection of the duplicate and acceptance on a fresh job.
+The Cortex-A7 compile check above produced 476 code bytes and 16 unwind
+bytes for the selector, with a 72-byte stack frame for selection excluding
+callees. It still requires the observer object.
+
+This does not protect against a stalled owner, an incorrect request ID
+from the owner, a blocked guest path or a move already in progress. The
+exact-tick policy is specific to the replay. An independently scheduled
+watchdog, measured target deadlines, emulator integration and recovery
+on X-H1 2.15 remain open.

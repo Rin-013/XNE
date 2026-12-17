@@ -206,6 +206,10 @@ Only offline work is currently authorized.
 - [x] [Exercise the portable observer offline](docs/embedded-runtime.md#observation-deadlines).
   Expire late proposals, reject failed work, test manual abort, and replay
   archived virtual scan timing. The observer requires an independent poller.
+- [x] [Retain the recorded guest request on faults](docs/embedded-runtime.md#guest-fallback-in-offline-replay).
+  Check one decision per request, late answers, confidence, timeout,
+  abort, substitution size and spacing in the host replay. A fresh
+  proposal can still be wrong after unseen motion.
 - [ ] Verify available compute, memory, image inputs and deadlines.
   Measure worst-case runtime, stack, RAM, power and heat on the intended
   target under separate authorization. Mac and emulator timings cannot
