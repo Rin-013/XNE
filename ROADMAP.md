@@ -139,8 +139,9 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Predict position at arrival](docs/evaluation.md#arrival-prediction-results)
   using delivered frames. Aiming ahead helped on turns but overshot
   after a second reversal. Three dim follow-ups moved away from focus.
-- [ ] Keep the first drive unchanged and confirm continued motion
-  before forecasting. Repeat the paired stop and reversal controls.
+- [x] [Confirm continued motion](docs/evaluation.md#confirming-continued-motion-results)
+  before forecasting. Three readings blocked the observed wrong-way
+  follow-ups but lost a stationary hold. Keep the forecast experimental.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

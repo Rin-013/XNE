@@ -2369,3 +2369,54 @@ at one eighth period on turns using the previous criteria. In addition
 require no extra recovery failures on either surprise, including
 variable times. Check the three wrong-direction seeds separately.
 Retain flat, stationary and complete-loss controls.
+
+### Confirming continued motion results
+
+**Keep handoff as the control.** Three readings removed the observed
+wrong-way starts but lost a stationary hold and increased recovery
+failures. The [full results](../evidence/xh1-af-confirm.csv) include
+both exposure lengths. Each row here covers 400 single turns at
+one eighth period exposure.
+
+| Light and rule | In tolerance on 15–19 | Recovery failures | Final holds | Follow-ups |
+|---|---:|---:|---:|---:|
+| Normal, handoff | 3.10% | 19 | 348 | 0 |
+| Normal, two | 4.00% | 21 | 346 | 29 |
+| Normal, three | 4.00% | 21 | 346 | 29 |
+| Dim, handoff | 7.80% | 128 | 170 | 0 |
+| Dim, two | 8.95% | 130 | 171 | 41 |
+| Dim, three | 8.25% | 130 | 169 | 23 |
+
+Three readings gained 0.90 percentage points in normal light
+(95% paired interval +0.40 to +1.50) and 0.45 in dim light (+0.15
+to +0.80). Mean error fell by 4.32 and 3.80 units. At half a period,
+time in tolerance rose from 2.35% to 4.65% and 6.75% to 6.90%.
+Dim recovery failures rose from 161 to 164.
+
+At short exposure the fixed second turn increased normal-light
+failures from 58 to 61. The variable second turn increased dim
+failures from 136 to 140. Neither light improved mean error on
+either second turn. The fixed surprise stop left failure counts
+unchanged, while the variable stop increased dim failures from 114
+to 117. One extra drive on a stationary dim chart cost a final hold
+(142 to 141 of 200). Renewed stationary reversals were unchanged.
+
+The three old wrong-way cases reproduced with two readings and were
+blocked with three. Across both exposures on the new seeds there
+were three wrong-way starts among 461 follow-ups with two readings
+and zero among 314 with three. Confirmation and the calibrated noise
+floor were tested together. This cannot establish which helped more.
+The flat control produced no new drives.
+
+Reproduce at `28fdade` in the preceding environment.
+
+```sh
+python -m tools.check_xh1_probe --confirm --validation > artifacts/confirm.csv
+cmp artifacts/confirm.csv evidence/xh1-af-confirm.csv
+```
+
+Two runs matched, the previous arrival table reproduced and a separate
+calculation checked 38,400 paths and 216 rows. Local raw log SHA-256
+is `4a222ae469c6b36fd2723bc20f967b4f64c7211c0fd1b38667c2474044712d65`.
+All 193 tests and both seed 42 benchmark comparisons passed. No guest
+or camera behavior is inferred from these chart trials.
