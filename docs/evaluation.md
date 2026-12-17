@@ -5109,3 +5109,69 @@ light levels and all seven scenarios and four noise profiles used
 for the guided restart trial. Include the disc model as a negative
 control because its floor excludes the trigger. Count how often a recheck
 actually runs before interpreting recovery results.
+
+### Focus crossing results
+
+**A fresh observation after a small move distinguished two opposite
+targets in this fixture.** The original guided correction at 34.2 was
+−32 units. On the reflected pair, all observed images through 36
+matched, including the optional pause exposure. After a +48 probe at
+36.2 the image at 38 distinguished the targets. The reflected path
+stayed put. The fast mirror needed a −112 return at 38.2. Both held
+41–43. Missing feedback at 38 issued no return, a fresh image at 39
+could still trigger it, and by 40 the opportunity had expired.
+
+On the original 251082 scene, frame 32 arrived 34,247 ticks after
+capture, within the assumed 160,000-tick allowance. Its exposure
+began at 31.875, after the drive stopped at 31.691 and before its
+pause ended at 31.941. The earlier crossing read 32, compared with
+40 for the stopped subject. Delaying the crossing to 32 gave the
+same pixels as the stopped subject. The required speed was 56.21,
+below the assumed limit of 64. The controller did not use frame 32.
+These timings and distances belong to the virtual lens.
+
+The table compares guided 32 to the diagnostic reversal. Each row
+uses the same 200 noise seeds. A final hold means three sharp frames
+on 41–43. Misses count individual out-of-tolerance frames on 35–43.
+Wrong probes and extra turns refer to the new reversal and its effect
+on late direction changes, respectively.
+
+| Motion | Final holds before → after | Misses before → after | Wrong diagnostic probes | Extra turns |
+|---|---:|---:|---:|---:|
+| Stopped | 200 → 200 | 63 → 63 | 0 | 0 |
+| Early crossing | 21 → 158 | 1316 → 631 | 0 | 0 |
+| Late crossing | 21 → 158 | 1316 → 631 | 0 | 0 |
+| Along 32 | 200 → 200 | 949 → 949 | 0 | 0 |
+| Against 32 | 1 → 53 | 1378 → 1118 | 0 | 0 |
+| Along 48 | 200 → 200 | 949 → 949 | 0 | 0 |
+| Against 48 | 21 → 21 | 1328 → 1328 | 0 | 0 |
+| Mirror | 200 → 200 | 949 → 675 | 137 | 137 |
+| Fast mirror | 200 → 200 | 1128 → 854 | 137 | 137 |
+| Reflected | 21 → 158 | 1316 → 631 | 0 | 0 |
+
+All measured returns after 35 pointed toward the subject at launch.
+The probe still guessed wrong 274 times, adding as many late turns.
+No moving case held all eight frames 36–43. This fixture shares one
+scene, one phase and one column pattern across all noise repeats.
+
+**Keep the change experimental.** Across the separate 19,200 usual
+motion trials, just 12 paths from four seeds made the initial small
+correction and none triggered the diagnostic reversal. Its results
+matched guided 32. There is no evidence here of a general tracking gain
+or a change in guest AF-C. More threshold tuning on this chart cannot
+resolve the identical histories. The priority is independent evidence
+of focus direction and actual lens response.
+
+Reproduce at a8f88b2 with Darwin 27.2 arm64, Python 3.13.7, NumPy
+2.5.5, Pillow 13.0.0 and PyTorch 2.15.0. The two CSVs including headers
+have SHA-256 digests `b2928b61eaf2ff6cb4b9a3675ed5ded33843843d947d83c2b1b4265b201d641c`
+and `db9173f18cd4b7aa83d7efa4c1b72617247bcf7bcf66c438891e5cfd6208cbeb`
+in command order. The same suite and benchmark commands as in
+[guided restart results](#guided-restart-results) passed all 363 tests
+including two separate Mac window tests. Benchmarks and the stationary,
+sequence and center reports reproduced. Local logs are in `artifacts/gap`.
+
+```sh
+.venv/bin/python -m tools.check_xh1_crossing --validation
+.venv/bin/python -m tools.check_xh1_restart_fit --verify-return --validation
+```

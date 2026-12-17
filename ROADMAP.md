@@ -219,8 +219,11 @@ and recovery are open feasibility questions. There is no installable build.
   A 32-unit correction gained five recoveries over the shorter forecast.
   Only five seeds exercised the change. A crossing between images can
   reverse the correct direction without changing any observed pixels.
-- [ ] Check for usable feedback during the gap before the first settled
-  image. Keep the paired crossing as a failure control.
+- [x] [Check feedback during the settling pause](docs/evaluation.md#focus-crossing-results).
+  A later crossing remained invisible. A short probe and a fresh
+  observation resolved the reflected pair but added reversals. No
+  follow-up probe triggered in 19,200 ordinary simulated trials.
+  Keep the paired crossings as failure controls.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
