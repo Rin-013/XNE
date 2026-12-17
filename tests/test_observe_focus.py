@@ -73,3 +73,38 @@ class ContrastObserverTests(unittest.TestCase):
             self.assertEqual(contrast_peak(steady["points"]), contrast_peak(turning["points"]))
             self.assertIsNotNone(checked_peak(steady["points"], steady["later"]))
             self.assertIsNone(checked_peak(turning["points"], turning["later"]))
+
+    def test_extra_output_can_only_veto_an_existing_fit(self):
+        from tools.observe_xh1_focus import check_new_output
+        points = [(10, 100), (20, 200), (30, 100)]
+        def verify(extra, later=(100, 100)):
+            return check_new_output(points, later, 50, 90, extra)
+        self.assertEqual(verify((80, 30, 90)), 20)
+        for extra in (None, (80, 30, 89), (80, 30, 0), (50, 30, 100),
+                      (90, 30, 100), (93, 30, 100), (80, 29, 100)):
+            self.assertIsNone(verify(extra))
+        self.assertIsNone(verify((80, 30, 100), later=(100,)))
+        self.assertIsNone(verify((80, 30, 100), later=(100, 50)))
+
+    def test_unread_virtual_output_and_blind_interval(self):
+        from tools.check_xh1_contrast_age import compare, observations, retreat, summary
+        from tools.xh1_live_view import FRAME
+        rows = list(observations())
+        self.assertEqual(len(rows), 20)
+        archived = [compare(*scan, scan[0]["target"]) for scan in rows]
+        self.assertEqual(summary(archived, 3), (3, 0, 162.05))
+        self.assertTrue(all(r[2] == r[3] for r in archived))
+        self.assertTrue(all(2*FRAME < r["tick"]-extra[0] < 3*FRAME
+                            for r, _, _, extra in rows))
+        for name, worse in (("move_1", 2), ("delayed-move", 0)):
+            scan = [s for s in rows if s[0]["run"] == name][-1]
+            changes = [retreat(*scan, i) for i in range(9)]
+            self.assertEqual(summary(changes, 3)[:2], (3, worse))
+            self.assertIsNotNone(changes[6][3])
+            self.assertEqual(changes[6][3], changes[6][2])
+            self.assertIsNone(changes[5][3])
+            for lag, kept in ((0, 1), (FRAME, 2), (10*FRAME, 3)):
+                rows_at_lag = [retreat(*scan, i, lag=lag) for i in range(9)]
+                self.assertEqual(summary(rows_at_lag, 3)[0], kept)
+            with self.assertRaises(ValueError):
+                retreat(*scan, 0, lag=-1)

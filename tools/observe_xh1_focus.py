@@ -28,6 +28,16 @@ def checked_peak(points, later_scores):
     return contrast_peak(points)
 
 
+def check_new_output(points, later, frame, decision, output):
+    """Allow an extra simulator observation to veto, never to create or redate a peak."""
+    if output is None or checked_peak(points, later) is None:
+        return None
+    produced, position, score = output
+    if not frame < produced < decision or position != points[-1][0]:
+        return None
+    return checked_peak(points, [*later, score])
+
+
 def _after_endpoint(frame, reads, decision, frame_ticks):
     """Assume the virtual lens holds its final position until the next command."""
     scores = []

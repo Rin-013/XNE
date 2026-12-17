@@ -411,6 +411,14 @@ def check_disc_frame(path, log, track=None, scene=None, sweep=False, *, dim=Fals
             raise ValueError("Final image disagrees with disc grating")
 
 
+def grating_score(error, *, disc=False, dim=False):
+    """Contrast magnitude of the simulator's eight-pixel grating."""
+    if disc:
+        return round(abs(disc_amplitude(error)) * 1024 / (8 if dim else 1))
+    sigma = abs(error) / 256
+    return round(96 * 1024 * math.exp(-0.5 * (sigma * math.pi / 4)**2))
+
+
 def check_contrast(log, state, output, sweep=False, scene=None, *, with_positions=False,
                    track=None, read_frames=None, disc=False, dim=False):
     """Match each candidate load to a preceding synthetic frame in the same half."""
@@ -427,10 +435,7 @@ def check_contrast(log, state, output, sweep=False, scene=None, *, with_position
         tick, reg, addr, pos, value = (int(field, 0) for field in match.groups())
         half, start = divmod(addr - 0x3f480000, 0x3690)
         target = scene_target(tick, track, scene, sweep)
-        sigma = abs(pos - target) / 256
-        expected = round(96 * 1024 * math.exp(-0.5 * (sigma * math.pi / 4)**2))
-        if disc:
-            expected = round(abs(disc_amplitude(pos - target)) * 1024 / (8 if dim else 1))
+        expected = grating_score(pos - target, disc=disc, dim=dim)
         if scene == "flat" or (track == "occluded" and MOVE <= tick < VISIBLE):
             expected = 0
         if (reg != int(output, 16) or half not in (0, 1) or start != offset
