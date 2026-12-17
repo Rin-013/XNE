@@ -35,16 +35,71 @@ def _preview(path):
     return BytesIO(data)
 
 
-def read_frame(path, *, formats=None):
-    """Load only the declared JPEG for RAF. Never demosaic or export camera metadata."""
+def _focus_pixel(source):
+    """Read only the inline FUJIFILM FocusPixel pair, in preview coordinates."""
+    exif = source.getexif()
+    if exif.get(272) != "X-H1":
+        return None
+    fields = exif.get_ifd(0x8769)
+    w, h = source.size
+    if (fields.get(0xa002), fields.get(0xa003)) != (w, h):
+        return None
+    note = fields.get(0x927c)
+    if not isinstance(note, bytes) or len(note) < 14 or note[:12] != b"FUJIFILM\x0c\0\0\0":
+        return None
+    count, = struct.unpack_from("<H", note, 12)
+    if 14+12*count > len(note):
+        return None
+    point = None
+    for tag, kind, n, x, y in struct.iter_unpack("<HHIHH", note[14:14+12*count]):
+        if tag != 0x1023:
+            continue
+        if (point is not None or (kind, n) != (3, 2)
+                or (x, y) == (0, 0) or x >= w or y >= h):
+            return None
+        point = x, y
+    orientation = exif.get(274, 1)
+    if point is None or type(orientation) is not int or not 1 <= orientation <= 8:
+        return None
+    # Mirror/rotate the same pixel as ImageOps.exif_transpose.
+    x, y = point
+    if orientation in (2, 3, 7, 8):
+        x = w-1-x
+    if orientation in (3, 4, 6, 7):
+        y = h-1-y
+    return (y, x) if orientation >= 5 else (x, y)
+
+
+def _read(path, formats, *, review):
     raf = is_raf(path)
+    point = None
     try:
         with Image.open(_preview(path) if raf else path, formats=("JPEG",) if raf else formats) as source:
             if raf and (source.width*source.height > 26_000_000 or source.mode != "RGB"):
                 raise ValueError("Unsupported X-H1 preview. Use a JPEG export instead.")
+            if raf and review:
+                try:
+                    point = _focus_pixel(source)
+                except (OSError, ValueError, TypeError, IndexError, KeyError, struct.error):
+                    # Optional metadata must never prevent manual selection.
+                    point = None
             image = ImageOps.exif_transpose(source)
     except Image.DecompressionBombError as error:
         raise ValueError("Image too large to review.") from error
     if raf:
         image.info.clear()
-    return image
+        # Transposed images can retain Pillow's parsed EXIF after info.clear().
+        if image.getexif():
+            image = image.copy()
+    return image, point
+
+
+def read_frame(path, *, formats=None):
+    """Load only the declared JPEG for RAF. Never demosaic or export camera metadata."""
+    return _read(path, formats, review=False)[0]
+
+
+def review_frame(path):
+    """Return oriented RGB and an optional point for the Mac reviewer only."""
+    image, point = _read(path, ("JPEG", "PNG"), review=True)
+    return (image if image.mode == "RGB" else image.convert("RGB")), point

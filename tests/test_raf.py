@@ -1,5 +1,6 @@
 """Exercise preview-only review with synthetic RAF containers, no camera files."""
 from io import BytesIO
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -21,6 +22,19 @@ def container(jpeg):
     return header + jpeg + b"unused raw bytes"
 
 
+def focused(point=(170, 95), *, orientation=1, size=(320, 240), model="X-H1", note=None):
+    if note is None:
+        note = b"FUJIFILM"+struct.pack("<IHHHIHH", 12, 1, 0x1023, 3, 2, *point)
+    exif = Image.Exif()
+    exif[272], exif[274], exif[315] = model, orientation, "private"
+    exif[0x8769] = {0xa002: size[0], 0xa003: size[1], 0x927c: note}
+    data = BytesIO()
+    image = Image.new("RGB", (320, 240), "black")
+    image.paste("white", (130, 75, 200, 140))
+    image.save(data, "JPEG", exif=exif)
+    return data.getvalue()
+
+
 @unittest.skipUnless(Image, "requires Pillow")
 class RafTests(unittest.TestCase):
     def setUp(self):
@@ -39,6 +53,80 @@ class RafTests(unittest.TestCase):
         self.original = container(data.getvalue())
         self.raf = self.folder/"a.RaF"
         self.raf.write_bytes(self.original)
+
+    def test_focus_pixel_follows_orientation_without_exporting_metadata(self):
+        from xne.photos import read_frame, review_frame
+        for orientation, expected in enumerate(((170, 95), (149, 95), (149, 144), (170, 144),
+                                                 (95, 170), (144, 170), (144, 149), (95, 149)), 1):
+            jpeg = focused(orientation=orientation)
+            self.raf.write_bytes(container(jpeg))
+            image, point = review_frame(self.raf)
+            self.assertEqual(point, expected)
+            self.assertEqual(image.tobytes(), read_frame(self.raf).tobytes())
+            self.assertFalse(image.info)
+            self.assertFalse(image.getexif())
+            self.jpeg.write_bytes(jpeg)
+            self.assertIsNone(review_frame(self.jpeg)[1])
+
+    def test_unusable_focus_pixel_does_not_block_manual_review(self):
+        from xne.photos import review_frame
+        header = b"FUJIFILM"+struct.pack("<I", 12)
+        entry = struct.pack("<HHIHH", 0x1023, 3, 2, 170, 95)
+        for options in (dict(size=(6000, 4000)), dict(model="X-T2"), dict(point=(0, 0)),
+                        dict(point=(320, 95)), dict(point=(100, 240)), dict(note=b"unknown"),
+                        dict(note=header+b"\x02\0"+entry), dict(note=header+b"\x02\0"+entry*2),
+                        dict(note=header+b"\x01\0"+struct.pack("<HHII", 0x1023, 4, 1, 42))):
+            with self.subTest(options=options):
+                self.raf.write_bytes(container(focused(**options)))
+                image, point = review_frame(self.raf)
+                self.assertIsNone(point)
+                self.assertEqual(image.size, (320, 240))
+
+    @unittest.skipUnless(os.environ.get("XNE_TEST_TK") == "1", "requires a desktop session")
+    def test_native_focus_marker_and_tracking_box_are_independent(self):
+        import tkinter as tk
+        import time
+        from xne.review import Review, follow
+        paths = [self.folder/f"frame{i}.RAF" for i in range(3)]
+        for path, point in zip(paths, ((170, 95), (300, 20), (0, 0))):
+            path.write_bytes(container(focused(point)))
+        originals = [path.read_bytes() for path in paths]
+        root = tk.Tk()
+        self.addCleanup(root.destroy)
+        root.attributes("-alpha", 0.)
+        app = Review(root)
+        app.load(paths)
+        root.update()
+        self.assertFalse(app.view.find_withtag("raf_point"))
+        app.marker.invoke()
+        self.assertIsNone(app.box)
+        self.assertTrue(app.view.find_withtag("raf_point"))
+        app.use_point.invoke()
+        self.assertEqual(app.box, (106, 31, 234, 159))
+        app.run.invoke()
+        deadline = time.monotonic()+10
+        while app.job and time.monotonic() < deadline:
+            root.update()
+            time.sleep(.005)
+        self.assertEqual(len(app.matches), 3)
+        app.show(1)
+        self.assertTrue(app.use_point.instate(["disabled"]))
+        self.assertEqual(app.point, (300, 20))
+        self.assertEqual(app.matches, list(follow(paths, (106, 31, 234, 159))))
+        self.assertEqual(app.box, app.matches[1].box)
+        left, top, w, h = app.display
+        x, y, _, _ = app.view.coords("raf_point")
+        self.assertAlmostEqual(x+7, left+300.5*w/320)
+        self.assertAlmostEqual(y+7, top+20.5*h/240)
+        app.detail.invoke()
+        self.assertFalse(app.view.find_withtag("raf_point"))
+        app.detail.invoke()
+        app.show(2)
+        self.assertIsNone(app.point)
+        self.assertFalse(app.view.find_withtag("raf_point"))
+        app.new.invoke()
+        self.assertFalse(app.show_point.get())
+        self.assertEqual([path.read_bytes() for path in paths], originals)
 
     def test_orientation_and_private_overlay(self):
         from xne.review import oriented

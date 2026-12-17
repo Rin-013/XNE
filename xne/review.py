@@ -6,7 +6,7 @@ import re
 from PIL import Image
 
 from .burst_check import snapshot
-from .photos import check_sources, is_raf, read_frame
+from .photos import check_sources, is_raf, read_frame, review_frame
 from .sharpness import track_frames
 
 
@@ -129,7 +129,8 @@ class Review:
         root.minsize(920, 620)
         self.paths = []
         self.revealed = False
-        self.image = self.box = self.drag = self.job = None
+        self.image = self.point = self.box = self.drag = self.job = None
+        self.show_point = tk.BooleanVar()
         self.matches, self.excluded = [], set()
         self.index = 0
         self.fixing = self.zoom = False
@@ -190,6 +191,11 @@ class Review:
         self.check.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         self.recent = ttk.Button(side, command=self.pick_recent)
         self.recent.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        self.marker = ttk.Checkbutton(side, text="Show RAF point", variable=self.show_point,
+                                      command=self.draw)
+        self.use_point = ttk.Button(side, text="Start at RAF point", command=self.select_point)
+        for col, widget in enumerate((self.marker, self.use_point)):
+            widget.grid(row=6, column=col, sticky="ew", pady=(6, 0))
         self.note = ttk.Label(main, text="", wraplength=870)
         self.note.grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
         root.bind("<Escape>", lambda event: self.cancel())
@@ -199,6 +205,12 @@ class Review:
     def controls(self, message=None):
         busy, reviewed = self.job is not None, bool(self.matches)
         can_edit = reviewed and not busy and not self.fixing
+        for widget in (self.marker, self.use_point):
+            if self.paths and is_raf(self.paths[0]):
+                widget.grid()
+            else:
+                widget.grid_remove()
+        self.marker.configure(text="Show RAF point" if self.point else "No RAF point")
         if reviewed:
             self.check.grid_remove()
             self.recent.grid()
@@ -215,6 +227,8 @@ class Review:
             recent = None
         for widget, enabled in (
             (self.choose, not busy),
+            (self.marker, not busy and self.point is not None and not self.zoom),
+            (self.use_point, not busy and not reviewed and self.point is not None),
             (self.check, not busy and not self.revealed and self.box is not None), (self.new, not busy and bool(self.paths)),
             (self.dark, not reviewed and not busy), (self.search, not reviewed and not busy),
             (self.run, busy or (not reviewed and self.box is not None)),
@@ -258,7 +272,7 @@ class Review:
         try:
             paths = ordered(paths)
             sources = snapshot(paths)
-            image = oriented(paths[0])
+            image, point = review_frame(paths[0])
         except (OSError, ValueError) as error:
             self.controls(str(error))
             return
@@ -269,16 +283,17 @@ class Review:
         self.root.title(title)
         self.sources = sources
         self.revealed = False
-        self.reset(image)
+        self.reset(image, point)
 
-    def reset(self, image=None):
+    def reset(self, image=None, point=None):
         if image is None:
             try:
-                image = oriented(self.paths[0])
+                image, point = review_frame(self.paths[0])
             except (OSError, ValueError) as error:
                 self.controls(str(error))
                 return
-        self.image = image
+        self.image, self.point = image, point
+        self.show_point.set(False)
         self.matches, self.excluded = [], set()
         self.box = self.drag = None
         self.fixing = self.zoom = False
@@ -291,6 +306,23 @@ class Review:
 
     def draw(self):
         self.display = draw_photo(self.view, self.image, self.box, self.zoom)
+        if self.point and self.show_point.get() and not self.zoom:
+            left, top, w, h = self.display
+            x = left+(self.point[0]+.5)*w/self.image.width
+            y = top+(self.point[1]+.5)*h/self.image.height
+            for color, width in (("#151515", 4), ("#ffbf47", 2)):
+                self.view.create_oval(x-7, y-7, x+7, y+7, outline=color, width=width, tags="raf_point")
+
+    def select_point(self):
+        if self.point is None or self.matches or self.job:
+            return
+        side = min(128, *self.image.size)
+        self.box = recenter(self.box or (0, 0, side, side), self.point, self.image.size)
+        self.show_point.set(True)
+        self.draw()
+        self.crop(0, self.box)
+        self.controls("Amber marks the recorded point. Check the blue tracking box before ranking. "
+                      "The point alone cannot confirm focus.")
 
     def check_picks(self):
         from .label_window import LabelWindow
@@ -421,14 +453,15 @@ class Review:
 
     def show(self, index):
         try:
-            image = oriented(self.paths[index])
+            image, point = review_frame(self.paths[index])
             if image.size != self.image.size:
                 raise ValueError("The photo size changed. Reopen the burst.")
         except (OSError, ValueError) as error:
             self.highlight()
             self.controls(str(error))
             return
-        self.image, self.index, self.box = image, index, self.matches[index].box
+        self.image, self.point = image, point
+        self.index, self.box = index, self.matches[index].box
         self.highlight()
         self.draw()
         self.crop(1, self.box)
