@@ -2,7 +2,7 @@
 import socket
 import struct
 
-from .observe_xh1_focus import checked_peak
+from .observe_xh1_focus import checked_peak, gaussian_peak
 
 # One local datagram per attempt from an independent emulator supervisor.
 # Token, error (including timeout), instructions, entry LR, final PC,
@@ -19,17 +19,20 @@ class SelectionWatchdog:
     resume partially executed state or share a channel across restarts.
     """
 
-    def __init__(self, channel, *, max_delta, min_interval, max_age, min_confidence):
+    def __init__(self, channel, *, max_delta, min_interval, max_age, min_confidence,
+                 gaussian=False):
         if (channel.family != socket.AF_UNIX
                 or channel.getsockopt(socket.SOL_SOCKET, socket.SO_TYPE) != socket.SOCK_DGRAM):
             raise ValueError("Expected a local datagram socket")
-        if (type(max_delta) is not int or not 1 <= max_delta <= 4096
+        if (type(gaussian) is not bool
+                or type(max_delta) is not int or not 1 <= max_delta <= 4096
                 or type(min_interval) is not int or min_interval <= 0
                 or type(max_age) is not int or max_age <= 0
                 or type(min_confidence) is not int or not 1 <= min_confidence <= 4096):
             raise ValueError("Invalid virtual limits")
         channel.setblocking(False)
         self.channel = channel
+        self.fit = gaussian_peak if gaussian else checked_peak
         self.max_delta = max_delta
         self.min_interval = min_interval
         self.max_age = max_age
@@ -51,7 +54,7 @@ class SelectionWatchdog:
         return True
 
     def verify_scan(self, token, tick, capture, points, later, *, confidence):
-        """Stage a separate exact fit before selection. One scan per request.
+        """Stage an independent fit before selection. One scan per request.
 
         The owner supplies its own archived readings and simulated completion
         tick. Never derive these inputs from the selector's result packet.
@@ -75,7 +78,7 @@ class SelectionWatchdog:
                        or type(y) is not int or not 0 <= y < 2**32 for x, y in points)
                 or any(type(y) is not int or not 0 <= y < 2**32 for y in later)):
             return False
-        fit = checked_peak(points, later)
+        fit = self.fit(points, later)
         if fit is None:
             return False
         self.verified = token, tick, capture, 2*fit

@@ -1,5 +1,6 @@
 """Offline contrast observer. Accept only completed frame-position replies and read statistics."""
 from fractions import Fraction
+from math import log2
 import re
 
 
@@ -32,6 +33,21 @@ def checked_peak(points, later_scores):
     if min(scores) <= 0 or 10 * (max(scores) - min(scores)) > max(scores):
         return None
     return contrast_peak(points)
+
+
+def gaussian_peak(points, later_scores):
+    """Independent log fit for the eight-pixel Gaussian fixture only."""
+    if not 4 <= len(points) <= 7 or checked_peak(points, later_scores) is None:
+        return None
+    if any(not 0 <= x <= 2048 or not 0 < score < 2**32 for x, score in points):
+        return None
+    logs = [(x, int(4096*log2(score))) for x, score in points]
+    center = contrast_peak(logs)
+    if center is None:
+        return None
+    # Undo the fixture's calibrated loss. Reject inconsistent peak heights.
+    heights = [y + ((7290*(x-center)**2) >> 18) for x, y in logs]
+    return center if max(heights)-min(heights) <= 622 else None
 
 
 def check_new_output(points, later, frame, decision, output):

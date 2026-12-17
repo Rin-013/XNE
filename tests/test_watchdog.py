@@ -53,10 +53,15 @@ class WatchdogTests(unittest.TestCase):
         self.assertEqual(plausible, [125, 126])
 
     def test_recorded_returns_against_independent_contrast(self):
+        self.check_recorded(False, 2868, 2816)
+        self.check_recorded(True, 2816, 2868)
+
+    def check_recorded(self, gaussian, expected, other):
         scans = json.loads((DATA / "xh1-af-observer.json").read_text())
         with (DATA / "xh1-af-observer-timing.csv").open() as file:
             times = list(csv.DictReader(file))
-        with (DATA / "xne-arm-selector-returns.csv").open() as file:
+        source_file = "xne-arm-gaussian-returns.csv" if gaussian else "xne-arm-selector-returns.csv"
+        with (DATA / source_file).open() as file:
             records = list(csv.reader(file))[1:]
         self.assertEqual(len(records), 20)
         for i, (row, timing, record) in enumerate(zip(scans, times, records, strict=True), 1):
@@ -64,18 +69,19 @@ class WatchdogTests(unittest.TestCase):
             tick, guest = row["tick"], 2*row["guest"]
             self.assertEqual((token, row["run"], tick), (i, timing["run"], int(timing["request"])))
             eligible = i in (4, 8)
-            self.assertEqual((source, position), (PROPOSAL, 2868) if eligible else (GUEST, guest))
+            self.assertEqual((source, position), (PROPOSAL, expected) if eligible else (GUEST, guest))
             # For each isolated fault, keep the supervisor's completion record intact.
             variants = [(source, position, True)]
             variants.extend((source, position ^ (1 << bit), False) for bit in range(16))
-            variants.extend([(PROPOSAL, 2868, eligible), (PROPOSAL, guest+2, False)])
+            variants.extend([(PROPOSAL, expected, eligible), (PROPOSAL, guest+2, False),
+                             (PROPOSAL, other, False)])
             for kind, value, valid in variants:
                 channel, peer = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
                 with channel, peer, self.subTest(token=i, source=kind, position=value):
-                    owner = SelectionWatchdog(channel, **LIMITS)
+                    owner = SelectionWatchdog(channel, gaussian=gaussian, **LIMITS)
                     staged = owner.verify_scan(i, int(timing["decision"]), int(timing["frame"]),
                                                row["points"], row["later"], confidence=4096)
-                    self.assertEqual(staged, i in (4, 8, 18))
+                    self.assertEqual(staged, eligible or (i == 18 and not gaussian))
                     peer.send(STOP.pack(i, *stop, kind, value))
                     self.assertEqual(owner.sample(i, tick, guest, 512, deadline=tick),
                                      position if valid else guest)

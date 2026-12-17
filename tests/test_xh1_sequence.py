@@ -38,6 +38,32 @@ class SequenceTest(unittest.TestCase):
     def test_loss_on_either_decision_prevents_change(self):
         for index in (0, 1):
             self.assertFalse(selection("move", drives("move"), drop=index))
+            self.assertFalse(selection("move", drives("move"), drop=index, gaussian=True))
+
+    def test_gaussian_branch_keeps_following_rescan(self):
+        for name in ("move", "occluded", "fixed", "reverse"):
+            rows = drives(name)
+            change = selection(name, rows, gaussian=True)
+            if name in ("fixed", "reverse"):
+                self.assertFalse(change)
+                continue
+            self.assertEqual(change, {3025107416: 1408})
+            score = score_tracking(render(rows, change), name)
+            self.assertEqual(score["mean_absolute_error"], 432.44)
+            self.assertEqual(score["missed_frames"], 29)
+            self.assertEqual(score["release_error"], 640)
+
+    def test_gaussian_shape_and_age_controls(self):
+        from tools.observe_xh1_focus import gaussian_peak
+        from tools.xh1_live_view import grating_score
+        for center in (1340, 1408, 1515, 1620, 1690):
+            points = [(x, grating_score(x-center)) for x in (1138, 1515, 1905, 2048)]
+            later = [points[-1][1]]*2
+            self.assertEqual(gaussian_peak(points, later), center)
+            self.assertIsNone(gaussian_peak(points, [later[0], 0]))
+            self.assertIsNone(gaussian_peak(points[:3], [points[2][1]]*2))
+            for value in (0, 2*later[0]):
+                self.assertIsNone(gaussian_peak(points[:3]+[(2048, value)], [value]*2))
 
     def test_single_destination_limit(self):
         # An oracle sweep for this trace only. No target supplied to the selector.

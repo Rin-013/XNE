@@ -41,7 +41,7 @@ typedef struct {
     unsigned reset;
     uint64_t frame, read, decision, request;
     uint16_t guest;
-    int16_t expected;
+    int16_t expected, log_expected;
     unsigned count, n_later;
     xne_point points[7];
     uint32_t later[2];
@@ -79,7 +79,7 @@ static int peak_edges(void) {
 
 /* Keep the whole request sequence per run. The fit sees only the paired
    readings. Supply the original guest destination at selection time. */
-static int replay_scans(void) {
+static int replay_scans(int gaussian) {
     enum { NORMAL, LOST, LOW, STALL, ERROR, OLD, TIE, AFTER, OVERLOAD, ABORT };
     const unsigned count = sizeof scans / sizeof scans[0];
     if (count != 20 || !scans[0].reset) return 0;
@@ -91,10 +91,12 @@ static int replay_scans(void) {
             if (r->reset)
                 xne_selector_init(&s, (fault == OLD ? 8 : 9)*800000, 3072, 800000, 512);
             uint16_t fit = UINT16_MAX;
-            int status = xne_checked_peak(r->points, r->count, r->later, r->n_later, &fit);
-            if (r->expected < 0) {
+            int expected = gaussian ? r->log_expected : r->expected;
+            int status = (gaussian ? xne_gaussian_peak : xne_checked_peak)(
+                r->points, r->count, r->later, r->n_later, &fit);
+            if (expected < 0) {
                 if (status != -1 || fit != UINT16_MAX) return 0;
-            } else if (status || fit != r->expected) return 0;
+            } else if (status || fit != expected) return 0;
 
             unsigned token = i+1;
             if (fault != LOST && xne_offer(&s.observer, r->read, token, r->frame,
@@ -107,9 +109,9 @@ static int replay_scans(void) {
                                          token, r->request, 2*r->guest);
             if (fault == AFTER && !status)
                 xne_finish(&s.observer, r->request+1, token, 0, 2*fit);
-            int diff = r->expected - r->guest;
-            if (fault == NORMAL && r->expected >= 0 && diff && diff >= -256 && diff <= 256) {
-                if (pick.source != XNE_PROPOSAL || pick.position != 2*r->expected) return 0;
+            int diff = expected - r->guest;
+            if (fault == NORMAL && expected >= 0 && diff && diff >= -256 && diff <= 256) {
+                if (pick.source != XNE_PROPOSAL || pick.position != 2*expected) return 0;
                 ++changes;
             } else if (pick.source != XNE_GUEST || pick.position != 2*r->guest) return 0;
         }
@@ -137,13 +139,15 @@ uint32_t xne_test(void) {
             if (!check_choice(motion, fault)) return row | (32u + fault);
         }
     }
-    if (!replay_scans()) return 0x80000001u;
+    if (!replay_scans(0)) return 0x80000001u;
+    if (!replay_scans(1)) return 0x80000003u;
     if (!peak_edges()) return 0x80000002u;
     return 0x584e0000u | count;
 }
 
 /* Separate entry for interrupting the archived selector in isolation. */
-int xne_test_scans(void) { return replay_scans(); }
+int xne_test_scans(void) { return replay_scans(0); }
+int xne_test_gaussian(void) { return replay_scans(1); }
 
 #ifdef XNE_TEST_MAIN
 int main(void) {

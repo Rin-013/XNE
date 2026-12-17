@@ -3771,3 +3771,35 @@ safe rescan decision, natural-image reliability or an on-body gain.
 The two synthetic bands have no verified X-H1 equivalent. Validation
 CSV SHA-256 on the same Mac and Python environment was
 `e1dbb131144e1081930cdf9030657fbff5391b23dabd2b2f82bb63b28eecb18d`.
+
+## Centering the AF-C approach
+
+The Gaussian fixture's log contrast is quadratic in lens position.
+Compare a log fit with the original interpolation on the same checked
+inputs. Reject scans whose implied peak amplitudes differ by more
+than 10% under the eight-pixel calibration. Require at least four
+samples. Keep the same freshness, confidence and displacement limits.
+The disc and reversal controls must keep the guest position. The
+only two eligible archived requests have identical contrast samples.
+
+- Keep every subsequent drive, including the 2048 rescan. Report
+  the 32-frame scores on each archived trajectory. Separately let
+  the moving target resume by ±8 or ±48 per period at the last
+  approach request. Score the three settled samples ending with
+  the next contrast frame. Neither estimator can see that motion.
+- Check 1,000 paired synthetic targets per condition (seeds
+  225000–225999). Sample integer centers uniformly from 1200 through
+  1800 on the same four positions. Use no noise or independent 1%
+  and 5% relative Gaussian score noise. Include ±10% blur width
+  changes and disc blur at 1%. Report accepted estimates, misses
+  outside ±32 and mean absolute error. Count abstentions at the
+  recorded fallback of 1278. This is a fixed comparator, with no
+  claim about the guest's answer on changed scenes.
+- For the separate stationary interval test, reuse the four-pixel
+  fine rule with the same seven samples and noise model on paired
+  seeds 226000–226099. Use the two verified ARM positions. Start
+  motion at the first observation. Count true sharp opportunities,
+  retained sharp samples and false renewals per out-of-tolerance
+  opportunity for both directions, stops and dim light. Centering
+  changes how long a moving subject stays in range. Distinguish
+  this effect from improvements to motion detection.

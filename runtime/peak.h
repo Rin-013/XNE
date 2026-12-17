@@ -15,4 +15,11 @@ typedef struct {
    otherwise. Double the result to obtain a normalized Q12 position. */
 int xne_checked_peak(const xne_point *points, unsigned count,
                      const uint32_t *later, unsigned n_later, uint16_t *position);
+
+/* Experimental, only for the eight-pixel Gaussian fixture. Requires
+   4..7 positive samples, the same endpoint checks, a unique log peak
+   and consistency with the calibrated response across the whole scan.
+   Returns -1 without writing a position on disagreement. */
+int xne_gaussian_peak(const xne_point *points, unsigned count,
+                      const uint32_t *later, unsigned n_later, uint16_t *position);
 #endif

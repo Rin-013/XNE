@@ -13,7 +13,7 @@ def rescan_header(folder):
     """Export available observations and request timing, excluding target truth."""
     import csv
     import json
-    from tools.observe_xh1_focus import checked_peak
+    from tools.observe_xh1_focus import checked_peak, gaussian_peak
 
     data = ROOT / "evidence"
     scans = json.loads((data / "xh1-af-observer.json").read_text())
@@ -30,10 +30,12 @@ def rescan_header(folder):
             points, later = scan["points"], scan["later"]
             peak = checked_peak(points, later)
             expected = -1 if peak is None else peak
+            log_peak = gaussian_peak(points, later)
+            log_expected = -1 if log_peak is None else log_peak
             pairs = ",".join(f"{{{x},{score}}}" for x, score in points)
             scores = ",".join(map(str, later)) or "0"
             print(f"{{{int(run != previous)},{frame},{read},{decision},{request},"
-                  f"{scan['guest']},{expected},{len(points)},{len(later)},"
+                  f"{scan['guest']},{expected},{log_expected},{len(points)},{len(later)},"
                   f"{{{pairs}}},{{{scores}}}}},", file=output)
             previous = run
 

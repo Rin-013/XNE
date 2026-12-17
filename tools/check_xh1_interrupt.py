@@ -120,10 +120,11 @@ class VirtualDrive:
         return True
 
 
-def records():
+def records(*, gaussian=False):
     scans = json.loads((DATA / "xh1-af-observer.json").read_text())
+    source = "xne-arm-gaussian-returns.csv" if gaussian else "xne-arm-selector-returns.csv"
     with (DATA / "xh1-af-observer-timing.csv").open() as timing, \
-            (DATA / "xne-arm-selector-returns.csv").open() as returns:
+            (DATA / source).open() as returns:
         for i, (scan, row, result) in enumerate(zip(scans, csv.DictReader(timing),
                                                     csv.DictReader(returns), strict=True), 1):
             if (i, scan["run"], scan["tick"]) != (int(result["token"]), row["run"], int(row["request"])):

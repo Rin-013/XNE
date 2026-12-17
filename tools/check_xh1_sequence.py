@@ -24,16 +24,16 @@ def drives(profile):
     return rows
 
 
-def decisions(profile, rows, *, drop=None):
+def decisions(profile, rows, *, drop=None, gaussian=False):
     """Advance one watchdog lazily. Never use scans after a change."""
-    scans = [item for item in records() if item[0]["run"] == profile + "_1"]
+    scans = [item for item in records(gaussian=gaussian) if item[0]["run"] == profile + "_1"]
     if len(scans) != 2:
         raise ValueError("Expected both archived decisions")
     requests = {t: goal for t, _, goal, _ in rows}
     channel, peer = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
     with channel, peer:
         owner = SelectionWatchdog(channel, max_delta=512, min_interval=FRAME,
-                                  max_age=9*FRAME, min_confidence=3072)
+                                  max_age=9*FRAME, min_confidence=3072, gaussian=gaussian)
         for index, (scan, timing, result) in enumerate(scans):
             tick, token, guest = scan["tick"], result[0], scan["guest"]
             if requests.get(tick) != guest:
@@ -50,8 +50,8 @@ def decisions(profile, rows, *, drop=None):
                 return
 
 
-def selection(profile, rows, *, drop=None):
-    for tick, guest, chosen in decisions(profile, rows, drop=drop):
+def selection(profile, rows, *, drop=None, gaussian=False):
+    for tick, guest, chosen in decisions(profile, rows, drop=drop, gaussian=gaussian):
         if chosen != guest:
             return {tick: chosen}
     return {}
