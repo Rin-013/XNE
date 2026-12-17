@@ -3386,3 +3386,53 @@ eight-pixel chart harmonic instead of growth in the quantized defocus
 estimate. The Gaussian calibration table has the same response at
 0, 16 and 32. A small change can also be sensor noise. Use the same
 eligibility checks and no tuned threshold.
+
+### Later preview results
+
+**The extra preview prevented six lost holds on ramp, but most misses
+had already happened.** The [full results](../evidence/xh1-af-tail-later.csv)
+use the same 2,400 moving trials per profile. Each column below counts
+three-frame holds with the next guest request accepted.
+
+| Profile | Hold | Wait | Lead | Delay | Growth | Fine |
+|---|---:|---:|---:|---:|---:|---:|
+| Ramp | 436 | 436 | 436 | 433 | 438 | 438 |
+| Pause | 436 | 436 | 440 | 438 | 438 | 439 |
+| Slow | 80 | 80 | 80 | 80 | 80 | 80 |
+
+Against wait on ramp, lead gained five continuing holds and one stop,
+then lost six reversals. Delay still lost all six. Growth avoided all
+six losses, gained two continuing holds and lost none against wait.
+The net change versus wait was 0.08 percentage points (95% paired
+interval 0.00–0.21). Fine gained three continuing holds but lost one
+reversal. On pause, growth added two holds versus wait and lost two
+versus lead. Keep the existing default.
+
+On the two faster profiles the first miss while holding 1434 came at
+the first score in 1,692 trials, the second in 100 and the third in
+172. Among the 60 speculative lead launches on ramp, only three had
+two sharp frames at 1434 and a final miss. Even perfect recognition
+after the second frame could rescue at most those three in that set.
+An earlier change to the approach could address many more cases.
+
+Growth added 20 launches over wait on each fast profile. It raised
+mean correction travel from 6.37 to 6.64 units on ramp and 2.92 to
+3.10 on pause. No delayed rule moved on a stationary or flat chart,
+started in the wrong direction outside tolerance or blocked the
+next guest request. All slow returns were late. The simulated timing
+leaves 227,094 ticks between the second preview's expiry and the next
+archived request. Actual firmware response to a revision is unknown.
+
+Reproduce at `58843ec` on Darwin 27.2.0 arm64, Python 3.13.7 and
+NumPy 2.5.5.
+
+```sh
+python -m tools.check_xh1_tail_focus --later --validation > artifacts/tail-later.csv
+cmp artifacts/tail-later.csv evidence/xh1-af-tail-later.csv
+```
+
+The two reports matched. Separate aggregation checked all 360 rows
+from 57,600 paths. Local path CSV SHA-256 was
+`0cdc542879df90ce10fa5cb8a5c1f767209a12018a0c6af27c4a8af7753eec8c`.
+All 272 tests passed. Both seed 42 benchmarks with 40 episodes, both
+prior focus reports and both interruption tables reproduced.
