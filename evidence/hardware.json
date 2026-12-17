@@ -44,7 +44,20 @@
         "source": "https://raw.pixls.us/getfile.php/2538/nice/Fujifilm%20-%20X-H1%20-%2014bit%2014bit%20uncompressed%20(3:2).RAF",
         "sha256": "e45d6da859a614537588ea7d9a2f8d16141719b6545dac1f994b832787750e3c",
         "jpeg_offset": 148,
-        "jpeg_length": 913494
+        "jpeg_length": 913494,
+        "mosaic": {
+          "iso_from_exif": 800,
+          "layout_reference": "https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm#L1514-L1546",
+          "bits_per_sample": 14,
+          "stored_width": 6160,
+          "stored_height": 4032,
+          "strip_offset_in_file": 937984,
+          "strip_length": 49674240,
+          "black_level_per_phase": 1023,
+          "measurement": "Six bright regions of 384 by 288 pixels. Native values ranged from 3456 to 15438. After planar detrending, RMS per 6 by 6 pattern phase ranged from 75.87 to 166.54 raw units.",
+          "confidence": "Direct measurements from this single public file. Residuals may include texture. No temporal noise, AF processing or low-light calibration.",
+          "experiment": "docs/evaluation.md#spatial-noise-and-af-c-holds"
+        }
       }
     ]
   },

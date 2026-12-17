@@ -183,6 +183,9 @@ and recovery are open feasibility questions. There is no installable build.
   reduced mean error on one moving history and kept the later guest scan.
   Sharp frame count stayed at three. Slow drift results depended on direction,
   and dim departures regressed.
+- [x] [Test spatial residuals from a public X-H1 RAF](docs/evaluation.md#spatial-noise-results).
+  A sharp neighbor masked departures in the simulated focus test.
+  Keep the single-region comparator. Temporal noise remains unmeasured.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

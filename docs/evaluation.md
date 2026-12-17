@@ -3885,3 +3885,55 @@ check. Count full stationary holds, retained sharp observations and
 incorrect renewals outside ±32, including all opportunities in the
 denominators. Reject pooling as a default on any increase in false
 renewals. No guest request changes or inference of X-H1 AF latency.
+
+### Spatial noise results
+
+**Keep the single region in this experiment.** The wider measurement
+sometimes prolonged a stationary hold, but a sharp neighbor could hide
+a moving subject. Even when both crops represented the same depth, the
+average increased false renewals on some dim trials. The firmware and
+the recorded lens schedule were unchanged.
+
+Each entry in the last two columns reads **single crop / two crops at
+subject depth / subject plus sharp neighbor**. A full stationary hold
+passed all seven checks. At +8 the target was outside tolerance for two
+observations per sequence. At +48 it was outside for six.
+
+| Spatial pattern | Light | Full holds out of 108, single / two | Wrong at +8 out of 216 | Wrong at +48 out of 648 |
+|---|---|---:|---:|---:|
+| Fixed | Normal | 108 / 108 | 3 / 3 / 141 | 0 / 0 / 45 |
+| Changing | Normal | 108 / 108 | 2 / 1 / 136 | 0 / 0 / 34 |
+| Fixed | Dim | 77 / 78 | 73 / 78 / 121 | 27 / 28 / 56 |
+| Changing | Dim | 10 / 14 | 2 / 10 / 18 | 20 / 19 / 38 |
+
+Low error counts can reflect an early exit. With changing patterns in
+dim light at +8, the single crop retained only 182 of 540 sharp samples.
+Two same-depth crops retained 196. In normal light the sharp neighbor
+still caused 132 wrong renewals at +8 after shuffling the changing
+residuals, compared with two for a single crop. The [full comparison](../evidence/xh1-af-spatial.csv)
+includes both time models and all shuffled controls. The columns
+`kept` and `wrong` count accepted observations within and outside
+tolerance. The `full` column counts uninterrupted holds, including
+incorrect ones for moving subjects.
+
+The source is one bright scene at ISO 800 reporting firmware 1.01.
+[ExifTool documents the RAF strip fields](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm#L1514-L1546).
+The rightmost 128 stored columns were zero. They cannot supply a
+dark-frame measurement. The 108 starting pairs reuse six regions of
+one exposure. They do not represent independent camera trials.
+The large gap between repeating and changing patterns makes temporal
+noise a priority for future calibration. No hardware gain is established.
+
+With a local copy of [sample 2538](../evidence/hardware.json), run
+
+```sh
+.venv/bin/python -m tools.check_xh1_spatial artifacts/xh1-samples/2538.RAF
+```
+
+The command checks the file hash before interpreting its fixed layout.
+The protocol is in `d36d04c`. On Darwin 27.2.0 arm64 with Python 3.13.7
+and NumPy 2.5.5, two runs produced identical 6,912-row CSVs with SHA-256
+`9b68c0eea80e092a97e106fb9e78b9c324f0f69c7639788c8045a1d699eeacab`.
+An independent check used separate plane fits, crop indexing and stop
+logic with the same chart renderer and measurement function. All 320
+rows matched for seeds 227000, 227008, 227044, 227055 and 227107.
