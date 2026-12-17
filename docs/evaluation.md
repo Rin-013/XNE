@@ -2089,3 +2089,56 @@ of stationary holds or increased renewed reversals on stationary
 subjects and no wrong-direction continuations. Compare with the
 single-reading change alone, report post-stop results and test the
 longer exposure separately. Keep complete-loss and flat controls.
+
+### Early direct move results
+
+**The lens closed the gap sooner, but rarely caught a moving target.**
+One continuation began in the wrong direction. Keep the combined
+rule experimental. The [full results](../evidence/xh1-af-pursuit.csv)
+include both exposures. Each turn row below pools 400 trials with
+one-eighth-period exposure. Direct uses an early signed reading.
+Follow also permits one continuation.
+
+| Light and rule | In tolerance on 15–19 | Mean error on 15–19 | Recovery failures | Final holds |
+|---|---:|---:|---:|---:|
+| Normal, settled | 1.25% | 338.88 | 75 | 239 |
+| Normal, direct | 1.45% | 293.22 | 59 | 296 |
+| Normal, follow | 1.40% | 285.40 | 43 | 311 |
+| Dim, settled | 4.05% | 273.77 | 179 | 133 |
+| Dim, direct | 4.35% | 242.96 | 174 | 148 |
+| Dim, follow | 4.15% | 236.18 | 161 | 163 |
+
+Against settled feedback the combined rule reduced moving mean error
+by 53.48 units (95% paired interval 48.78 to 58.37) in normal light
+and 37.60 (33.41 to 41.78) in dim light. Time in tolerance gained
+only 0.15 percentage points (0 to +0.40) and 0.10 (−0.35 to +0.55).
+Final holds gained 18 points (+12.00 to +24.25) and 7.5 (+1.25 to
++13.75). Stationary holds and renewed reversals stayed unchanged.
+The flat control triggered no new drives.
+
+The same normal Gaussian turn (seed 114070, positive initial direction)
+produced a wrong-way continuation at both exposure lengths. The short
+exposure suggested another 42.13 units beyond 1534. The virtual subject
+had already moved back to 1524.95 by the earliest restart. The
+current rule checks reachability between measurements and misses
+the time between the last exposure and the start of the next drive.
+
+An exploratory upper bound on the shorter exposure also exposed a
+timing problem. The median first eligible capture was frame 16 in
+normal light and 15 in dim light. Starting at the first eligible
+decision, allow perfect knowledge, full acceleration and cruise,
+without braking or step limits. Even then only 16 of 400 normal
+cases could be within tolerance at frame 15, versus 292 at frame 19.
+This uses the unchanged path before the first decision. It says
+nothing about the speed of a physical lens.
+
+Reproduce at `9533618` in the same environment.
+
+```sh
+python -m tools.check_xh1_probe --pursuit --validation > artifacts/pursuit.csv
+cmp artifacts/pursuit.csv evidence/xh1-af-pursuit.csv
+```
+
+Two runs matched and the prior probe results reproduced. A separate
+calculation verified 19,200 paths and 120 rows. Local log SHA-256 is
+`4f7f38d0b1e66a49827d2ddefec9bf3fc9506749f3c2c2c6ed810a0e15d3956c`.
