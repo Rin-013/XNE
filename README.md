@@ -1,5 +1,12 @@
 # XNE — X-H1 Neural Engine
 
+> [!WARNING]
+> **Fujifilm may refuse repairs on cameras running custom software.** Installing unofficial camera software can void your warranty, permanently damage the camera, erase images or prevent future firmware updates.
+>
+> Fujifilm’s [U.S. notice of December 14, 2026](https://www.fujifilm-x.com/en-us/news/important-notice-regarding-software-modification-tools/) warns that even cameras within the warranty period may be refused warranty service. [Fujifilm Japan](https://www.fujifilm-x.com/ja-jp/news/important-notice-regarding-software-modification-tools/) also warns of possible repair refusal. Check the terms for your region. Do not count on paid repair or recovery.
+>
+> **Keep XNE offline. Do not install or flash it on a camera.**
+
 Open research into hardware-aware ML, predictive autofocus and computational photography on Fujifilm X-series cameras, starting with X-H1 / X-Processor Pro. GPL-3.0; unaffiliated with Fujifilm.
 
 **Host-only research prototype. No firmware image, device control, or measured real-camera gains.**
