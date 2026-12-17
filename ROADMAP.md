@@ -91,8 +91,11 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Test motion forecasts through arrival](docs/evaluation.md#arrival-forecast-results).
   The trend predictor reduced reversals after stopping. The neural
   model reduced moving error but could suggest motion at rest.
-- [ ] Test a zero-motion correction for the portable neural predictor
-  against the moving, stopping and hidden-reversal controls.
+- [x] [Test portable FocusNet at rest](docs/evaluation.md#zero-motion-results).
+  The gradual correction improved stationary accuracy but increased
+  direction changes after a stop. Keep it opt-in.
+- [ ] Test whether a longer observation history distinguishes slow drift
+  from noise at rest. Compare with the five-point line and alpha-beta filter.
 - [ ] Resolve repeated AF-C hunting and test sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

@@ -124,3 +124,31 @@ These are unlinked object measurements. The stack figures exclude caller
 state, interrupts and system services. The ARM objects were not executed
 locally. The build does not verify a camera ABI, memory budget or CPU
 availability.
+
+### Optional zero-motion correction
+
+`xne_predict_motion` wraps one `xne_predict` call. It reduces the
+predicted displacement for small net changes across two periods.
+The output equals the current position for zero net change and the raw
+prediction from 64 Q12 units onward. A reversal back to the starting
+position also has zero net change. Check freshness separately. When
+starting or resetting a track the replay pads unavailable increments
+with zeros, so the first prediction holds the current observation.
+The Q12 displacement rounds halves away from zero. The replay then
+rounds the final normalized position to virtual units with ties to even.
+The raw API remains the default. See the
+[stopped and moving controls](evaluation.md#zero-motion-results).
+
+The C and Python integer results matched on 132,321 feature vectors
+in the corrected replay. Both delays (1605 and 1919 in Q12 after
+horizon scaling) preserved all 4,097 constant positions. The host
+sanitizer run also checked 1,387 varying inputs with seed 74115.
+On the M2 with the same benchmark and weights as above, five alternating
+100,000-call runs at `-O2` gave 125 ns median for both paths. In the
+final set, p95 was 125 ns raw and 167 ns corrected. The largest observed
+times were 18,667 and 27,917 ns. Clock granularity and host scheduling
+limit the interpretation. Append `--motion` to the benchmark command
+above to exercise the wrapper. Output sums were 202815029 and 203040957,
+matching independent Python calculations. The Cortex-A7 compile check
+reported a 32-byte wrapper stack frame in addition to the predictor's
+188-byte frame. No target code was executed.

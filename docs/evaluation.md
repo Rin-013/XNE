@@ -810,3 +810,65 @@ slow motion and hidden changes separately. Measure the extra compute
 cost on the host. This is an observation-only check on the virtual
 chart. Repeated values can also mean stale input, so the deadline
 and freshness checks remain necessary.
+
+### Zero-motion results
+
+**Keep the correction opt-in.** It fixed the constant-input bias
+and improved stationary accuracy. It also made more direction changes
+after a stop. Neither method passed the replacement criteria.
+
+The [complete comparison](../evidence/xh1-af-motion.csv) contains
+14,000 synthetic cases and nine methods. The table counts trials
+within 32 virtual units on all three renders after arrival. Each
+stationary group has 500 cases. Other groups have 1,000 each.
+
+| Motion | Light | Raw fixed | Exact hold | Gradual correction | Latest observation |
+|---|---|---:|---:|---:|---:|
+| Still | Normal | 258 | 491 | 500 | 500 |
+| Still | Dim | 169 | 182 | 249 | 406 |
+| Stops early | Normal | 780 | 894 | 992 | 1,000 |
+| Stops early | Dim | 368 | 389 | 479 | 677 |
+| Original motion | Normal | 134 | 135 | 134 | 74 |
+| Original motion | Dim | 133 | 133 | 133 | 83 |
+| Slow drift | Normal | 396 | 413 | 457 | 307 |
+| Slow drift | Dim | 242 | 235 | 212 | 246 |
+
+The gradual correction cut stationary mean absolute error from 34.31
+to 0.28 in normal light and from 89.17 to 79.43 in dim light. However,
+after early stops, mean direction changes over the next 12 proposals
+rose from 2.088 to 2.330 in normal light and 5.015 to 5.150 in dim
+light. Coverage stayed at 12,000 and 10,993 respectively out of 12,000.
+The classical trend estimator averaged 0.006 and 1.420 changes. These
+are proposal changes while observing a fixed endpoint, not lens travel.
+
+On original motion in normal light, raw, exact and gradual mean
+errors were 78.11, 78.09 and 78.81. Their p95 errors were 210.00,
+216.93 and 217.96. The gradual-minus-raw mean difference was +0.70
+units (paired 95% interval +0.45 to +0.96). In dim light it was
++0.05 (−0.51 to +0.58). This used 2,000 bootstrap draws of 250 seeds
+with NumPy default_rng(76000), grouped as in the arrival comparison.
+The gradual method missed one early-reversal success in dim light
+and gained two on hidden dim reversals, where only four trials
+succeeded. A reversal after the final observation remains invisible.
+
+The strongest slow-drift methods were classical. The five-point
+line achieved 894 successes in normal light and alpha-beta achieved
+410 in dim light. A single correction based on the last two changes
+cannot reliably distinguish a noisy stop from slow drift.
+
+Reproduce at commit `f9f05d7` with the existing CPU checkpoint and
+the same environment as the arrival forecasts.
+
+```sh
+python -m tools.check_xh1_forecast --motion --validation --model artifacts/focusnet.pt
+```
+
+The first slow-drift generator mistakenly stopped the target at
+period five. Independent review caught this during validation. The
+corrected run kept the predictor and seeds unchanged, checked for
+continued motion across all three renders and reproduced all 12,000
+unaffected trials byte for byte. Only corrected results appear above.
+A separate calculation verified all 504 summary rows. A second run
+of the command above reproduced the CSV byte for byte. The local
+per-trial JSONL SHA-256 is
+`af82a6d046a325e88b97ff7a235fde83b8821f6d8891d26f65023d32395fefcb`.
