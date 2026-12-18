@@ -65,6 +65,8 @@ class DepartureTests(unittest.TestCase):
         for delta in (-128, -32.5, 0, 32.5, 128):
             self.assertEqual(self.observe(self.start("cap"), 2, 20, 35, delta),
                              max(-33, min(33, delta)))
+            self.assertEqual(self.observe(self.start("cap34"), 2, 20, 35, delta),
+                             max(-34, min(34, delta)))
         for change in ({"pose": 2}, {"x": 1023}, {"duration": .125}, {"used": 2}):
             self.assertEqual(self.observe(self.start("cap"), 2, 70, None, 128, **change), 128)
         c = self.start("cap")
@@ -76,6 +78,9 @@ class DepartureTests(unittest.TestCase):
             return ceil((Step(1+LAG, 1022, step).ready-2)*FRAME)
         rows = [r for _, _, r in rescans()]
         self.assertEqual(len(rows), 20)
+        earliest = min(r["read"]-r["frame"] for r in rows)
+        self.assertEqual(earliest-ready(34), 4633)
+        self.assertGreater(ready(35), earliest)
         for r in rows:
             self.assertLess(ready(33), r["read"]-r["frame"])
             self.assertGreater(ready(40), r["read"]-r["frame"])

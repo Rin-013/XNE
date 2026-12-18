@@ -12,13 +12,14 @@ from .integer_pursuit import IntegerPursuit
 from .xh1_loop import LAG, MAX_STEP, Step, UPPER
 
 RULES = ("native", "short", "lead", "cap")
+CAPS = {"cap": 33, "cap34": 34}
 
 
 class Departure:
     """Supplement a native hold only after consecutive centered views."""
 
     def __init__(self, rule):
-        if rule not in RULES:
+        if rule not in RULES and rule not in CAPS:
             raise ValueError("Unknown departure rule")
         self.rule = rule
         self.native = IntegerPursuit()
@@ -40,8 +41,9 @@ class Departure:
         quiet = self.quiet if self.previous == (frame-1, pose, position) else 0
         prior = self.forecast
         self.cancel()
-        if self.rule == "cap" and delta and quiet and duration == .5:
-            return max(-33, min(33, delta)), used
+        if self.rule in CAPS and delta and quiet and duration == .5:
+            limit = CAPS[self.rule]
+            return max(-limit, min(limit, delta)), used
         if phase is None:
             return delta, used
         if prior is not None:
@@ -66,7 +68,7 @@ class Departure:
             if abs(fine) <= 8:
                 self.previous = frame, pose, position
                 self.quiet = quiet+1
-            if self.rule == "cap" or quiet < 2 or abs(fine) < 28 or phase*fine <= 0:
+            if self.rule in CAPS or quiet < 2 or abs(fine) < 28 or phase*fine <= 0:
                 return delta, used
             distance = 33 if fine > 0 else -33
             last = False
@@ -84,7 +86,7 @@ class Departure:
         return distance, used
 
 
-def trial(texture, sensors, rule, speed, stop, warning, lateral=0):
+def trial(texture, sensors, rule, speed, stop, warning, lateral=0, *, initial=1022):
     """Render eight scored outputs. Neither the target nor the read enters the estimator."""
     import numpy as np
 
@@ -111,7 +113,7 @@ def trial(texture, sensors, rule, speed, stop, warning, lateral=0):
             return 0, result[1]
         return result
 
-    rows, steps = follow(1022, "temporal", read, weak="six", integrate=True,
+    rows, steps = follow(initial, "temporal", read, weak="six", integrate=True,
                          anchor=True, controller=decide)
     errors = [abs(x-target(i)) for i, (_, x) in enumerate(rows[2:10], 2)]
     held = int(any(max(errors[i:i+3]) <= 32 for i in range(5)))
@@ -125,7 +127,7 @@ def trial(texture, sensors, rule, speed, stop, warning, lateral=0):
     return first, (len(steps), turns, wrong, sum(errors), held, int(max(errors[-3:]) <= 32), excess)
 
 
-def report(output, start, renders):
+def report(output, start, renders, *, boundary=None):
     import numpy as np
 
     noise = read_pair(renders) if renders else correlated(start+200)
@@ -136,22 +138,28 @@ def report(output, start, renders):
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("seed contrast rule speed lateral warning stop early busy_read busy_mode "
                      "moves turns wrong error held final_three overshoot").split())
+    rules = RULES if boundary is None else ("native", *CAPS)
+    speeds = (-64, -56, -48, -40, -32, 32, 40, 48, 56, 64) if boundary is None else (-64, 64)
     for seed, pair in generated(start):
         sensors = [samples(bank, seed+100, False) for bank in (noise, noise*.5)]
         for contrast, image in zip((32, 8), pair):
-            for rule in RULES:
+            if boundary is not None and contrast != 32:
+                continue
+            for rule in rules:
                 args = np.asarray(image, float), sensors, rule
-                for speed in (-64, -56, -48, -40, -32, 32, 40, 48, 56, 64):
+                for speed in speeds:
                     prefix = None
                     for warning in (0, 1):
                         for stop in (0, 1):
-                            first, metrics = trial(*args, speed, stop, warning)
+                            first, metrics = trial(*args, speed, stop, warning, initial=boundary or 1022)
                             if prefix is not None and first != prefix:
                                 raise ValueError("Anticipated a stop or warning")
                             prefix = first
                             ready = ceil((first[-1].ready-3)*FRAME) if first else 0
                             writer.writerow((seed, contrast, rule, speed, 0, warning, stop, len(first),
                                              int(ready > read), int(ready > mode), *metrics))
+                if boundary is not None:
+                    continue
                 for shift in (-2, -1, 0, 1, 2):
                     first, metrics = trial(*args, 0, False, False, shift)
                     writer.writerow((seed, contrast, rule, 0, shift, 0, 0, len(first), "", "", *metrics))
@@ -161,5 +169,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=434000)
     parser.add_argument("--renders", type=Path, nargs=2)
+    parser.add_argument("--boundary", type=int, choices=(1022, 1024, 1026),
+                        help="compare native and capped launches at speed 64 from this position")
     args = parser.parse_args()
-    report(sys.stdout, args.seed, args.renders)
+    report(sys.stdout, args.seed, args.renders, boundary=args.boundary)
