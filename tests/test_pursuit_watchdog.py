@@ -4,10 +4,13 @@ import select
 import shutil
 import signal
 import socket
+import subprocess
 import unittest
 
+from tests.test_phase import stream
 from tools.check_xh1_sequence import drives
-from tools.pursuit_watchdog import FRAME, JOB, LIMIT, PAIR, RETURN, UNIT, WINDOW, PursuitWatchdog
+from tools.pursuit_watchdog import (FRAME, JOB, LIMIT, PAIR, RETURN, UNIT, WINDOW,
+                                    PursuitWatchdog, native_worker)
 
 ORIGIN = 1022*UNIT
 GUEST = ORIGIN-40*UNIT
@@ -133,6 +136,22 @@ class WatchdogTests(unittest.TestCase):
 @unittest.skipUnless(os.name == "posix" and not os.environ.get("XNE_RUNNER")
                      and shutil.which(os.environ.get("CC", "cc")), "native POSIX worker")
 class WorkerTests(unittest.TestCase):
+    def test_worker_protocol_and_private_history(self):
+        exe = native_worker()
+        faint = b"".join(JOB.pack(i, 1, ORIGIN, 4)+data
+                         for i, data in enumerate(stream(5, 12, 8), 1))
+        result = subprocess.run([exe], input=faint, capture_output=True, check=True)
+        self.assertEqual(list(RETURN.iter_unpack(result.stdout)),
+                         [(i, 0, 0) for i in range(1, 8)]+[(8, 6, 211*UNIT)])
+        # A new worker cannot combine the final frame with a previous session.
+        last = faint[-(JOB.size+PAIR):]
+        result = subprocess.run([exe], input=last, capture_output=True, check=True)
+        self.assertEqual(result.stdout, RETURN.pack(8, 0, 0))
+        for invalid in (last[:JOB.size-1], last[:-1], JOB.pack(1, 1, LIMIT+1, 4)+pulse()):
+            result = subprocess.run([exe], input=invalid, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, b"")
+
     def stage(self, w, frame, data, *, origin=ORIGIN, late=False):
         self.assertTrue(w.submit(frame, 1, origin, 4, data))
         # Wait only to stage the control outside the simulated clock.

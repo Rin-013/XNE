@@ -1,10 +1,15 @@
 """Single-owner watchdog for offline settled tracking. No camera or device I/O."""
+import atexit
 from contextlib import contextmanager
+from functools import lru_cache
 from math import ceil
+import os
+from pathlib import Path
 import socket
 import struct
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 from .integer_pursuit import IntegerPursuit, ROOT, UNIT
 from .xh1_live_view import FRAME
@@ -18,8 +23,20 @@ LIMIT = UPPER*UNIT
 WINDOW = round(LAG*FRAME)
 
 
+@lru_cache(maxsize=1)
+def native_worker():
+    """Build once before the replay. Only the executable survives a restart."""
+    folder = TemporaryDirectory(prefix="xne-pursuit-")
+    atexit.register(folder.cleanup)
+    exe = Path(folder.name) / "worker"
+    subprocess.run([os.environ.get("CC", "cc"), "-std=c99", "-O2", "-Wall", "-Wextra",
+                    "-Werror", "-Iruntime", "tools/pursuit_worker.c", "runtime/phase.c",
+                    "runtime/pursuit.c", "-o", exe], cwd=ROOT, check=True)
+    return exe
+
+
 def serve():
-    """Only this process owns the mutable history. Exit on any incomplete job."""
+    """Python reference worker for host comparisons."""
     tracker = IntegerPursuit()
     while packet := sys.stdin.buffer.read(JOB.size+PAIR):
         if len(packet) != JOB.size+PAIR:
@@ -60,7 +77,7 @@ class PursuitWatchdog:
         """Start and reap outside simulated time. Never recycle a channel."""
         if self.aborted or self.running or self.pending is not None:
             raise RuntimeError("Cannot start another pursuit worker")
-        command = command or [sys.executable, "-m", "tools.pursuit_watchdog"]
+        command = command or [native_worker()]
         local, peer = socket.socketpair()
         with local, peer:
             local.setblocking(False)
