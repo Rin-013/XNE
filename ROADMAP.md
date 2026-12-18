@@ -357,9 +357,15 @@ Only offline work is currently authorized.
 - [x] [Run predictive tracking in the ARM simulation](docs/embedded-runtime.md#predictive-tracking-on-arm).
   The controller drove 943 virtual moves in 576 trials, preserving the
   Python scores and the known losses after some direction changes.
-- [ ] Test the controller with late and interrupted results, independent
-  fallback and fresh observations after recovery. Bound storage and
-  execution time for the complete tracking loop.
+- [x] [Interrupt predictive tracking and recover from fresh inputs](docs/embedded-runtime.md#interrupting-predictive-tracking).
+  A separate Mac owner retained the fallback at 49 ARM instruction
+  stops. The next observation used a fresh worker. Real guest behavior
+  after an interruption is still unknown.
+- [x] [Reduce timeouts in the ARM tracking simulation](docs/embedded-runtime.md#tracking-instruction-budgets).
+  At one million instructions per observation, the measured cases
+  recovered all 11 lost moves. At 700,000, 25 calls still timed out.
+- [ ] Bound storage and execution time for the complete tracking loop,
+  including scheduling, input transfer, recovery and the independent owner.
   Actual signal access, calibration and target resources remain unknown.
 - [x] [Interrupt the ARM selector during replay](docs/embedded-runtime.md#interrupting-the-arm-selector).
   An independent Mac process kept the guest position at 254 interruption

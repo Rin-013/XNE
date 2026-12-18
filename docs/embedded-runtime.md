@@ -1038,3 +1038,72 @@ input 6,144 bytes. Soft-float ARM code used 1,904 bytes for pursuit
 and 4,648 for phase. These are sampled resource measurements. Late
 results, interrupted state updates, stock fallback and recovery still
 need independent checks before any consideration of deployment.
+
+### Interrupting predictive tracking
+
+At `84fb98f` the [host watchdog](../tools/pursuit_watchdog.py) owns
+the original virtual destination. A separate process owns the entire
+controller history. Only the current pair and its acquisition metadata
+go to the worker. The owner accepts one complete reply for that frame
+before launch. At launch it checks pose, position, absolute travel and
+distance from the guest destination. Both differences are limited to
+256 virtual units. The next exposure must start after settling.
+
+A timely abstention or zero correction preserves the guest request.
+If the lens stays put, the worker can keep the rejected frames needed
+for a weak-signal retry. A timeout, incomplete reply or failed check
+closes the channel. The owner makes its decision without waiting for
+the worker and reaps it outside simulated time. The next worker starts
+with empty history. Replacing it cannot rewind the frame counter, clear
+a manual abort or shorten a move in progress.
+
+Run `python -m unittest tests.test_pursuit_watchdog -v` on the Mac.
+The native tests include a suspended process and the first archived
+origin and destination from the move profile. The signal and timing
+are synthetic. These tests do not predict the next firmware request.
+
+The local Cortex-A7 Unicorn adapter forwarded only completed calls
+that reached the return address, restored the stack and agreed with
+native C. On each build, 49 instruction stops covered fine correction,
+velocity history, wraparound in the five-pair buffer and a predicted
+move. Twelve stops occurred after the output write, including four
+with a nonzero proposal. All 49 retained the fallback. Four deadline
+ties, four late decisions and four process suspensions also fell back.
+Fresh workers passed all 61 recovery sequences. Four manual aborts
+stayed latched. In the velocity control, retaining the old reading
+projected 235.28 units. Starting fresh correctly returned 103.
+
+### Tracking instruction budgets
+
+The [per-trial measurements](../evidence/xne-arm-pursuit-budgets.csv)
+cover two generated textures (355000 and 355001), both contrast levels
+and all four motion profiles from the six-frame experiment. Use the
+same noise bank seeded with 355200, gain 0.125 and full frame delivery.
+Each row is a closed-loop run. Timeouts hold the current virtual position.
+Recovery counts a completed observation after a timeout, including an
+abstention. Three original runs timed out on their last call with no
+further opportunity to recover.
+
+| Build | Instructions allowed per call | Calls | Timeouts | Moves | Missed frames |
+|---|---:|---:|---:|---:|---:|
+| Original | 2,000,000 | 720 | 0 | 32 | 142 |
+| Optimized | 2,000,000 | 720 | 0 | 32 | 142 |
+| Original | 1,000,000 | 738 | 14 | 21 | 183 |
+| Optimized | 1,000,000 | 720 | 0 | 32 | 142 |
+| Original | 700,000 | 738 | 62 | 21 | 186 |
+| Optimized | 700,000 | 738 | 25 | 21 | 183 |
+
+At `bc5f5ca` the matcher summed each pooled pixel once before computing
+horizontal differences and processed the correlation in groups of four.
+Across the same 720 unrestricted calls, instructions fell 16.9% from
+455,123,356 to 378,370,939. The largest observed call fell from
+1,138,925 to 971,096. The soft-float phase object grew from 4,648 to
+5,996 code bytes and observed adapter stack depth rose from 1,360 to
+1,416 bytes. The controller state and input sizes were unchanged.
+The four native replay reports covering 576 trials matched the previous
+build byte for byte.
+
+These cutoffs are experimental. Successful replies were staged one
+simulated tick before launch. Counts exclude the Mac owner, process
+startup, IPC and cleanup. They cannot establish worst-case execution
+time, available camera memory, stock AF-C fallback or hardware recovery.
