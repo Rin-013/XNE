@@ -1926,3 +1926,12 @@ scales and a mismatch in the simulated pupil shape. Keep the estimator
 on the original disc. Preserve the native default until there is
 evidence beyond the simulated optics. No physical calibration or
 new firmware signal is assumed.
+
+For the stress panel, use both signs of speeds 32, 48 and 64 at
+higher contrast with the warning. Pair steady motion and a stop
+at 2.5. Compare the capped baseline, Slow and both fit thresholds.
+Change one condition at a time from the matched disc. Scale radius
+by 0.9 or 1.1, replace the disc with a square pupil sampled on the
+same grid, or add horizontal drift of a quarter pixel or one pixel
+per period. Apply fractional drift by linear interpolation at the
+end of each exposure. Also include a noiseless matched control.
