@@ -189,6 +189,64 @@ class WatchdogTests(unittest.TestCase):
             self.assertEqual(w.decide(0, WINDOW, 1, ORIGIN, GUEST), (GUEST, False))
             self.assertIsNone(w.channel)
 
+    def test_mode_preempts_staged_or_partial_work_including_deadline_ties(self):
+        packet = RETURN.pack(1, 1, 103*UNIT)
+        for tick in (WINDOW-1, WINDOW):
+            for replies in (0, 1, 2):
+                w = self.staged()
+                for peer in self.peers[:replies]:
+                    peer.sendall(packet)
+                self.assertEqual(w.collect(1), replies == 2)
+                self.assertTrue(w.yield_to_guest(tick))
+                self.assertIsNone(w.pending)
+                self.assertEqual(w.replies, [None, None])
+                self.assertFalse(w.collect(tick))
+                self.assertIsNone(w.decide(0, WINDOW, 1, ORIGIN, GUEST))
+                self.assertFalse(w.submit(1, 1, ORIGIN, 4, pulse()))
+                self.assertIsNone(w.pending)
+                with self.assertRaises(RuntimeError), w.worker():
+                    pass
+                self.assertFalse(w.aborted)
+
+    def test_confirmation_cannot_use_an_old_pose_or_unmatched_reply(self):
+        for start, end, tick, pose, origin in (
+                (WINDOW, FRAME, 2*FRAME, 2, GUEST), (FRAME, FRAME, 2*FRAME, 2, GUEST),
+                (FRAME, 2*FRAME, 2*FRAME, 2, GUEST), (FRAME, 2*FRAME, 3*FRAME, 1, GUEST),
+                (FRAME, 2*FRAME, 3*FRAME, 2, GUEST+1), (FRAME, 2*FRAME, 3*FRAME, True, GUEST)):
+            w = self.staged()
+            self.assertTrue(w.yield_to_guest(WINDOW-1))
+            self.assertTrue(w.yield_to_guest(WINDOW))
+            self.assertFalse(w.confirm_guest(tick, pose, origin, start=start, end=end, destination=GUEST))
+            self.assertIsNotNone(w.handoff)
+            self.assertFalse(w.submit(4, 2, GUEST, 4, pulse()))
+            self.assertIsNone(w.pending)
+
+    def test_confirmation_pins_new_pose_and_strict_exposure_start(self):
+        for offset, pose, origin, ok in ((0, 2, ORIGIN, False), (-1, 1, ORIGIN, False),
+                                         (-1, 2, GUEST, False), (-1, 2, ORIGIN, True)):
+            w = self.staged()
+            self.assertTrue(w.yield_to_guest(WINDOW))
+            # A return to the same numeric position is still a fresh pose.
+            reply = 4*FRAME-FRAME//2+offset
+            self.assertTrue(w.confirm_guest(reply, 2, ORIGIN, start=FRAME, end=3*FRAME,
+                                            destination=ORIGIN))
+            self.attach(w)
+            self.assertEqual(w.submit(4, pose, origin, 4, pulse()), ok)
+
+    def test_handoff_cannot_clear_abort_or_undo_committed_motion(self):
+        w = self.staged()
+        self.assertTrue(w.yield_to_guest(WINDOW))
+        w.abort()
+        self.assertFalse(w.confirm_guest(3*FRAME, 2, GUEST, start=FRAME, end=2*FRAME,
+                                         destination=GUEST))
+        self.assertTrue(w.aborted)
+        w = self.staged(RETURN.pack(1, 1, 103*UNIT))
+        self.assertTrue(w.collect(1))
+        self.assertTrue(w.decide(0, WINDOW, 1, ORIGIN, GUEST)[1])
+        self.assertFalse(w.yield_to_guest(WINDOW+1))
+        self.assertTrue(w.aborted)
+        self.assertEqual(w.expected, (1, ORIGIN+103*UNIT, True))
+
     def test_guest_move_survives_timeout_hold_and_worker_replacement(self):
         for packet in (None, RETURN.pack(1, 0, 0), RETURN.pack(1, 1, 0)):
             for frame, pose, origin, ok in ((1, 2, GUEST, False), (2, 1, GUEST, False),
@@ -222,6 +280,24 @@ class WatchdogTests(unittest.TestCase):
 @unittest.skipUnless(os.name == "posix" and not os.environ.get("XNE_RUNNER")
                      and shutil.which(os.environ.get("CC", "cc")), "native POSIX worker")
 class WorkerTests(unittest.TestCase):
+    def test_recorded_rescans_with_native_workers(self):
+        from collections import Counter
+        from tests.replay_rescan import replay
+        rows = list(replay())
+        self.assertEqual(len(rows), 80)
+        for case in ("ready", "hold", "stall", "read"):
+            group = [r for r in rows if r[1] == case]
+            self.assertEqual(len({r[0] for r in group}), 11)
+            self.assertEqual(sum(r[2] == 2 for r in group), 9)
+            trigger = 3 if case == "read" else 4
+            self.assertTrue(all(r[5] > 0 and (r[trigger] <= 0) == (r[6] == "preempted")
+                                for r in group))
+            counts = Counter(r[6] for r in group)
+            if case == "read":
+                self.assertEqual(counts, {"preempted": 20})
+            else:
+                self.assertEqual(counts, {"preempted": 16, "diverged" if case == "ready" else "held": 4})
+
     def test_verifier_launch_failure_reaps_primary_and_allows_retry(self):
         w = PursuitWatchdog()
         exe = native_worker()

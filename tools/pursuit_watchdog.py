@@ -78,6 +78,7 @@ class PursuitWatchdog:
         self.running = self.aborted = False
         self.settled = None
         self.expected = None
+        self.handoff = None
 
     def _retire(self):
         # The lens keeps moving even when the process disappears.
@@ -91,13 +92,52 @@ class PursuitWatchdog:
         self.aborted = True
         self._retire()
 
+    def yield_to_guest(self, tick):
+        """Yield to a guest scan before any same-tick tracking decision.
+
+        This cancels only uncommitted work. The replay must stop if an
+        earlier drive is still underway. Guest drives run independently.
+        """
+        if not self._advance(tick) or self.aborted:
+            return False
+        if self.settled is not None and tick < self.settled:
+            self.abort()
+            return False
+        previous = self.pending or self.expected
+        old_pose = previous[0] if previous else None
+        if self.handoff is not None:
+            _, old_pose = self.handoff
+        self.handoff = tick, old_pose
+        self.pending = None
+        self._retire()
+        return True
+
+    def confirm_guest(self, tick, pose, position, *, start, end, destination):
+        """Resume only after a later archived drive and its matching reply.
+
+        The caller supplies the guest command and independent feedback.
+        Neither worker may provide the timing or establish a new pose.
+        """
+        if not self._advance(tick) or self.aborted or self.handoff is None or self.running:
+            return False
+        since, old_pose = self.handoff
+        if (type(start) is not int or type(end) is not int or not since < start < end < tick
+                or type(pose) is not int or not 0 < pose < 2**32 or pose == old_pose
+                or type(destination) is not int or not 0 <= destination <= LIMIT
+                or type(position) is not int or position != destination):
+            return False
+        self.handoff = None
+        self.settled = tick+1  # Exposure must start strictly after confirmation.
+        self.expected = pose, position, False
+        return True
+
     @contextmanager
     def worker(self, command=None):
         """Run a primary and a private native replica outside the owner.
         Their histories start and end together. Only the owner knows the
         guest destination. The replica cannot detect shared model errors.
         """
-        if self.aborted or self.running or self.pending is not None:
+        if self.aborted or self.running or self.pending is not None or self.handoff is not None:
             raise RuntimeError("Cannot start another pursuit worker")
         native = [native_worker()]
         # Stop both children before waiting for either. Also clean up
@@ -114,7 +154,7 @@ class PursuitWatchdog:
                 self.running = False
 
     def _advance(self, tick):
-        if type(tick) is not int or tick < self.tick:
+        if type(tick) is not int or tick < 0 or tick < self.tick:
             self.abort()
             return False
         self.tick = tick
@@ -128,6 +168,10 @@ class PursuitWatchdog:
 
     def submit(self, frame, pose, origin, duration, data):
         """Dispatch at exposure end. Even on failure, decide at the deadline."""
+        if self.handoff is not None:
+            # No new fallback belongs to us while the guest owns the lens.
+            self._advance(frame*FRAME if type(frame) is int else None)
+            return False
         if (self.pending is not None or type(frame) is not int or
                 not self.frame < frame < 2**32-1):
             self.abort()

@@ -12,6 +12,11 @@ HISTORY = ("minus3", "minus2", "minus1", "current")
 
 
 def events(path=EVENTS):
+    for run, _, row in rescans(path):
+        yield run.split("_")[0], row
+
+
+def rescans(path=EVENTS):
     """Join on run and request, including both decisions for the same scene."""
     with path.open() as file:
         for (scan, *_), row in zip(observations(), csv.DictReader(file), strict=True):
@@ -39,7 +44,7 @@ def events(path=EVENTS):
             error = r["current"] - track_target(profile, f)
             if r["score"] != grating_score(error, disc=profile.startswith("delayed-")):
                 raise ValueError("Contrast disagrees with virtual target")
-            yield profile, r
+            yield run, scan["guest"], r
 
 
 def position(row, tick):
