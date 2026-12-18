@@ -403,6 +403,11 @@ Only offline work is currently authorized.
   Mac replay. Four launched too soon. Yielding at the contrast read
   canceled all 20, but may also suppress useful tracking. All nine
   paired runs resumed after a fresh position reply in the stall test.
+- [x] [Test later tracking exposures](docs/embedded-runtime.md#offset-results).
+  Both offsets caught all 20 immediate rescan signals and preserved all
+  20 simulated corrections without a rescan. Three-frame holds on
+  higher-contrast moving targets fell from 29 of 64 to four and zero.
+  Keep the original timing.
 - [ ] Bound storage and execution time for the complete tracking loop,
   including scheduling, input transfer, recovery and the independent owner.
   Actual signal access, calibration and target resources remain unknown.

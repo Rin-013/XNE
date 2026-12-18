@@ -1403,3 +1403,86 @@ original output ticks for every offset. Count moving error, holds
 ending before the stop, later misses and reversals. Test mixed
 exposures across occlusion boundaries. Keep sampling changes off
 by default. There is no ordinary-read control from a camera.
+
+#### Offset results
+
+**Keep the original tracking schedule.** Both offsets covered every
+rescan mode with immediate delivery. On higher-contrast moving targets
+the smaller offset lost 26 of the original 29 three-frame holds and
+gained one new hold. No schedule held a faint moving target.
+
+The [event replay](../tests/replay_phase.py) at `c500dcc` starts a
+separate pair of native workers at each confirmed position. Guest
+takeover wins ties against dispatch, collection and launch. The
+[timing counts](../evidence/xne-pursuit-phase.csv) give cancellations
+at each stage and the remaining launches. The table counts cancellations
+out of 20 for each signal. A cancellation is desirable on a rescan and
+a lost opportunity in the ordinary control.
+
+| Event delivered to the owner | Original | +50,000 ticks | +100,000 ticks |
+|---|---:|---:|---:|
+| Mode immediately | 16 | 20 | 20 |
+| Mode after 25,000 ticks | 0 | 20 | 20 |
+| Mode after 50,000 ticks | 0 | 16 | 20 |
+| Drive alone, immediately | 0 | 16 | 20 |
+| Ordinary control, yield on read | 20 | 20 | 20 |
+| Ordinary control, wait for mode | 0 | 0 | 0 |
+
+At +100,000 ticks, 16 immediate mode events preceded collection.
+All ordinary reads preceded the second exposure's end. The two ordinary
+controls share the same read and the same synthetic +42 proposal.
+The replay omits both mode and drive on those branches. This verifies
+the owner's event ordering. It supplies no estimate of how often a
+physical camera reads contrast without scanning.
+
+#### Tracking cost on fixed output ticks
+
+The [motion results](../evidence/xne-pursuit-phase-motion.csv) use
+256 simulated sequences per schedule. Each noise source supplies 16
+textures at two contrasts on four trajectories. Half-period exposures
+use half the short-exposure noise amplitude. Each of eight hidden
+shutter samples contributes a uniform 128 before gain and noise.
+The two native workers must agree before moving. Leave enough time
+for a full 256-unit move and pause before release, even for a short
+proposal. In these trials the lens stayed still on fixed scenes. No
+move went in the wrong direction or began from a fully or partly
+hidden exposure.
+
+| Offset in ticks | Moving holds / 128 | Moving error sum | Later misses | Reversals | Trials with fewer / more misses |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 29 | 124,547 | 2,607 | 62 | — |
+| 50,000 | 4 | 123,533 | 2,654 | 59 | 21 / 64 |
+| 100,000 | 0 | 125,573 | 2,683 | 64 | 19 / 71 |
+
+The moving columns score the outbound leg once on the move profile
+and the return once on reverse. Sum absolute errors over eight samples
+per leg. A hold requires three consecutive errors within 32 before the
+eighth sample. Later misses cover the 32 outputs from visibility through
+release on every profile. The zero-offset results agreed with the
+separate in-process integer replay on moves, reversals, misses, final
+error and moving scores in all 256 trials.
+
+For texture 432001 the first move starts 2.2 periods after motion
+begins, from 1022. At the third output the target is 1168. The first
+three in-tolerance errors are −31, +27 and −21. Shifting by 50,000
+ticks makes them −48, +32 and −16, even though the final error drops
+from 18 to 5. At the assumed acceleration of 360, the greatest possible
+displacement by output three is `180 × (0.8 − offset / 800000)²` when
+launching from rest after sample two. Reaching 113.5 units before
+rounding allows at most 4,739 extra ticks. The last four mode events
+need 13,093. A fixed delay cannot satisfy both constraints for this
+launch. Changing the forecast distance alone cannot recover that sample.
+
+These are Mac replay results with independent exposure timing, synthetic
+views and no live firmware or hardware. To reproduce the motion table,
+group each source by contrast, profile and offset. Sum the metrics and
+compare misses to offset zero on the same texture. Use the two local
+TIFFs in the same order as the previous [low-light trials](evaluation.md#three-frame-motion-results).
+
+```sh
+.venv/bin/python -m tests.replay_phase > artifacts/phase-timing.csv
+cmp artifacts/phase-timing.csv evidence/xne-pursuit-phase.csv
+.venv/bin/python -m tests.replay_phase --motion
+.venv/bin/python -m tests.replay_phase --renders third.tif fourth.tif
+.venv/bin/python -m unittest tests.test_pursuit_watchdog -v
+```
