@@ -28,6 +28,8 @@ class Departure:
     def cancel(self):
         self.quiet = 0
         self.previous = self.forecast = None
+        self.clipped = False
+        self.measurement = None
 
     def __call__(self, frame, pose, position, duration, pair):
         delta, used = self.native(frame, pose, position, duration, pair)
@@ -41,8 +43,11 @@ class Departure:
         quiet = self.quiet if self.previous == (frame-1, pose, position) else 0
         prior = self.forecast
         self.cancel()
+        if phase is not None:
+            self.measurement = phase, fine
         if self.rule in CAPS and delta and quiet and duration == .5:
             limit = CAPS[self.rule]
+            self.clipped = abs(delta) > limit
             return max(-limit, min(limit, delta)), used
         if phase is None:
             return delta, used
@@ -86,23 +91,30 @@ class Departure:
         return distance, used
 
 
-def trial(texture, sensors, rule, speed, stop, warning, lateral=0, *, initial=1022):
-    """Render eight scored outputs. Neither the target nor the read enters the estimator."""
+def scene(texture, sensors, speed, stop, lateral):
+    """Output one is at frame two. Reserve a separate noise tile for a short extra view."""
     import numpy as np
 
-    tracker = Departure(rule)
-
     def target(t):
-        return 1024+speed*max(0, min(1 if stop else 8, t-1))
+        return 1024+speed*max(0, min(stop or 8, t-1))
 
     def read(frame, points):
         if frame > 8:
             return None
         views = render(texture, [target(t)-x for t, x in points], scale=DISC)
         if lateral:
-            views = np.roll(views, lateral*max(0, frame-1), axis=2)
+            views = np.roll(views, round(lateral*max(0, frame-1)), axis=2)
         sensor = sensors[int(points[0][0] < frame-.125)]
-        return sensor(views, None, frame, .125)
+        index = int(frame) if int(frame) == frame else 9+int(frame)
+        return sensor(views, None, index, .125)
+
+    return target, read
+
+
+def trial(texture, sensors, rule, speed, stop, warning, lateral=0, *, initial=1022):
+    """Render eight scored outputs. Neither the target nor the read enters the estimator."""
+    tracker = Departure(rule)
+    target, read = scene(texture, sensors, speed, stop, lateral)
 
     def decide(frame, *args):
         result = tracker(frame, *args)
@@ -115,16 +127,20 @@ def trial(texture, sensors, rule, speed, stop, warning, lateral=0, *, initial=10
 
     rows, steps = follow(initial, "temporal", read, weak="six", integrate=True,
                          anchor=True, controller=decide)
-    errors = [abs(x-target(i)) for i, (_, x) in enumerate(rows[2:10], 2)]
+    first = [s for s in steps if s.start <= 2+LAG]
+    return first, scores(steps, target, speed, stop, [x for _, x in rows[2:10]])
+
+
+def scores(steps, target, speed, stop, positions):
+    errors = [abs(x-target(i)) for i, x in enumerate(positions, 2)]
     held = int(any(max(errors[i:i+3]) <= 32 for i in range(5)))
     turns = sum(a.delta*b.delta < 0 for a, b in zip(steps, steps[1:]))
     wrong = sum(s.delta*(target(s.start)-s.origin) <= 0 for s in steps)
     excess = ""
     if stop:
         sign = 1 if speed > 0 else -1
-        excess = round(max([0]+[sign*(s.origin+s.delta-target(2)) for s in steps]), 4)
-    first = [s for s in steps if s.start <= 2+LAG]
-    return first, (len(steps), turns, wrong, sum(errors), held, int(max(errors[-3:]) <= 32), excess)
+        excess = round(max([0]+[sign*(s.origin+s.delta-target(1+stop)) for s in steps]), 4)
+    return len(steps), turns, wrong, sum(errors), held, int(max(errors[-3:]) <= 32), excess
 
 
 def report(output, start, renders, *, boundary=None):

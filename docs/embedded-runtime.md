@@ -1785,3 +1785,26 @@ Only shorten travel. Limit once, on the next frame at the same pose.
 Do not change the schedule or add an exposure. Include no-warning
 controls. Retain the moving errors and lost holds beside the stop
 results, even if a shorter move eliminates overshoot.
+
+#### Shorten only after evidence of slowing
+
+With the warning present, resetting after a canceled correction on
+442000 and 443000 raised late-stop recoveries from 16 to 302 of 320.
+Moving holds fell from 31 to zero. On the generated subset, velocity
+ratios from three observations overlapped across stops and continuing
+subjects. Test whether that weak signal can preserve moving holds.
+
+Use fresh seeds 444000 and 445000. Compare native, cap34 and reset
+against two selective rules. Require three consecutive long single-pair
+observations at the same pose, with the middle move vetoed. Use the
+gradient on the first when available, otherwise phase. Use phase for
+the next two. Require initial motion of at least 20 in the proposed
+direction. If the latest change is below seven eighths of the previous
+change, trim only the projected lead. A stricter control requires a
+drop below three quarters. Neither rule may lengthen a step, override
+a reversal, change a hold or reuse the comparison on another frame.
+
+Add a stop at output three. That stop occurs after every sample used
+by the first post-veto decision. Compare paired prefixes through its
+launch and report the cost on subjects still moving. Use the previous
+no-warning, lateral and faint controls.
