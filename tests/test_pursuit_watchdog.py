@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from tests.test_phase import stream
 from tools.check_xh1_sequence import drives
-from tools.pursuit_watchdog import (FRAME, JOB, LIMIT, PAIR, RETURN, UNIT, WINDOW,
+from tools.pursuit_watchdog import (FRAME, JOB, LIMIT, PAIR, READ_PAUSE, RETURN, UNIT, WINDOW,
                                     PursuitWatchdog, native_worker)
 
 ORIGIN = 1022*UNIT
@@ -50,6 +50,45 @@ class WatchdogTests(unittest.TestCase):
             if packet is not None:
                 peer.sendall(packet)
         return w
+
+    def test_read_requires_a_whole_fresh_exposure_even_after_restart(self):
+        for duration in (1, 4):
+            for shift in (-1, 0, 1):
+                w = PursuitWatchdog(phase=FRAME//8)
+                tick = w.capture_tick(2)
+                start = tick-duration*(FRAME//8)
+                self.attach(w)
+                self.assertTrue(w.observe_contrast(1))
+                self.assertTrue(w.observe_contrast(start-READ_PAUSE+shift))
+                w._retire()
+                peers = self.attach(w)
+                self.assertTrue(w.submit(2, 1, ORIGIN, duration, pulse(lag=1)))
+                for peer in peers:
+                    peer.sendall(RETURN.pack(3, 1, 103*UNIT))
+                self.assertTrue(w.collect(tick+1))
+                expected = (ORIGIN+103*UNIT, True) if shift < 0 else (ORIGIN, False)
+                self.assertEqual(w.decide(2, tick+WINDOW, 1, ORIGIN, ORIGIN), expected)
+
+    def test_read_never_masks_guest_travel_fault_or_handoff(self):
+        for packet in (None, RETURN.pack(1, 1, 103*UNIT)):
+            w = self.staged(packet)
+            self.assertEqual(w.collect(1), packet is not None)
+            self.assertTrue(w.observe_contrast(WINDOW))
+            self.assertEqual(w.decide(0, WINDOW, 1, ORIGIN, GUEST), (GUEST, False))
+            self.assertIsNone(w.channel)
+            self.assertGreater(w.settled, WINDOW)
+            self.assertTrue(w.observe_contrast(WINDOW+1))
+            self.assertFalse(w.yield_to_guest(WINDOW+2))
+            self.assertTrue(w.aborted)
+        w = self.staged(RETURN.pack(1, 1, 103*UNIT))
+        self.assertTrue(w.observe_contrast(1))
+        self.assertTrue(w.collect(2))
+        self.assertTrue(w.yield_to_guest(3))
+        self.assertFalse(w.observe_contrast(FRAME))
+        self.assertIsNone(w.decide(0, FRAME, 1, ORIGIN, ORIGIN))
+        self.assertIsNotNone(w.handoff)
+        self.assertFalse(w.observe_contrast(FRAME-1))
+        self.assertTrue(w.aborted)
 
     def test_phase_moves_capture_and_deadline_together(self):
         for invalid in (-1, True, .125, FRAME-WINDOW):
@@ -309,6 +348,29 @@ class WatchdogTests(unittest.TestCase):
 @unittest.skipUnless(os.name == "posix" and not os.environ.get("XNE_RUNNER")
                      and shutil.which(os.environ.get("CC", "cc")), "native POSIX worker")
 class WorkerTests(unittest.TestCase):
+    def test_read_veto_drops_the_proposal_and_uses_the_next_view(self):
+        for fresh in (pulse(), pulse(lag=-1), pulse(48)):
+            w = PursuitWatchdog()
+            with w.worker():
+                for frame in (0, 1):
+                    self.stage(w, frame, pulse(48))
+                    deadline = frame*FRAME+WINDOW
+                    if frame:
+                        self.assertTrue(w.observe_contrast(deadline))
+                        self.assertEqual(w.replies[0], RETURN.pack(2, 1, 42*UNIT))
+                    self.assertEqual(w.decide(frame, deadline, 1, ORIGIN, ORIGIN), (ORIGIN, False))
+                self.stage(w, 2, fresh)
+                dest, changed = w.decide(2, 2*FRAME+WINDOW, 1, ORIGIN, ORIGIN)
+                if fresh == pulse(lag=-1):
+                    self.assertTrue(changed)
+                    self.assertLess(dest, ORIGIN)
+                else:
+                    self.assertEqual((dest, changed), (ORIGIN, False))
+                if fresh == pulse(48):
+                    self.stage(w, 3, fresh)
+                    self.assertEqual(w.decide(3, 3*FRAME+WINDOW, 1, ORIGIN, ORIGIN),
+                                     (ORIGIN+42*UNIT, True))
+
     def test_shifted_captures_preserve_original_scoring_times(self):
         try:
             import numpy as np
@@ -341,6 +403,19 @@ class WorkerTests(unittest.TestCase):
                 self.assertEqual(decision(row, phase, trigger), expected)
             self.assertEqual(decision(row, phase, row["mode"]), "before_reply" if phase == FRAME//8
                              else "before_launch")
+
+    def test_read_slack_and_ordinary_recovery(self):
+        from tests.replay_phase import decision, rescans
+        rows = [r for _, _, r in rescans()]
+        late = [r for r in rows if r["mode"] > r["frame"]+WINDOW]
+        self.assertEqual(len(late), 4)
+        for row in late:
+            tied = row["read"]+99464
+            self.assertEqual(tied, row["frame"]+WINDOW)
+            for signal in ("mode", "drive"):
+                self.assertEqual(decision(row, 0, row[signal], read=tied), "paused")
+                self.assertEqual(decision(row, 0, row[signal], read=tied+1), "launched")
+            self.assertEqual(decision(row, 0, None, read=tied), "resumed")
 
     def test_recorded_rescans_with_native_workers(self):
         from collections import Counter

@@ -21,6 +21,7 @@ RETURN = struct.Struct("<2Ii")
 PAIR = 2*48*64
 LIMIT = UPPER*UNIT
 WINDOW = round(LAG*FRAME)
+READ_PAUSE = FRAME//4  # Assumed warning interval in the offline replay.
 
 
 @lru_cache(maxsize=1)
@@ -83,6 +84,8 @@ class PursuitWatchdog:
         self.settled = None
         self.expected = None
         self.handoff = None
+        self._read_until = None
+        self._exposure_start = None
 
     def capture_tick(self, frame):
         """End of this session's exposure, on the unshifted guest clock."""
@@ -99,6 +102,17 @@ class PursuitWatchdog:
     def abort(self):
         self.aborted = True
         self._retire()
+
+    def observe_contrast(self, tick):
+        """Temporarily veto tracking on a read, without inferring a scan.
+
+        Deliver before a same-tick decision. Only a later, entirely fresh
+        exposure may qualify. A read cannot clear a handoff or stop travel.
+        """
+        if not self._advance(tick) or self.aborted or self.handoff is not None:
+            return False
+        self._read_until = tick + READ_PAUSE
+        return True
 
     def yield_to_guest(self, tick):
         """Yield to a guest scan before any same-tick tracking decision.
@@ -196,7 +210,8 @@ class PursuitWatchdog:
             self._retire()
             return False
         # Replacing a worker cannot shorten a move already in progress.
-        if self.settled is not None and tick-duration*(FRAME//8) < self.settled:
+        self._exposure_start = tick-duration*(FRAME//8)
+        if self.settled is not None and self._exposure_start < self.settled:
             self._retire()
             return False
         if not self._at_pose(pose, origin):
@@ -286,6 +301,9 @@ class PursuitWatchdog:
         if (abs(guest-origin) > MAX_STEP*UNIT or tick != deadline or delta is None or
                 (delta and abs(origin+delta-guest) > MAX_STEP*UNIT)):
             self._retire()
+            delta = None
+        elif self._read_until is not None and self._exposure_start <= self._read_until:
+            # Retain valid observations at this pose, never queue a move.
             delta = None
         destination = origin+delta if delta else guest
         travel = destination-origin

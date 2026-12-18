@@ -15,12 +15,14 @@ from tools.xh1_loop import MAX_STEP, Step
 PHASES = (0, FRAME//16, FRAME//8)
 
 
-def decision(row, phase, trigger):
+def decision(row, phase, trigger, *, read=None):
     """Fork once at a confirmed approach. No later archive after a change."""
     owner = PursuitWatchdog(phase=phase)
     frame = row["frame"]//FRAME
     tick = owner.capture_tick(frame)
     ready, deadline = tick+FRAME//16, tick+WINDOW
+    if read is not None and (read <= ready or (trigger is not None and trigger <= ready)):
+        raise ValueError("Read experiment requires both events after collection")
     origin = row["position"]*UNIT
     if tick-3*FRAME//2 <= row["reply"]:
         raise ValueError("Unconfirmed exposure")
@@ -44,16 +46,52 @@ def decision(row, phase, trigger):
                 state = "before_reply"
             else:
                 collect(owner, tick, 42)
-                if trigger is None or trigger > deadline:
-                    if owner.decide(frame, deadline, 1, origin, origin) != (origin+42*UNIT, True):
-                        raise ValueError("Missing control correction")
-                    return "launched"
-                if not owner.yield_to_guest(trigger):
-                    raise ValueError("Failed to cancel a staged move")
-                state = "before_launch"
+                return after_collection(owner, tick, origin, trigger, read)
         if owner.decide(frame, deadline, 1, origin, origin) is not None or owner.aborted:
             raise ValueError("Invalid handoff")
         return state
+
+
+def after_collection(owner, tick, origin, trigger, read):
+    frame, deadline = tick//FRAME, tick+WINDOW
+    if read is not None and read <= deadline and (trigger is None or read < trigger):
+        if not owner.observe_contrast(read):
+            raise ValueError("Read rejected")
+    if trigger is not None and trigger <= deadline:
+        if not owner.yield_to_guest(trigger):
+            raise ValueError("Failed to cancel a staged move")
+        if owner.decide(frame, deadline, 1, origin, origin) is not None or owner.aborted:
+            raise ValueError("Invalid handoff")
+        return "before_launch"
+    result = owner.decide(frame, deadline, 1, origin, origin)
+    if result == (origin+42*UNIT, True):
+        return "launched"
+    if result != (origin, False) or read is None or read > deadline:
+        raise ValueError("Missing control correction")
+    if trigger is not None:
+        if not owner.yield_to_guest(trigger):
+            raise ValueError("Could not yield after a pause")
+        return "paused"
+    # No scan in this synthetic branch. Confirm again from
+    # new images rather than releasing a queued correction.
+    for i, delta in ((1, 0), (2, 42)):
+        stage(owner, tick+i*FRAME, 1, origin, pulse(48), delta)
+        result = owner.decide(frame+i, deadline+i*FRAME, 1, origin, origin)
+        if result != (origin+delta*UNIT, bool(delta)):
+            raise ValueError("Incorrect recovery on a fresh observation")
+    return "resumed"
+
+
+def read_timing(output):
+    out = csv.writer(output, lineterminator="\n")
+    out.writerow("signal read_delay before_launch paused launched resumed".split())
+    rows = [r for _, _, r in rescans()]
+    slack = min(r["frame"]+WINDOW-r["read"] for r in rows)
+    for signal in ("mode", "drive", "ordinary"):
+        for delay in (0, slack, slack+1, 100000):
+            counts = Counter(decision(r, 0, r.get(signal), read=r["read"]+delay) for r in rows)
+            out.writerow((signal, delay, *(counts[key] for key in
+                         ("before_launch", "paused", "launched", "resumed"))))
 
 
 def timing(output):
@@ -88,7 +126,7 @@ def views(texture, profile, points):
     return (image if visible == 1 else image*visible+128*(1-visible)), visible
 
 
-def track(texture, profile, initial, phase, short, long):
+def track(texture, profile, initial, phase, short, long, *, reads=None):
     """No rescans. Sample the simulated lens at the original evaluation ticks."""
     from tools.check_xh1_integration import TIMES, RELEASE, moving_scores, track_target
     from tools.check_xh1_pursuit import exposure, score_tracking
@@ -107,7 +145,12 @@ def track(texture, profile, initial, phase, short, long):
             capture = owner.capture_tick(frame)
             launch = capture+WINDOW
             settled = owner.settled or 0
+            read = reads.get(tick) if reads else None
+            if read is not None and not capture+FRAME//16 < read <= launch:
+                raise ValueError("Expected an ordinary read between collection and launch")
             if launch+reserve > RELEASE or capture-FRAME//8 < settled:
+                if read is not None and not owner.observe_contrast(read):
+                    raise ValueError("Rejected read outside tracking")
                 continue
             duration = 4 if capture-FRAME//2 >= settled else 1
             points = [(capture+round(t*FRAME), x) for t, x in exposure(0, duration/8, origin/UNIT)]
@@ -117,6 +160,8 @@ def track(texture, profile, initial, phase, short, long):
             if not owner.submit(frame, pose, origin, duration, data):
                 raise ValueError("Rejected settled observation")
             collect(owner, capture)
+            if read is not None and not owner.observe_contrast(read):
+                raise ValueError("Rejected ordinary read")
             dest, changed = owner.decide(frame, launch, pose, origin, origin)
             if changed:
                 delta = (dest-origin)/UNIT
@@ -130,7 +175,7 @@ def track(texture, profile, initial, phase, short, long):
             scores["release_error"], *moving_scores(rows, profile))
 
 
-def motion(output, renders):
+def motion(output, renders, *, ordinary=False):
     import numpy as np
     from tools.check_xh1_integration import (PROFILES, TIMES, archived, correlated, drives,
                                              generated, read_pair, samples)
@@ -139,23 +184,44 @@ def motion(output, renders):
     noise *= 3/noise.std()
     initial = {p: dict(archived(drives(p), {}))[TIMES.start] for p in PROFILES}
     out = csv.writer(output, lineterminator="\n")
-    out.writerow("seed contrast profile offset moves hidden mixed wrong turns misses last error held".split())
+    key = "reads" if ordinary else "offset"
+    out.writerow(f"seed contrast profile {key} moves hidden mixed wrong turns misses last error held".split())
+    schedules = {phase: (phase, None) for phase in PHASES}
+    if ordinary:
+        from tools.check_xh1_integration import MOVE, RETURN
+        # Same synthetic ordinary read times in move and reverse until
+        # reversal. Do not look ahead to infer a change in direction.
+        pair = {r["frame"]: r["read"] for run, _, r in rescans() if run == "move_1"}
+        if len(pair) != 2:
+            raise ValueError("Missing read pair")
+        lag = max(read-t for t, read in pair.items())
+        schedules = {"none": (0, None), "pair": (0, pair),
+                     "early": (0, {MOVE+2*FRAME: MOVE+2*FRAME+lag}),
+                     "return": (0, {RETURN+2*FRAME: RETURN+2*FRAME+lag}),
+                     "every": (0, {t: t+lag for t in TIMES})}
     for seed, pair in generated(start):
         short, long = (samples(bank, seed+100, False) for bank in (noise, noise*.5))
         for contrast, image in zip((32, 8), pair):
             for profile in PROFILES:
-                for phase in PHASES:
-                    result = track(np.asarray(image, float), profile, initial[profile], phase, short, long)
-                    out.writerow((seed, contrast, profile, phase, *result))
+                for name, (phase, reads) in schedules.items():
+                    result = track(np.asarray(image, float), profile, initial[profile], phase,
+                                   short, long, reads=reads)
+                    out.writerow((seed, contrast, profile, name, *result))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--motion", action="store_true", help="ordinary motion with generated noise")
+    mode.add_argument("--reads", action="store_true", help="test temporary contrast read pauses")
     mode.add_argument("--renders", type=Path, nargs=2, help="ordinary motion with rendered noise")
+    parser.add_argument("--ordinary", action="store_true", help="compare ordinary reads at zero offset")
     args = parser.parse_args()
     if args.motion or args.renders:
-        motion(sys.stdout, args.renders)
+        motion(sys.stdout, args.renders, ordinary=args.ordinary)
+    elif args.ordinary:
+        parser.error("--ordinary requires --motion or --renders")
+    elif args.reads:
+        read_timing(sys.stdout)
     else:
         timing(sys.stdout)
