@@ -66,6 +66,39 @@ class TrackingTests(unittest.TestCase):
         pair.paste(26, (0, 0, 64, 88))
         self.assertEqual(tracker.locate(pair), (128, 12, 192, 76))
 
+    def test_rotated_copy_competes_with_upright_match(self):
+        from xne.tracking import Tracker
+        image = Image.new("L", (192, 88), 26)
+        image.paste(self.subject, (64, 12))
+        pair = Image.new("L", image.size, 26)
+        pair.paste(self.subject, (0, 12))
+        pair.paste(self.subject.rotate(-24, Image.Resampling.BILINEAR, fillcolor=26), (128, 12))
+        anchor = (64, 12, 128, 76)
+        self.assertEqual(Tracker(image, anchor).locate(pair), (0, 12, 64, 76))
+        tracker = Tracker(image, anchor, rotate=True)
+        self.assertIsNone(tracker.locate(pair))
+        self.assertEqual(tracker.box, anchor)
+        pair.paste(26, (0, 0, 64, 88))
+        self.assertEqual(tracker.locate(pair), (128, 12, 192, 76))
+
+    def test_optional_rotation_on_a_turning_burst(self):
+        from tools.check_tracking import generate
+        from xne.burst_check import overlap
+        from xne.review import follow
+        with tempfile.TemporaryDirectory() as tmp:
+            data = generate(Path(tmp), 316000, "turn")
+            first = next(iter(data.values()))[0]
+            self.assertIsNone(list(follow(data, first))[-1].box)
+            for match, (truth, _, _) in zip(follow(data, first, rotate=True), data.values(), strict=True):
+                self.assertGreaterEqual(overlap(match.box, truth), .75)
+            command = [sys.executable, "-m", "xne.sharpness", "--rotate",
+                       "--box", *map(str, first), *map(str, data)]
+            bad = subprocess.run(command, capture_output=True, text=True)
+            self.assertIn("--rotate requires --track", bad.stderr)
+            run = subprocess.run([*command, "--track"], check=True, capture_output=True, text=True)
+            self.assertIn("look-alike", run.stderr)
+            self.assertIn(str(list(data)[-1]), run.stdout)
+
     def test_wider_search_reacquires_and_resets_after_a_gap(self):
         from xne.tracking import Tracker
         def frame(*positions):

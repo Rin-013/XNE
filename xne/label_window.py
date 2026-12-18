@@ -105,7 +105,7 @@ class LabelWindow:
 
     def start(self):
         self.job = compare(self.paths, tuple(self.labels), low_light=self.low_light,
-                           original=self.owner.sources)
+                           original=self.owner.sources, rotate=self.owner.rotate.get())
         self.draw()
         self.advance()
 

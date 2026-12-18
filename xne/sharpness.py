@@ -72,33 +72,33 @@ def rank(paths, box=None, *, low_light=False):
     return sorted(rows, key=lambda row: row[0], reverse=True)
 
 
-def _track_frame(image, box, tracker, *, low_light, reacquire):
+def _track_frame(image, box, tracker, *, low_light, reacquire, rotate=False):
     """Update one tracker using the current oriented image."""
     from .tracking import Tracker
 
     if tracker is None:
         region = _region(image, box)
-        tracker = Tracker(image, region, reacquire=reacquire)
+        tracker = Tracker(image, region, reacquire=reacquire, rotate=rotate)
     else:
         region = tracker.locate(image)
     score = None if region is None else _measure(image.crop(region), low_light)[0]
     return tracker, score, region
 
 
-def track_frames(paths, box, *, low_light=False, reacquire=False):
+def track_frames(paths, box, *, low_light=False, reacquire=False, rotate=False):
     """Yield each match or miss in capture order, before ranking."""
     tracker = None
     for path, image in _frames(paths):
         tracker, score, region = _track_frame(image, box, tracker, low_light=low_light,
-                                             reacquire=reacquire)
+                                             reacquire=reacquire, rotate=rotate)
         yield score, path, region
 
 
-def rank_tracked(paths, box, *, low_light=False, steady=False, reacquire=False):
+def rank_tracked(paths, box, *, low_light=False, steady=False, reacquire=False, rotate=False):
     """Follow the first crop in input order, excluding lost or ambiguous matches."""
     from .tracking import excursions
 
-    frames = list(track_frames(paths, box, low_light=low_light, reacquire=reacquire))
+    frames = list(track_frames(paths, box, low_light=low_light, reacquire=reacquire, rotate=rotate))
     suspect = excursions([region for _, _, region in frames]) if steady else set()
     rows, skipped = [], []
     for i, (score, path, region) in enumerate(frames):
@@ -120,6 +120,8 @@ def main():
                         help="with --track, skip brief detours from a smooth path")
     parser.add_argument("--reacquire", action="store_true",
                         help="with --track, widen the search after two missed frames")
+    parser.add_argument("--rotate", action="store_true",
+                        help="with --track, also match a turning detail in the image plane")
     parser.add_argument("--low-light", action="store_true",
                         help="suppress pixel noise when ranking and highlighting edges")
     args = parser.parse_args()
@@ -127,6 +129,8 @@ def main():
         parser.error("--steady requires --track")
     if args.reacquire and not args.track:
         parser.error("--reacquire requires --track")
+    if args.rotate and not args.track:
+        parser.error("--rotate requires --track")
     try:
         if is_raf(args.frames[0]):
             print("Using embedded X-H1 JPEG previews. Boxes refer to preview pixels.", file=sys.stderr)
@@ -134,7 +138,9 @@ def main():
             if args.box is None:
                 parser.error("--track needs --box LEFT TOP RIGHT BOTTOM on the first frame")
             rows, skipped = rank_tracked(args.frames, args.box, low_light=args.low_light,
-                                         steady=args.steady, reacquire=args.reacquire)
+                                         steady=args.steady, reacquire=args.reacquire, rotate=args.rotate)
+            if args.rotate:
+                print("Check subject identity. A turning look-alike can win.", file=sys.stderr)
             if args.reacquire and skipped:
                 print("Check the subject after gaps. A wider search can pick a look-alike.",
                       file=sys.stderr)

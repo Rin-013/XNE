@@ -10,7 +10,7 @@ def _proxy(image, box, size):
     return np.asarray(patch.filter(ImageFilter.GaussianBlur(1.4)), dtype=float)
 
 
-def _correlation(scene, template):
+def _correlation(scene, template, rotations=()):
     """Zero-mean normalized correlation for all fully contained windows."""
     h, w = template.shape
 
@@ -20,12 +20,21 @@ def _correlation(scene, template):
 
     # Only the valid shifts are used, so no wrapped pixels enter the result.
     a = np.fft.rfft2(scene)
-    b = np.fft.rfft2(template, s=scene.shape, axes=(0, 1))
-    dots = np.fft.irfft2(a*b.conj(), s=scene.shape, axes=(0, 1))
-    energy = sums(scene**2) - sums(scene)**2 / template.size
-    scale = np.sqrt(np.maximum(0., energy) * (template**2).sum())
-    return np.divide(dots[:scale.shape[0], :scale.shape[1]], scale,
-                     out=np.zeros_like(scale), where=scale > 0)
+    energy = np.maximum(0., sums(scene**2) - sums(scene)**2 / template.size)
+
+    def scores(patch):
+        b = np.fft.rfft2(patch, s=scene.shape, axes=(0, 1))
+        dots = np.fft.irfft2(a*b.conj(), s=scene.shape, axes=(0, 1))
+        scale = np.sqrt(energy * (patch**2).sum())
+        return np.divide(dots[:scale.shape[0], :scale.shape[1]], scale,
+                         out=np.zeros_like(scale), where=scale > 0)
+
+    result = scores(template)
+    # Competing positions must clear the margin across all orientations.
+    # Require stronger evidence for a rotated match.
+    for patch in rotations:
+        np.maximum(result, scores(patch) - .05, out=result)
+    return result
 
 
 def _peak_offset(line, index):
@@ -41,7 +50,7 @@ def _peak_offset(line, index):
 class Tracker:
     """Keep the initial appearance fixed and search near the last good match."""
 
-    def __init__(self, image, box, *, reacquire=False):
+    def __init__(self, image, box, *, reacquire=False, rotate=False):
         x, y, r, b = box
         self.w, self.h = r-x, b-y
         step = max(1, ceil(max(self.w, self.h)/64))
@@ -54,6 +63,13 @@ class Tracker:
         if patch.std() < 3:
             raise ValueError("too little contrast to track in the first frame")
         self.template = patch - patch.mean()
+        self.rotations = []
+        if rotate:
+            # Zero fill on the centered template represents its mean intensity.
+            anchor = Image.fromarray(self.template.astype("float32"))
+            for angle in (-24, -12, 12, 24):
+                turned = np.asarray(anchor.rotate(angle, Image.Resampling.BILINEAR), dtype=float)
+                self.rotations.append(turned-turned.mean())
         self.box = box
         self.reacquire = reacquire
         self.missed = 0
@@ -70,7 +86,7 @@ class Tracker:
         bottom = min(image.height, b+radius*self.h)
         size = round((right-left)*w/self.w), round((bottom-top)*h/self.h)
         scene = _proxy(image, (left, top, right, bottom), size)
-        scores = _correlation(scene, self.template)
+        scores = _correlation(scene, self.template, self.rotations)
         j, i = np.unravel_index(scores.argmax(), scores.shape)
         best = scores[j, i]
         if self.refine:

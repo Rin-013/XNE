@@ -10,7 +10,7 @@ from .check_tracking import generate
 from xne.burst_check import Label, compare
 
 
-def report(folder, output, *, returns=False):
+def report(folder, output, *, returns=False, rotate=False):
     counts = defaultdict(Counter)
     modes = ("still", "move", "hidden", "twin", "parallel", "turn", "reverse",
              "gap", "copies", "replacement")
@@ -21,7 +21,7 @@ def report(folder, output, *, returns=False):
                 images = generate(folder, seed, mode, large=size == "large")
                 labels = [Label("sharp" if blur <= .7 else "soft", box) if box else Label("absent")
                           for box, _, blur in images.values()]
-                steps = compare(images, labels, low_light=True)
+                steps = compare(images, labels, low_light=True, rotate=rotate)
                 try:
                     while True:
                         next(steps)
@@ -57,6 +57,7 @@ def report(folder, output, *, returns=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--returns", action="store_true", help="score first matches after a labeled absence")
+    parser.add_argument("--rotate", action="store_true", help="include the rotated template searches")
     args = parser.parse_args()
     with TemporaryDirectory() as temp:
-        report(Path(temp), sys.stdout, returns=args.returns)
+        report(Path(temp), sys.stdout, returns=args.returns, rotate=args.rotate)

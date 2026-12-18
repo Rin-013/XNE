@@ -18,11 +18,11 @@ class Match:
     anchor: bool
 
 
-def follow(paths, box, *, low_light=False, reacquire=False):
+def follow(paths, box, *, low_light=False, reacquire=False, rotate=False):
     """A gap makes every following match suspect until a person marks the subject."""
     gap = False
     for i, (score, _, region) in enumerate(track_frames(paths, box, low_light=low_light,
-                                                        reacquire=reacquire)):
+                                                        reacquire=reacquire, rotate=rotate)):
         gap |= region is None
         yield Match(score, region, gap, i == 0)
 
@@ -136,6 +136,7 @@ class Review:
         self.index = 0
         self.fixing = self.zoom = False
         self.low, self.wide = tk.BooleanVar(), tk.BooleanVar()
+        self.rotate = tk.BooleanVar()
 
         main = ttk.Frame(root, padding=14)
         main.pack(expand=True, fill="both")
@@ -199,6 +200,9 @@ class Review:
         self.use_point = ttk.Button(side, text="Start at RAF point", command=self.select_point)
         for col, widget in enumerate((self.marker, self.use_point)):
             widget.grid(row=6, column=col, sticky="ew", pady=(6, 0))
+        self.turns = ttk.Checkbutton(side, text="Match rotated details", variable=self.rotate,
+                                     command=self.controls)
+        self.turns.grid(row=7, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self.note = ttk.Label(main, text="", wraplength=870)
         self.note.grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
         root.bind("<Escape>", lambda event: self.cancel())
@@ -241,6 +245,7 @@ class Review:
             (self.use_point, not busy and not reviewed and self.point is not None),
             (self.check, not busy and not self.revealed and self.box is not None), (self.new, not busy and bool(self.paths)),
             (self.dark, not reviewed and not busy), (self.search, not reviewed and not busy),
+            (self.turns, not reviewed and not busy),
             (self.run, busy or (not reviewed and self.box is not None)),
             (self.best, can_edit and suggested(self.matches, self.excluded) is not None),
             (self.recent, can_edit and recent is not None and recent != self.index),
@@ -261,6 +266,8 @@ class Review:
             elif not reviewed:
                 if self.breaks:
                     message = "Check numbering in the list. Select one burst and one copy of each shot. Drag a box around your subject."
+                elif self.rotate.get():
+                    message = "Drag a box around one distinctive detail. Check for look-alikes when matching turns."
                 else:
                     message = "Check filename order. Drag a box around a distinctive detail in the first photo, then rank the burst."
             elif self.matches[self.index].box is None:
@@ -405,7 +412,8 @@ class Review:
 
     def start(self, index, box):
         self.fixing = False
-        self.job = follow(self.paths[index:], box, low_light=self.low.get(), reacquire=self.wide.get())
+        self.job = follow(self.paths[index:], box, low_light=self.low.get(),
+                          reacquire=self.wide.get(), rotate=self.rotate.get())
         self.pending = self.matches[:index]
         self.controls("Tracking subject…")
         self.timer = self.root.after(1, self.advance)

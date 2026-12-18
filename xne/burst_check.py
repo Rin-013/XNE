@@ -9,6 +9,13 @@ from .photos import is_raf
 from .sharpness import _frames, _measure, _region, _track_frame, regions, track_frames
 
 METHODS = ("fixed", "track", "wider")
+TURN_METHODS = ("turns", "wide turns")
+
+
+def _tracking_options(method):
+    if method not in ("track", "wider", *TURN_METHODS):
+        raise ValueError("Unknown method")
+    return dict(reacquire=method in ("wider", "wide turns"), rotate=method in TURN_METHODS)
 
 
 @dataclass(frozen=True)
@@ -39,10 +46,8 @@ def predictions(paths, box, method, low_light):
     if method == "fixed":
         for path, crop in regions(paths, box):
             yield _measure(crop, low_light)[0], path, box
-    elif method in ("track", "wider"):
-        yield from track_frames(paths, box, low_light=low_light, reacquire=method == "wider")
     else:
-        raise ValueError("Unknown method")
+        yield from track_frames(paths, box, low_light=low_light, **_tracking_options(method))
 
 
 def numbering_breaks(paths):
@@ -115,7 +120,7 @@ def snapshot(paths):
     return tuple((s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns) for s in (p.stat() for p in paths))
 
 
-def compare(paths, labels, *, low_light=False, original=None):
+def compare(paths, labels, *, low_light=False, original=None, rotate=False):
     """Yield progress per file, then one report. Never accept an edited tracking run."""
     paths, labels = tuple(paths), tuple(labels)
     if (len(paths) < 2 or len(labels) != len(paths) or not all(isinstance(x, Label) for x in labels)
@@ -135,10 +140,11 @@ def compare(paths, labels, *, low_light=False, original=None):
     breaks = numbering_breaks(paths)
     if breaks:
         report["numbering_breaks"] = [i+1 for i in breaks]
-    total = len(paths)*len(METHODS)
+    methods = METHODS + TURN_METHODS if rotate else METHODS
+    total = len(paths)*len(methods)
     anchor = labels[0].box
     frames = _frames(paths)
-    rows = {name: [] for name in METHODS}
+    rows = {name: [] for name in methods}
     trackers = {}
     elapsed = Counter()
     for i in range(len(paths)):
@@ -146,21 +152,21 @@ def compare(paths, labels, *, low_light=False, original=None):
         _, image = next(frames)
         load = perf_counter()-start
         try:
-            for index, name in enumerate(METHODS):
+            for index, name in enumerate(methods):
                 start = perf_counter()
                 if name == "fixed":
                     box = _region(image, anchor)
                     value = _measure(image.crop(box), low_light)[0]
                 else:
                     trackers[name], value, box = _track_frame(
-                        image, anchor, trackers.get(name), low_light=low_light, reacquire=name == "wider")
+                        image, anchor, trackers.get(name), low_light=low_light, **_tracking_options(name))
                 # Each method's standalone cost includes the same shared decode.
                 elapsed[name] += load + (perf_counter()-start)
                 rows[name].append((value, box))
-                yield i*len(METHODS)+index+1, total
+                yield i*len(methods)+index+1, total
         finally:
             image.close()
-    for name in METHODS:
+    for name in methods:
         result = score(labels, rows[name], breaks=breaks)
         result["ms_per_file"] = round(1000*elapsed[name]/len(paths), 3)
         report["methods"][name] = result

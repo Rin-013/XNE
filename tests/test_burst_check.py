@@ -232,6 +232,7 @@ class BurstCheckTests(unittest.TestCase):
             root.update()
             self.assertFalse(app.revealed)
             self.assertIsNone(test.report)
+            app.turns.invoke()
             test = app.check_picks()
             test.window.attributes("-alpha", 0.)
             test.labels = frozen
@@ -251,6 +252,8 @@ class BurstCheckTests(unittest.TestCase):
             labels_shown = [cell.cget("text") for group in panel.winfo_children()
                             for cell in group.winfo_children()]
             self.assertIn("Clean returns", labels_shown)
+            self.assertIn("Turns", labels_shown)
+            self.assertIn("Wide turns", labels_shown)
             self.assertIn("1 / 1", labels_shown)
             self.assertTrue(app.check.instate(["disabled"]))
             self.assertFalse(app.matches or app.excluded)
