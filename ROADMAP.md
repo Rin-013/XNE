@@ -459,6 +459,9 @@ Only offline work is currently authorized.
 - [x] [Test handheld denoising](docs/stacking.md#handheld-denoising) on
   six X-H1 2.15 bursts. One complete burst passed alignment. Flat areas
   showed less high-frequency variation. Fine detail needs independent review.
+- [x] [Develop a full-resolution RAF on macOS](README.md#develop-an-x-h1-raf-into-a-16-bit-tiff-on-your-mac).
+  Verified 16-bit Display P3 TIFF export on two public samples and one
+  private 2.15 file. High-precision multi-frame fusion remains open.
 - [ ] Test exposure assistance, denoising, HDR and focus stacking on
   existing captures. Check fine detail, motion artifacts and processing cost.
 - [ ] Evaluate automated bracketing and stabilization only if the required

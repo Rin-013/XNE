@@ -78,6 +78,35 @@ The [reviewer](docs/burst.md#visual-burst-review) runs locally in the
 project venv with Tk, Pillow and NumPy. It leaves originals untouched.
 No camera connection is needed.
 
+### Develop an X-H1 RAF into a 16-bit TIFF on your Mac
+
+Keep the RAF as your original. For a full-resolution, wide-gamut
+editing copy, use macOS with Swift and the system X-H1 RAW decoder.
+Choose a new filename on the Mac with about 200 MB free.
+
+```sh
+swift tools/develop.swift source.RAF edit.tif
+```
+
+An optional last argument adjusts exposure in stops, for example
+`-0.5`. The [native developer](tools/develop.swift) renders from RAW
+with Apple's default processing, using a floating-point working format.
+The result is a 16-bit-per-channel Display P3 TIFF without the camera
+EXIF. It may look different from Fujifilm's film simulation. Use a
+color-managed editor. Burst Review and the denoiser still use 8-bit
+inputs. This tool does not change sensor precision.
+
+The [X-H1 specifications](https://www.fujifilm-x.com/en-us/products/cameras/x-h1/)
+list 14-bit RAW. The 52 private RAFs checked reported 14 bits per
+sensor sample. The paired JPEGs used 8 bits per channel. A 16-bit
+output preserves more room for processing and cannot restore clipped
+highlights. To check the developer on both hash-verified public files
+listed in [hardware evidence](evidence/hardware.json), run
+
+```sh
+XNE_PUBLIC_RAF=artifacts/xh1-samples .venv/bin/python -m unittest tests.test_develop -v
+```
+
 ### Reduce noise in a burst on your Mac
 
 Put four to eight existing JPEGs of a mostly still scene in a folder.
