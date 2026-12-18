@@ -270,6 +270,10 @@ and recovery are open feasibility questions. There is no installable build.
   in the Mac virtual lens. A two-frame retry improved recovery after
   cover from 1/32 to 13/32 on fresh textures. It added no continuous
   holds and one reversal. Actual phase sensor noise remains unknown.
+- [x] [Test longer idle exposures in virtual AF-C](docs/evaluation.md#continuous-tracking-results).
+  With rendered noise the simulated controller held 16/64 moving legs
+  versus 5/64. Dropped frames cost a return hold and added reversals.
+  X-H1 exposure timing and the assumed noise benefit remain unverified.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

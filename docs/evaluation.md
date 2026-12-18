@@ -6042,3 +6042,90 @@ Expected CSV SHA-256 is
 `25110b490ac19b92bcfa7accce0abf4d8caa845f8a92c04a55234161ac7c10b9`.
 For a local comparison append two matching, individually developed XNE
 TIFF paths to the Python command. Keep the renders and logs private.
+
+## Longer exposures between virtual lens moves
+
+At `d9bf7dc`, test whether a longer integration while the lens is idle
+helps the [dim AF-C replay](#weak-peak-recovery). Keep the frame rate,
+travel limits, pause and delivery lag unchanged. The virtual sensor
+can expose for half a frame period when the lens has settled for that
+entire interval. Otherwise use the usual eighth of a period or skip
+the reading if even that would overlap travel or settling. Estimate
+velocity from the elapsed time between exposure midpoints and aim
+from the latest midpoint. The motion and reversal runs must match
+through the last observation before the return, including any move
+triggered by that observation.
+
+**Assumption.** At equal output brightness, four times the exposure
+halves the amplitude of the added noise in the main experiment.
+Each comparison uses the same noise blocks at the same frame indices.
+The model averages eight samples along the depth trajectory, with no
+lateral blur. No independent X-H1 exposure timing, phase noise or
+per-frame gain control is established. The Mac supplies all signals.
+
+- `pooled` and `paired` are the short-exposure weak-peak rules above.
+  Pooled was the stronger moving comparator on the prior generated set.
+- `anchor` changes only the paired velocity estimate. When the previous
+  estimate was within 32 units of the current lens position exactly
+  one period ago, average that estimate with the lens position before
+  differencing. This reduces the effect of noise in a quiet reading.
+- `duration` adds the longer window to paired with no noise benefit.
+  `long` also halves the noise on longer exposures. `both` adds the anchor.
+- `strict` uses both changes and retains the original 0.55 peak threshold
+  for all matches. In development, weak matches in long exposures could
+  start a move on a low-contrast patch and leave the lens away from the
+  returning subject. Smoothing along the disparity axis also caused
+  false moves at rest. Keep the original pixel comparisons.
+
+### Continuous tracking results
+
+The first three sets each use 16 generated textures at two contrasts
+and 64 motion legs. The last uses 48 patches from two public X-H1 RAF
+previews and 96 legs. Noise comes from the generated correlated bank
+or the second ISO 6400 render pair above. Drop one frame in four in
+the loss run, phase equal to the noise seed modulo four. Each row
+counts three consecutive samples within 32 units during an eight-frame
+leg. Reversals count changes in travel direction over an entire run.
+One turn can be appropriate when the subject reverses.
+
+| Texture seed and noise | Rule | Outbound holds | Return holds | Recovered after cover | Turns on one-way run | Turns on reversal run |
+|---|---|---:|---:|---:|---:|---:|
+| 348000 generated | Pooled | 6 | 2 | 16 | 13 | 28 |
+| 348000 generated | Strict | 11 | 5 | 16 | 2 | 22 |
+| 349000 rendered with loss | Pooled | 2 | 2 | 15 | 4 | 16 |
+| 349000 rendered with loss | Strict | 7 | 1 | 16 | 3 | 19 |
+| 350000 rendered | Pooled | 4 | 1 | 14 | 9 | 31 |
+| 350000 rendered | Strict | 12 | 4 | 16 | 3 | 21 |
+| 351000 public textures, generated noise | Pooled | 10 | 3 | 28 | 15 | 41 |
+| 351000 public textures, generated noise | Strict | 22 | 6 | 29 | 5 | 42 |
+
+Strict gained 12 moving holds and lost one versus pooled with rendered
+noise and full delivery. It gained 17 and lost two on public textures.
+On those textures pooled launched three times at rest and strict never
+did. No strict run launched during a fully hidden exposure. The
+duration-only control achieved zero holds across the three generated
+texture sets and 16 on public patches. Exposure length alone did not
+explain the gain. At contrast 8, strict never moved, so a return near
+the starting position can look successful without tracking.
+
+**Keep the default unchanged.** The improvement depends on a hypothetical
+sensor benefit. The loss run traded one return hold and three additional
+reversals for five outbound holds. Multiple crops, repeated schedules
+and noise from a single burst cannot establish a stock camera advantage.
+
+Run on arm64 macOS with Python 3.13.7, NumPy 2.5.5 and Pillow 13.0.0.
+For 349000 and 350000 supply two matching, individual XNE TIFFs in
+capture order. The originals and reports stay local.
+
+```sh
+.venv/bin/python -m unittest tests.test_xh1_integration -v
+.venv/bin/python -m tools.check_xh1_integration --seed 348000
+.venv/bin/python -m tools.check_xh1_integration third.tif fourth.tif --seed 349000 --loss
+.venv/bin/python -m tools.check_xh1_integration third.tif fourth.tif --seed 350000
+.venv/bin/python -m tools.check_xh1_integration --public artifacts/xh1-samples --seed 351000
+```
+
+Generated and public CSV SHA-256, respectively
+
+- `463786a9a5d8af6e9e8c9f7a443155787958e7600e88c94e0c0f22d42adb3350`
+- `9035ead0e2a4bc1bc58b0b35a27d84e664a5349becc20a5bb1c2ab1530422cae`
