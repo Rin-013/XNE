@@ -17,6 +17,7 @@ jobs:
           XNE_RUNNER: qemu-arm -cpu cortex-a7 -L /usr/arm-linux-gnueabihf
         run: |
           python -m unittest discover -s tests -p test_fixed.py -v
+          python -m unittest discover -s tests -p test_phase.py -v
           python -m unittest discover -s tests -p test_xh1_delivery.py -k test_native_and_exact_rational_fit -v
           python -m unittest discover -s tests -p test_selection.py -v
       - name: Link all freestanding runtime objects without support libraries
