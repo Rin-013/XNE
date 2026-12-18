@@ -252,9 +252,14 @@ and recovery are open feasibility questions. There is no installable build.
 - [x] [Capture after braking during the settling pause](docs/evaluation.md#capture-after-braking).
   Earlier images gained 35 sharp return frames across 256 fresh trials
   but added 21 reversals. Keep the usual capture timing.
-- [ ] Test whether confirming a direction change reduces these extra
-  reversals without missing the return. Retain the dim stop failure
-  with one frame lost in four as a regression case.
+- [x] [Test confirmation before reversing](docs/evaluation.md#confirming-a-virtual-lens-reversal).
+  Keeping in-focus pause readings out of velocity estimates recovered
+  the dim stop and gained 41 sharp frames on 640 new trials. Confirming
+  every small reversal reduced turns but lost nine previous finishes.
+  Keep usual timing while look-alikes can still trigger movement.
+- [ ] Test whether a subject hidden by a look-alike can be reacquired
+  without first chasing the replacement. Include genuine depth crossings
+  and indistinguishable views as controls. Report unavoidable ambiguity.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

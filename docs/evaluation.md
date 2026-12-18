@@ -5677,3 +5677,104 @@ Reproduce at `21e7898` in the same Mac environment with
 `a264ec12296dc7bbc362650851a40e4d03ac8ffa4c07d857dca3fbdaf8b5aa0a`.
 The suite passed 405 tests including four Mac window tests run
 separately. Both seed 42 benchmarks reproduced unchanged.
+
+## Confirming a virtual lens reversal
+
+**Keep the usual capture timing as the control.** Earlier views can
+help on a return, but using every in-focus observation to estimate
+velocity can send the next move too far. Requiring two observations
+for each small reversal can also delay recovery.
+
+### Why the dim stop failed
+
+Replay seed 263309, dim light, speed −32 for nine periods and loss
+of frames 1, 5, 9 and every fourth frame thereafter. Neither original
+path reversed. The extra frame 7 estimated an error of −18, already
+within tolerance. Using that measurement for velocity changed the
+frame 8 estimate from −46.5 to −75 units per period. The resulting
+move was −207 instead of −169. The lens remained at 774 against a
+target of 736. Preserving the previous velocity reference restored
+the frame 16 correction and a final position of 737.
+
+Compare the following rules with [usual and early capture](#capture-after-braking).
+All retain the same pause and motion limits.
+
+- **Isolate** keeps the previous velocity reference if an extra
+  pause reading is within 32 units. Missing inputs still clear it.
+- **Confirm** adds a second observation for opposite corrections
+  of 33–64 units, including after the pause. It must arrive on the
+  very next frame. Larger corrections can act immediately. A
+  gradient correction already requires two observations.
+- **Defer** adds a narrower check to Isolate. Ignore small reversal
+  requests during the pause. The next settled reading can request
+  a fresh move on its own.
+- **Bounded** instead checks an early opposite reading against
+  the preceding depth estimate. Require two single-frame estimates
+  differing by at most 32 plus 64 per elapsed period. Clear velocity
+  on rejection and let the next settled view decide. These bounds
+  come from the simulation. They are uncalibrated for the X-H1.
+
+### Paired results
+
+Replay the 512 trials above, then change textures, speeds and
+durations. Use 32 new texture pairs, both light levels, stops and
+returns, with no losses and with each of four loss phases. Keep the
+same noise and scene for every timing rule and loss phase. Frame
+zero is always available. The 640 trials share textures and are
+correlated. This second set was held out for Isolate, Confirm and
+Defer. Bounded was added after inspecting those results and the
+public look-alike control.
+
+| Rule | Replay sharp / 3,072 | Replay reversals | Replay finishes / 512 | New sharp / 4,480 | New reversals | New finishes / 640 |
+|---|---:|---:|---:|---:|---:|---:|
+| Usual | 686 | 393 | 503 | 936 | 509 | 619 |
+| Early | 722 | 425 | 504 | 993 | 510 | 620 |
+| Isolate | 726 | 420 | 505 | 977 | 509 | 622 |
+| Confirm | 696 | 392 | 498 | 960 | 469 | 619 |
+| Defer | 721 | 410 | 505 | 976 | 510 | 622 |
+| Bounded | 726 | 420 | 505 | 977 | 509 | 622 |
+
+On the new set, Isolate gained three finishes and lost none against
+usual capture. Total reversals were unchanged, but 22 trials had
+more and 22 had fewer. Confirm eliminated 40 reversals overall.
+It gained nine finishes and lost nine others.
+It also added 116 out-of-tolerance frames across the full sequences.
+A reversal can be necessary to follow the returning subject.
+
+### Look-alike control
+
+On 48 simulated returns with the two public X-H1 source images,
+Isolate and Bounded both kept 71/288 moving frames sharp versus
+64 for usual capture. Both finished all 48 versus 47. All rules
+held the lens still on all 48 stationary trials.
+
+When an identical texture covered the subject on frames 8–15,
+count reversals launched while the lens was within 32 units of the
+true subject (`near_turns`). Usual capture had two, Early and
+Isolate had 25 each and Bounded had three. **The depth check mainly
+delayed the wrong move.** All four launched 66 moves during cover
+and finished only 29/48 trials. With the delayed twin, all launched
+38 moves during cover and finished 26/48. None establishes subject
+identity after replacement.
+
+Reproduce at `19dc768` on Darwin 27.2 arm64 with Python 3.13.7,
+NumPy 2.5.5 and Pillow 13.0.0. The replay uses observation seeds
+263300–263315. The second set uses texture seeds 263400–263415
+and 263600–263615 with observation seeds 100 higher. Motion lasts
+4, 6, 8 or 10 periods at signed speeds of magnitude 36, 44, 52
+or 60. Public textures reuse seeds 262400–262423. Reports stay
+in `artifacts/confirm-turn`. The suite passed 410 tests including
+the four Mac window tests run separately. Both 40-episode seed 42
+benchmarks reproduced unchanged.
+
+```sh
+.venv/bin/python -m tools.check_xh1_turns
+.venv/bin/python -m tools.check_xh1_turns --holdout
+.venv/bin/python -m tools.check_xh1_turns --public artifacts/xh1-samples
+```
+
+CSV SHA-256 digests in command order
+
+- `0600a5cb86f4a2bb211a22693da4661b95abfbe1108ab45d891286017573f0d2`
+- `4a21a53ed075fa27cf6218cd87944f35da822d1de6334f0ff172a621bfbbe126`
+- `5685700a5dc0f9055232c55834bcd4571a4d92b6aea1ad1e6f6712a110dd96ac`
