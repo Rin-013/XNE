@@ -13,11 +13,11 @@ OTHER = 864
 INITIAL = 1022
 
 
-def target(case, t, speed=48):
+def target(case, t, speed=48, duration=6):
     if case == "still":
         return 1024
-    ramp = min(6, max(0, t-4))
-    back = min(6, max(0, t-10)) if case == "turn" else 0
+    ramp = min(duration, max(0, t-4))
+    back = min(duration, max(0, t-4-duration)) if case == "turn" else 0
     return 1024 + speed*(ramp-back)
 
 
@@ -55,7 +55,8 @@ class Selection:
     def __init__(self):
         self.tracker = None
 
-    def locate(self, frame, pair):
+    def locate(self, frame, pair, *, preview_only=False):
+        from copy import copy
         import numpy as np
         from PIL import Image
         from xne.tracking import Tracker
@@ -75,11 +76,13 @@ class Selection:
             return 24
         if self.tracker is None:
             return None
-        box = self.tracker.locate(preview)
+        # A mid-drive observation may not change the settled tracker's history.
+        tracker = copy(self.tracker) if preview_only else self.tracker
+        box = tracker.locate(preview)
         return box[1] if box else None
 
 
-def scene(case, subject, other, sign, speed):
+def scene(case, subject, other, sign, speed, duration=6):
     """Compose two independently blurred depths with a hard horizontal boundary."""
     import numpy as np
 
@@ -97,7 +100,7 @@ def scene(case, subject, other, sign, speed):
             twin = case == "twin" or (case == "late_twin" and frame >= 10)
             texture = subject if twin else other
             return image(texture, tuple(OTHER-x for _, x in samples), dy)
-        errors = tuple(target(case, t, speed)-x for t, x in samples)
+        errors = tuple(target(case, t, speed, duration)-x for t, x in samples)
         if case == "alone":
             return image(subject, errors, dy)
         foreground = image(subject, errors)
@@ -107,46 +110,51 @@ def scene(case, subject, other, sign, speed):
     return views
 
 
-def trial(case, subject, other, seed, gain, *, sign=1, loss=False, speed=48):
+def trial(case, subject, other, seed, gain, *, sign=1, loss=False, speed=48, moving=None, duration=6):
     """Same scene, optics and pixel noise across methods."""
-    views = scene(case, subject, other, sign, speed)
-    for method in ("hold", "fixed", "tracked", "direct", "guard", "rejoin", "expire"):
+    views = scene(case, subject, other, sign, speed, duration)
+    methods = ("hold", "fixed", "tracked", "direct", "guard", "rejoin", "expire")
+    for method in methods if moving is None else ("tracked", *moving):
         locations = {}
         selector = Selection()
         depth = None
         if method in ("guard", "rejoin", "expire"):
             depth = DepthCheck(expire=method == "expire")
-        def read(frame, samples):
+        def read(frame, samples, *, preview_only=False):
             if loss and frame and frame % 4 == seed % 4:
                 return None
             pair = digitize(views(frame, samples), seed, frame, gain)
-            y = 24 if method == "fixed" else selector.locate(frame, pair)
+            y = 24 if method == "fixed" else selector.locate(frame, pair, preview_only=preview_only)
             if method == "rejoin" and y is None and locations.get(frame-1, 0) is None:
                 # Two actual appearance misses, never merely dropped frames.
                 depth.last = None
-            locations[frame] = y
+            if not preview_only:
+                locations[frame] = y
             return None if y is None else pair[:, y:y+48]
 
         if method == "hold":
             rows, steps = [(t, INITIAL) for t in TIMES], []
         else:
             rows, steps = follow(INITIAL, "temporal", read, predict=method != "direct",
-                                 accept=depth)
+                                 accept=depth, moving=moving.get(method) if moving else None)
         yield method, rows, steps, locations
 
 
-def metrics(case, rows, steps, locations, sign, speed=48):
+def metrics(case, rows, steps, locations, sign, speed=48, duration=6):
     if [t for t, _ in rows] != list(TIMES):
         raise ValueError("Incomplete focus trial")
-    errors = [abs(x-target(case, i, speed)) for i, (_, x) in enumerate(rows)]
+    errors = [abs(x-target(case, i, speed, duration)) for i, (_, x) in enumerate(rows)]
     # One shared outbound ramp. Only score the return for the immediate turn.
-    ramp = range(11, 17) if case == "turn" else range(5, 11)
+    end = 4+duration
+    ramp = range(end+1, end+duration+1) if case == "turn" else range(5, end+1)
     sharp = sum(errors[i] <= 32 for i in ramp) if case in ("stop", "turn", "alone") else ""
-    start = 16 if case in ("cover", "early_cover", "twin", "late_twin", "turn") else 10
+    start = end+duration if case == "turn" else end
+    if case in ("cover", "early_cover", "twin", "late_twin"):
+        start = 16
     reacquired = next((i-start for i in range(start, len(rows)-2) if max(errors[i:i+3]) <= 32), None)
-    near_other = 0 if case == "alone" else sum(abs(x-OTHER) <= 32 and abs(target(case, i, speed)-OTHER) > 64
+    near_other = 0 if case == "alone" else sum(abs(x-OTHER) <= 32 and abs(target(case, i, speed, duration)-OTHER) > 64
                      for i, (_, x) in enumerate(rows))
-    wrong = sum(step.delta*(target(case, step.start, speed)-step.origin) <= 0 for step in steps)
+    wrong = sum(step.delta*(target(case, step.start, speed, duration)-step.origin) <= 0 for step in steps)
     triggered = sum(hidden(case, round(step.start-LAG)) for step in steps)
     turns = sum(a.delta*b.delta < 0 for a, b in zip(steps, steps[1:]))
     misses = sum(e > 32 for i, e in enumerate(errors) if not hidden(case, i))
@@ -157,13 +165,10 @@ def metrics(case, rows, steps, locations, sign, speed=48):
             int(max(errors[-3:]) <= 32), errors[-1])
 
 
-def report(folder, validation, output, *, challenge=False):
+def scenes(folder, validation, challenge):
+    """Pair all controller variants on identical texture and observation seeds."""
     import numpy as np
 
-    writer = csv.writer(output, lineterminator="\n")
-    writer.writerow(("seed", "light", "case", "method", "speed", "anchor", "located", "off_center",
-                     "moves", "turns", "wrong", "hidden_moves", "other_frames", "sharp_ramp",
-                     "misses", "recovery", "final_three", "last_error"))
     if folder:
         patches = [pair for _, pair in textures(folder)]
     else:
@@ -181,10 +186,19 @@ def report(folder, validation, output, *, challenge=False):
         subject, other = [np.asarray(im.convert("L"), float) for im in pair]
         for case in CASES:
             for light, gain in (("normal", 1.), ("dim", .125)):
-                for method, rows, steps, locations in trial(case, subject, other, seed, gain,
-                                                            sign=sign, loss=validation, speed=speed):
-                    writer.writerow((seed, light, case, method, speed,
-                                     *metrics(case, rows, steps, locations, sign, speed)))
+                yield seed, light, case, speed, subject, other, gain, sign
+
+
+def report(folder, validation, output, *, challenge=False):
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(("seed", "light", "case", "method", "speed", "anchor", "located", "off_center",
+                     "moves", "turns", "wrong", "hidden_moves", "other_frames", "sharp_ramp",
+                     "misses", "recovery", "final_three", "last_error"))
+    for seed, light, case, speed, subject, other, gain, sign in scenes(folder, validation, challenge):
+        for method, rows, steps, locations in trial(case, subject, other, seed, gain,
+                                                    sign=sign, loss=validation, speed=speed):
+            writer.writerow((seed, light, case, method, speed,
+                             *metrics(case, rows, steps, locations, sign, speed)))
 
 
 if __name__ == "__main__":
