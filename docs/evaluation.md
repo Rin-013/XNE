@@ -5404,3 +5404,128 @@ CSV SHA-256 digests in order
 - `8a317d144fe4d1761ed555c1bcde1e87a6f55241b3826839d5a0c2238bd24b7b`
 - `94270011b06a0ae2331faf9b3129d0a1f5777dc9c8332abe0ba7895263fdc112`
 - `2b77a31138ef76ef9d857524367096edbdd38f3af7c45c54335d0ac3499b8c0c`
+
+## Selecting a subject for virtual focus
+
+The Mac [burst tracker](burst.md#following-a-moving-detail) can select
+the two crops that drive the [virtual lens](#low-light-paired-feedback).
+This tests closed-loop software behavior. The paired images are synthetic,
+including those using public RAF textures. No firmware or camera ran in
+this comparison. There is no verified X-H1 source for these paired views.
+
+Start the lens at 1022 and the selected detail at 1024. Use the existing
+settled-image delivery schedule and expose over the last eighth of each
+period. Each 64 × 96 view contains a 64 × 48 subject band and a second
+texture at depth 864. Blur each depth independently, then compose the
+bands with a hard edge. The subject shifts vertically by four pixels per
+frame from frame 4 through 9, alternating up and down between trials.
+Translation happens between exposures. There is no lateral motion blur,
+rotation, scale change or optical blending at the boundary.
+
+Select the middle band once in frame zero. Track its appearance on the
+average of the two views, multiplying preview brightness by four when
+the mean is below 48. This helped the existing tracker initialize in
+dim light. Both defocus crops use the original samples at the same
+estimated location. A failed match clears the controller's measurement
+history. A failed initial selection leaves the lens at rest for the trial.
+Only the renderer and scorer have the true depth and displacement.
+
+- **Hold** stays at the initial position. **Fixed** always measures
+  the central band. **Tracked** follows the selection with the two-frame
+  controller and forecast. **Direct** follows it without forecasting.
+- **Guard** vetoes an estimated depth jump exceeding 32 units plus
+  64 per elapsed period, capped at three periods. A veto clears velocity
+  and leaves the previous depth reference unchanged. This can prevent
+  recovery indefinitely.
+- **Rejoin** removes that reference after two consecutive failed visual
+  matches. Dropped inputs do not count. **Expire** instead lets the
+  depth comparison lapse after three periods. Only a fresh estimate
+  can start the next move.
+
+### Stops and immediate reversals
+
+Use the first of each of 24 pairs of public X-H1 crops as the subject
+and the second as background. These patches share two source images.
+Move in depth at 48 units per period from frame 4 through 10. Stop or
+immediately return at the same speed through 16. The histories through
+10 are identical. Score outbound frames 5–10 only in the stop case and
+return frames 11–16 only in the reversal case. The table uses normal
+light and includes failed selections. A finish requires all last three
+positions within 32 units. Turns count changes in lens direction.
+
+| Controller | Sharp outbound frames / 144 | Stop finishes / 24 | Turns after launch in stop trials | Sharp return frames / 144 | Reversal finishes / 24 |
+|---|---:|---:|---:|---:|---:|
+| Hold | 0 | 0 | 0 | 24 | 24 |
+| Fixed | 28 | 0 | 0 | 31 | 10 |
+| Direct | 0 | 18 | 0 | 9 | 24 |
+| Tracked | 52 | 18 | 18 | 36 | 24 |
+
+Tracking initialized in 22 trials. The forecast helped during motion
+and overshot on stopping. Among successful stop trials, the median
+wait to the first three in-tolerance frames rose from one period to
+three. With the subject alone, fixed finished 18 trials and tracked
+finished 20. With both depths at one eighth brightness, tracked
+initialized in 20 and finished 17 stops. The reversal ends where it
+started, so even a motionless lens passes every reversal finish.
+
+### Separating a replacement from a return
+
+Hide the selected subject behind a different texture at 864 during
+exposures 8–15. The fixed box triggered 26 moves during cover and
+finished zero of 24 normal-light trials. Tracking triggered none during
+cover and finished 18. Score a move by the exposure that triggered it,
+excluding travel already underway. The earliest clear exposure is 16.
+
+When the replacement had identical texture and translation, appearance
+alone was insufficient. The table compares this twin with a second
+case where the subject disappears earlier, a different texture occupies
+frames 4–9, then the twin occupies 10–15. Count frames near the competing
+depth only when the two depths differ by more than 64 units.
+
+| Public textures, normal light | Moves during twin | Finishes / 24 | Moves during early cover and late twin | Frames near competing depth in late twin trial | Late twin finishes / 24 |
+|---|---:|---:|---:|---:|---:|
+| Tracked | 38 | 18 | 20 | 162 | 18 |
+| Rejoin | 2 | 18 | 20 | 738 | 0 |
+| Expire | 38 | 18 | 20 | 216 | 18 |
+
+The jump veto stopped all 32 moves during the immediate twin on the
+16 generated development textures. However, when a different texture
+covered frames 4–15, the same veto also prevented every recovery.
+Rejoin restored those recoveries but could accept a late twin and
+reject the actual subject when it returned.
+
+**Keep the vetoes experimental.** On 16 fresh generated pairs with
+one frame missing in four and speeds 32, 56, 64 and 40, expire restored
+14 normal-light late twin finishes versus zero with rejoin. It still
+moved during replacement in every trial. Simple tracking also finished
+14 with fewer frames near the competing depth (164 versus 195). This
+set informed the expiry test. On a further 16 generated pairs traveling
+through depth 864 at speeds −40, −56, −32 and −64 without lost frames,
+tracked and expire both finished all normal-light stops. They captured
+only 28/96 moving frames within tolerance versus 40/96 with the fixed
+box, which finished just two stops. Finishing well and following motion
+remain separate problems.
+
+Reproduce at 38c2a8a on Darwin 27.2 arm64, Python 3.13.7, NumPy
+2.5.5 and Pillow 13.0.0. Generated pairs use adjacent textures from
+a ring of 16 at the higher contrast, so pairs are not independent.
+Texture seeds start at 262000, 262100 and 262500 for development,
+validation and challenge. Observation seeds start at 262200, 262300,
+262400 and 262600 in command order. Local reports remain in
+`artifacts/subject`. The suite passed 396 tests including four Mac
+window tests run separately. The seed 42 benchmarks with 40 episodes
+and the previous low-light validation CSV reproduced unchanged.
+
+```sh
+.venv/bin/python -m tools.check_xh1_subject
+.venv/bin/python -m tools.check_xh1_subject --validation
+.venv/bin/python -m tools.check_xh1_subject --public artifacts/xh1-samples
+.venv/bin/python -m tools.check_xh1_subject --challenge
+```
+
+CSV SHA-256 digests in order
+
+- `c8c1b8635d1bfb2bc88f8fee0e2428a7a21ecee9b0eda90776e3e12ba42808c4`
+- `bb29df4b4a8a7e3709b58fdd4a9e19dc57a892d88c86036d2617344fe8967f2c`
+- `675cf9816fc54ee5702a9152bc5fcc19002f3a021de73949eedffd13248cd289`
+- `bb10edb7452509a6a0301291e9501a195dfd028fbd02977da10602e7309be8fc`

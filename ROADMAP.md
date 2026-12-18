@@ -240,6 +240,13 @@ and recovery are open feasibility questions. There is no installable build.
   The two-frame check recovered 21/48 occlusions versus 7/48 on
   public textures. It held only three of 64 moving legs on fresh
   generated textures with losses. Keep it experimental.
+- [x] [Use the Mac tracker to steer virtual focus](docs/evaluation.md#selecting-a-subject-for-virtual-focus).
+  Following the selected detail finished 18/24 simulated stops in focus
+  versus 0/24 with the fixed region. Forecasting added turns. Depth
+  limits could keep the lens on a look-alike after the subject returned.
+- [ ] Test whether additional observations during lens travel can reduce
+  stop overshoot while keeping moving frames sharp. Retain the delayed
+  look-alike and competing depth crossings as failure controls.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
