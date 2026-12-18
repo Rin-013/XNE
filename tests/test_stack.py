@@ -172,3 +172,68 @@ class DenoiseTests(unittest.TestCase):
                 self.assertLess(np.std(np.asarray(result)), 6)
             with self.assertRaises(SystemExit):
                 main()
+
+    def test_handheld_recovers_translation_roll_and_scale(self):
+        from xne.handheld import register
+        rng = np.random.default_rng(18231)
+        gray = Image.fromarray(rng.integers(0, 256, (100, 150), dtype=np.uint8))
+        first = gray.resize((600, 400), Image.Resampling.BILINEAR)
+        for angle, scale, shift in ((0, 1, 12), (.6, 1.008, -11+9j), (-1, .994, 6-12j)):
+            expected = scale*np.exp(-1j*np.deg2rad(angle))
+            offset = (1-expected)*(300+200j)+shift
+            m, c = 1/expected, -offset/expected
+            other = first.transform(first.size, Image.Transform.AFFINE,
+                                    (m.real, -m.imag, c.real, m.imag, m.real, c.imag),
+                                    Image.Resampling.BICUBIC)
+            affine, overlap = register(first, other)
+            a, b, x, d, e, y = affine
+            for z in (0, 600, 400j, 600+400j):
+                self.assertLess(abs((complex(a, d)-expected)*z + complex(x, y)-offset), .5)
+            result = other.transform(first.size, Image.Transform.AFFINE, affine).crop(overlap)
+            self.assertGreater(result.getextrema()[0], 0)
+
+    def test_handheld_rejects_periodic_blank_unrelated_and_conflicting_motion(self):
+        from xne.handheld import register
+        rng = np.random.default_rng(418110)
+        stripes = Image.fromarray(np.tile(np.uint8([116, 140]), (400, 300)))
+        blank = Image.new("L", (600, 400), 127)
+        def texture():
+            tile = Image.fromarray(rng.integers(0, 256, (100, 150), dtype=np.uint8))
+            return tile.resize((600, 400), Image.Resampling.BILINEAR)
+        first = texture()
+        split = ImageChops.offset(first, 12, 0)
+        split.paste(ImageChops.offset(first, -12, 0).crop((0, 0, 300, 400)), (0, 0))
+        for a, b in ((stripes, ImageChops.offset(stripes, 1, 0)), (blank, blank),
+                     (first, texture()), (first, split)):
+            with self.assertRaises(ValueError):
+                register(a, b)
+        # A good global fit can still hide movement at the selected detail.
+        moved = first.copy()
+        box = (245, 145, 355, 255)
+        moved.paste(ImageChops.offset(first, 7, 0).crop(box), box)
+        with self.assertRaisesRegex(ValueError, "center"):
+            register(first, moved)
+
+    def test_handheld_cli_refuses_uncertain_merge_before_writing(self):
+        from xne.stack import main, stack
+        paths = [self.save(i, np.full((400, 600), 90+i, np.uint8)) for i in range(2)]
+        dest = self.root / "result.png"
+        with self.assertRaises(ValueError):
+            stack(paths, handheld=True)
+        with self.assertRaises(ValueError):
+            stack(paths, handheld=True, denoise=True, align=True)
+        args = ["stack", "--handheld", "--denoise", *map(str, paths), "-o", str(dest)]
+        errors = StringIO()
+        with patch("sys.argv", args), redirect_stderr(errors), self.assertRaises(SystemExit):
+            main()
+        self.assertIn("frame 2", errors.getvalue())
+        self.assertFalse(dest.exists())
+
+    def test_handheld_motion_and_detail_error_against_reference(self):
+        from tools.check_handheld import trial
+        original, merged = trial(self.root, 418111)
+        self.assertEqual(merged[1], "handheld")
+        self.assertLess(merged[2], 1)
+        self.assertLess(merged[2], merged[3])
+        for before, after in zip(original[4:], merged[4:], strict=True):
+            self.assertLess(after, before)

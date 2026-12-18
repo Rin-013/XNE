@@ -109,24 +109,37 @@ class _BurstMean:
         return Image.fromarray(self.total.astype("uint8"))
 
 
-def stack(paths, align=False, *, denoise=False):
+def stack(paths, align=False, *, denoise=False, handheld=False):
     """Keep a running composite or a motion-masked mean across the burst."""
     if len(paths) < 2:
         raise ValueError("provide at least two frames")
+    if handheld and (not denoise or align):
+        raise ValueError("use --handheld with --denoise and without --align")
     result, profile = _load(paths[0])
     w, h = result.size
     box = overlap = (0, 0, w, h)
     reference = _proxy(result) if align else None
+    if handheld:
+        from .handheld import register
+        reference = result.convert("L")
     if denoise:
         burst = _BurstMean(result)
     else:
         original = _coarse(result)
         best = _score(result)
-    for path in paths[1:]:
+    for index, path in enumerate(paths[1:], 2):
         image, current = _load(path)
         if image.size != result.size or current != profile:
             raise ValueError("use matching dimensions and color profiles")
-        if align:
+        if handheld:
+            try:
+                affine, bounds = register(reference, image.convert("L"))
+            except ValueError as error:
+                raise ValueError(f"frame {index} — {error}") from error
+            overlap = tuple(op(a, b) for op, a, b in zip((max, max, min, min), overlap, bounds))
+            image = image.transform(image.size, Image.Transform.AFFINE, affine,
+                                    Image.Resampling.BICUBIC)
+        elif align:
             params = _register(reference, _proxy(image))
             if params != (1., 0., 0.):
                 affine = _matrix(image.size, *params)
@@ -166,12 +179,14 @@ def main():
     parser.add_argument("frames", type=Path, nargs="+")
     parser.add_argument("--denoise", action="store_true", help="average a fixed-focus burst instead of focus stacking")
     parser.add_argument("--align", action="store_true", help="estimate small shifts and scale, crop to overlap")
+    parser.add_argument("--handheld", action="store_true",
+                        help="with --denoise, check shifts, roll and scale before merging")
     parser.add_argument("-o", "--output", type=Path, required=True, help="new PNG file")
     args = parser.parse_args()
     if args.output.suffix.lower() != ".png":
         parser.error("output must be a new .png file")
     try:
-        image = stack(args.frames, args.align, denoise=args.denoise)
+        image = stack(args.frames, args.align, denoise=args.denoise, handheld=args.handheld)
         with args.output.open("xb") as output:
             image.save(output, format="PNG")
     except ImportError:
