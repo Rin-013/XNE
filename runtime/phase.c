@@ -41,19 +41,30 @@ static int match(const uint8_t *const views[], unsigned base, unsigned n,
     for (unsigned x = 0; x < 60; ++x) columns[0][x] = columns[1][x] = 0;
     for (unsigned k = 0; k < 17; ++k) xy[k] = yy[k] = 0;
     for (unsigned y = 0; y < 24; y += group) {
-        int16_t line[2][60];
+        int16_t line[2][64];
         for (unsigned v = 0; v < 2; ++v) {
-            for (unsigned x = 0; x < 60; ++x) {
-                unsigned at = base + (v*48+y)*64 + x;
-                int sum = 0;
+            unsigned at = base + (v*48+y)*64;
+            const uint8_t *p = views[0] + at;
+            if (n == 1 && group == 1) {
+                for (unsigned x = 0; x < 60; ++x)
+                    line[v][x] = p[x+4]-p[x];
+            } else {
+                /* Sum each source pixel once before forming differences.
+                   The forward pass consumes x before overwriting it. */
+                for (unsigned x = 0; x < 64; ++x) line[v][x] = 0;
                 for (unsigned f = 0; f < n; ++f) {
-                    const uint8_t *p = views[f] + at;
-                    for (unsigned j = 0; j < group*64; j += 64)
-                        sum += p[j+4]-p[j];
+                    p = views[f] + at;
+                    for (unsigned x = 0; x < 64; ++x) {
+                        int sum = p[x];
+                        if (group == 4) sum += p[x+64]+p[x+128]+p[x+192];
+                        line[v][x] += sum;
+                    }
                 }
-                columns[v][x] += sum;
-                line[v][x] = (int16_t)sum;
+                for (unsigned x = 0; x < 60; ++x)
+                    line[v][x] = line[v][x+4]-line[v][x];
             }
+            for (unsigned x = 0; x < 60; ++x)
+                columns[v][x] += line[v][x];
         }
         for (unsigned x = 8; x < 52; ++x)
             xx += line[0][x]*line[0][x];
@@ -61,10 +72,12 @@ static int match(const uint8_t *const views[], unsigned base, unsigned n,
            locally so we only update the wide totals once per lag. */
         for (unsigned k = 0; k < 17; ++k) {
             int32_t dot = 0, power = 0;
-            for (unsigned x = 0; x < 44; ++x) {
-                int b = line[1][x+k];
-                dot += line[0][x+8]*b;
-                power += b*b;
+            for (unsigned x = 0; x < 44; x += 4) {
+                for (unsigned j = x; j < x+4; ++j) {
+                    int b = line[1][j+k];
+                    dot += line[0][j+8]*b;
+                    power += b*b;
+                }
             }
             xy[k] += dot;
             yy[k] += power;
