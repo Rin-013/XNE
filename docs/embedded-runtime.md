@@ -1808,3 +1808,85 @@ Add a stop at output three. That stop occurs after every sample used
 by the first post-veto decision. Compare paired prefixes through its
 launch and report the cost on subjects still moving. Use the previous
 no-warning, lateral and faint controls.
+
+#### Refresh and recovery results
+
+**Keep the existing default.** After a warning at output two, checking
+for a drop in speed helped when subjects stopped. It also cut useful
+travel on steadily moving subjects. The three-frame hold count alone
+misses that regression.
+
+The [host replay](../tools/check_xh1_refresh.py) at `8815bbc` compares
+the native integer predictor with four variants on the final seeds.
+All variants cap the initial move as in the preceding boundary test.
+Reset starts with new native state after a nonzero proposal is vetoed.
+Slow and Strict remove one forecast's lead if estimated speed falls
+by more than 12.5% and 25% respectively. They keep the correction for
+the measured distance. Neither needs a second exposure within a period.
+
+Each column in this table uses 320 higher-contrast trials with an
+ordinary warning. On continued motion, sum absolute error over outputs
+one through eight. Count a hold only if three consecutive outputs are
+within 32 before output eight. Stop recovery requires outputs six
+through eight all within 32. Each stop time is relative to departure.
+
+| Rule | Moving holds | Moving error | Recovered at stop 1 | Stop 2.5 | Stop 3 |
+|---|---:|---:|---:|---:|---:|
+| Native | 24 | 173,580 | 287 | 30 | 13 |
+| Cap 34 | 24 | 176,268 | 288 | 27 | 11 |
+| Reset | 0 | 246,842 | 290 | 291 | 289 |
+| Slow | 24 | 202,631 | 288 | 171 | 90 |
+| Strict | 24 | 190,140 | 288 | 135 | 50 |
+
+At stop 2.5, Slow gained 144 recoveries and lost three against Native.
+Reversals fell from 288 to 152 and overshoots beyond tolerance from
+295 to 153. On continued motion it preserved exactly the same 24
+holds, all at speed 32. It increased error on 109 trials, reduced it
+on three and raised total error by 16.7%. Without a warning both
+selective rules matched Cap 34, including 71 moving holds. No rule
+achieved a moving hold at low contrast.
+
+The stop at output three is invisible through the first post-veto
+decision. All treatments issued identical moves up to that launch in
+the corresponding stopped and moving cases. Gains there show the
+effect of shorter travel even when the subject has given no evidence
+of stopping. They cannot establish detection of an actual stop.
+
+The [paired counts](../evidence/xne-refresh.csv) also cover two earlier
+comparisons on separate seeds.
+
+- **Extra view.** In 320 higher-contrast moving trials with a warning,
+  Retry attempted 315 short exposures and launched 21 new corrections.
+  Only one led to a follow-up. It held 30 moving targets against 31
+  for Native and added six reversals. Refresh, which only takes an
+  extra view after a capped step, launched once in 13 attempts.
+- **Recovery.** With a warning and a stop at 2.5, limiting lead to 16
+  and 32 units recovered 296 and 134 trials respectively, against 16
+  for Native. Both limits lost all 31 native moving holds. Reset
+  recovered 302 stops and also lost all 31 holds.
+
+All 64,640 trial rows reproduced on a second run. No variant moved
+on a fixed-depth control, including lateral shifts, or launched in
+the wrong direction. All capped first moves settled by the earliest
+shifted read. These are repeated simulations of synthetic paired views
+and assumed timings. They do not measure physical camera behavior,
+stock AF performance, actual rescan delivery or target processing cost.
+
+To reproduce, pair the two outputs for each experiment. The rendered
+noise inputs are the same local pair as in the departure test. Group
+by contrast, rule, warning and stop time. Treat zero speed as fixed,
+including lateral shifts. Sum counts and absolute error. Compare each
+trial to native at the same seed, speed, contrast, shift, warning and
+stop. The five speed-specific hold columns pool both signs. The busy
+column counts trials still in the first move or its settling pause
+at the earliest shifted read. Overshoot uses commanded endpoints.
+
+```sh
+.venv/bin/python -m tools.check_xh1_refresh --seed 440000
+.venv/bin/python -m tools.check_xh1_refresh --seed 441000 --renders third.tif fourth.tif
+.venv/bin/python -m tools.check_xh1_refresh --recovery --seed 442000
+.venv/bin/python -m tools.check_xh1_refresh --recovery --seed 443000 --renders third.tif fourth.tif
+.venv/bin/python -m tools.check_xh1_refresh --selective --seed 444000
+.venv/bin/python -m tools.check_xh1_refresh --selective --seed 445000 --renders third.tif fourth.tif
+.venv/bin/python -m unittest tests.test_xh1_refresh tests.test_xh1_departure -v
+```

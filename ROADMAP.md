@@ -417,6 +417,11 @@ Only offline work is currently authorized.
   simulated read and reduced them from 73 to 50 without one. Limiting
   initial travel cleared 42 timing conflicts in a separate speed test
   but increased moving error. Keep the native default.
+- [x] [Test recovery after a canceled correction](docs/embedded-runtime.md#refresh-and-recovery-results).
+  Shortening the forecast on apparent slowing raised recoveries from
+  30 to 171 of 320 when subjects stopped half a period after the veto.
+  The same 24 moving holds survived but moving error rose 16.7%.
+  Leave the rule experimental.
 - [ ] Bound storage and execution time for the complete tracking loop,
   including scheduling, input transfer, recovery and the independent owner.
   Actual signal access, calibration and target resources remain unknown.
