@@ -18,6 +18,7 @@ class DevelopTests(unittest.TestCase):
         import numpy as np
         from PIL import Image, ImageCms
         from io import BytesIO
+        from xne.raw_burst import _pixels
 
         with TemporaryDirectory() as tmp:
             tool = Path(tmp)/"develop"
@@ -36,7 +37,9 @@ class DevelopTests(unittest.TestCase):
                 self.assertEqual(hashlib.sha256(src.read_bytes()).hexdigest(), sample["sha256"])
                 output = Path(tmp)/(name+".tif")
                 subprocess.run([tool, src, output], check=True)
+                mapped, icc = _pixels(output)
                 with Image.open(output) as im, output.open("rb") as stream:
+                    self.assertEqual(icc, im.info["icc_profile"])
                     self.assertEqual(im.size, (6000, 4000))
                     tags = im.tag_v2
                     self.assertEqual(tags[258], (16,)*4)
@@ -50,6 +53,8 @@ class DevelopTests(unittest.TestCase):
                     for offset, length in zip(tags[273][::50], tags[279][::50], strict=True):
                         stream.seek(offset)
                         pixels = np.frombuffer(stream.read(length), dtype=dtype).reshape(-1, 4)
+                        start = (offset-8)//8
+                        np.testing.assert_array_equal(mapped.reshape(-1, 4)[start:start+len(pixels)], pixels)
                         self.assertTrue(np.all(pixels[:, 3] == 65535))
                         for values, channel in zip(levels, pixels.T[:3], strict=True):
                             values.update(channel.tolist())

@@ -171,7 +171,8 @@ explicitly, list each file once in the desired order.
 ```
 
 The Mac needs Pillow and NumPy. Use matching JPEG or opaque 8-bit RGB PNG
-exports. Convert RAFs with identical settings first. As with focus stacking,
+exports. For RAFs, use the separate [16-bit workflow](#denoise-a-raw-burst-in-16-bit-color).
+As with focus stacking,
 the program applies orientation, checks dimensions and color profiles,
 keeps a shared RGB ICC profile and omits EXIF from the new PNG. It refuses
 to overwrite files. Add `--align` for small shifts and magnification changes.
@@ -301,3 +302,38 @@ region containing both positions of a moving patch.
 cmp artifacts/handheld.csv evidence/handheld-denoise.csv
 .venv/bin/python -m unittest tests.test_stack -v
 ```
+
+### Denoise a RAW burst in 16-bit color
+
+On the Mac, choose two to eight X-H1 RAFs of a mostly stationary scene
+at the same focus, white balance and exposure. Put the sharpest frame
+first. Use the project environment with NumPy and Pillow, Swift and the
+macOS X-H1 RAW decoder. Choose a new filename on the Mac's internal
+drive and leave at least 500 MB free for the images.
+
+```sh
+.venv/bin/python -m xne.raw_burst shot2.RAF shot1.RAF shot3.RAF shot4.RAF -o cleaner.tif
+```
+
+Add `--ev -0.5` to lower exposure by half a stop in every development.
+XNE checks shutter speed, aperture, ISO and focal length from the
+embedded previews. It cannot verify matching focus or white balance.
+The [native developer](../tools/develop.swift) renders each RAW separately.
+XNE reads only the uncompressed, contiguous 16-bit TIFF layout tested
+here. Other OS versions may produce a different layout and stop the merge.
+
+Handheld alignment and motion detection use the upper eight bits of
+each rendered channel. XNE resamples and averages the full 16-bit
+values in floating point after decoding the
+[Display P3 transfer curve](https://www.w3.org/TR/css-color-4/#predefined-display-p3).
+These are rendered colors, so clipped detail is already lost. The
+result preserves the full dimensions and profile of the first TIFF.
+Pixels outside reliable overlap or with no accepted match retain the
+first frame's exact values. This can leave noisier borders. Inspect
+fine textures and moving edges at full size. Reject the result if
+subjects look doubled or softened. The originals stay untouched.
+
+The output folder must support hard links so the finished file can
+appear without replacing an existing photo. Temporary images are
+removed after a normal return or error. An abrupt interruption can
+leave a temporary directory beside the destination.

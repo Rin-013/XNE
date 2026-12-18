@@ -93,8 +93,9 @@ An optional last argument adjusts exposure in stops, for example
 with Apple's default processing, using a floating-point working format.
 The result is a 16-bit-per-channel Display P3 TIFF without the camera
 EXIF. It may look different from Fujifilm's film simulation. Use a
-color-managed editor. Burst Review and the denoiser still use 8-bit
-inputs. This tool does not change sensor precision.
+color-managed editor. For handheld RAFs of the same scene, try the
+[16-bit burst denoiser](docs/stacking.md#denoise-a-raw-burst-in-16-bit-color).
+These tools do not change sensor precision.
 
 The [X-H1 specifications](https://www.fujifilm-x.com/en-us/products/cameras/x-h1/)
 list 14-bit RAW. The 52 private RAFs checked reported 14 bits per

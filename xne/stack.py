@@ -73,6 +73,25 @@ def _coarse(image):
     return image.convert("L").reduce(4).filter(ImageFilter.GaussianBlur(1.5))
 
 
+def _stable_mask(first, image):
+    import numpy as np
+
+    # Take absolute differences before reducing so a moving texture cannot
+    # cancel itself out. Check every channel for equal-brightness color motion.
+    diff = ImageChops.difference(first, image).reduce(3)
+    red, green, blue = diff.split()
+    peak = ImageChops.lighter(red, ImageChops.lighter(green, blue))
+    # Measure a quiet portion of the scene, even if much of it moved.
+    local = peak.filter(ImageFilter.BoxBlur(1))
+    hist = np.cumsum(local.histogram())
+    quiet = np.searchsorted(hist, hist[-1] / 10)
+    threshold = min(28, max(8, 1.45 * quiet))
+    stable = local.point(lambda x: int(x <= threshold)).filter(ImageFilter.MinFilter(3))
+    # Keep edge blocks aligned when either dimension isn't divisible by three.
+    w, h = image.size
+    return np.asarray(stable).repeat(3, axis=0).repeat(3, axis=1)[:h, :w]
+
+
 class _BurstMean:
     """Average only regions consistent with the first frame, in exported RGB."""
 
@@ -86,20 +105,7 @@ class _BurstMean:
     def add(self, image):
         import numpy as np
 
-        # Take absolute differences before reducing so a moving texture cannot
-        # cancel itself out. Check every channel for equal-brightness color motion.
-        diff = ImageChops.difference(self.first, image).reduce(3)
-        red, green, blue = diff.split()
-        peak = ImageChops.lighter(red, ImageChops.lighter(green, blue))
-        # Measure a quiet portion of the scene, even if much of it moved.
-        local = peak.filter(ImageFilter.BoxBlur(1))
-        hist = np.cumsum(local.histogram())
-        quiet = np.searchsorted(hist, hist[-1] / 10)
-        threshold = min(28, max(8, 1.45 * quiet))
-        stable = local.point(lambda x: int(x <= threshold)).filter(ImageFilter.MinFilter(3))
-        # Keep edge blocks aligned when either dimension isn't divisible by three.
-        w, h = image.size
-        mask = np.asarray(stable).repeat(3, axis=0).repeat(3, axis=1)[:h, :w]
+        mask = _stable_mask(self.first, image)
         self.total += np.asarray(image) * mask[:, :, None]
         self.count += mask
 
