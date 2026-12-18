@@ -17,17 +17,20 @@ def valid_pair(pair):
     return isinstance(pair, np.ndarray) and pair.shape == (2, 48, 64) and pair.dtype == np.uint8
 
 
-def disparity(pair, *, refine=False, pool=False, center=False, prior=None, sensitive=False):
+def disparity(pair, *, refine=False, pool=False, center=False, prior=None, sensitive=False, history=()):
     """Require an unambiguous horizontal shift in both halves of a pair of views."""
     import numpy as np
 
-    if not valid_pair(pair) or (prior is not None and not valid_pair(prior)):
+    if prior is not None:
+        history = (*history, prior)
+    if not valid_pair(pair) or any(not valid_pair(old) for old in history):
         return None
     # Compare changes across four pixels to suppress large uniform regions.
     changes = pair[:, :, 4:].astype(float) - pair[:, :, :-4]
-    if prior is not None:
-        changes += prior[:, :, 4:].astype(float) - prior[:, :, :-4]
-        changes *= .5
+    for old in history:
+        changes += old[:, :, 4:].astype(float) - old[:, :, :-4]
+    if history:
+        changes /= len(history)+1
     changes = changes.reshape(2, 2, 24, 60)
     if center:
         # Keep the two half-image checks independent.
@@ -44,10 +47,10 @@ def disparity(pair, *, refine=False, pool=False, center=False, prior=None, sensi
         power = (x*x).sum((1, 2)) * (y*y).sum((1, 2))
         scores.append((x*y).sum((1, 2)) / np.sqrt(np.maximum(power, 1)))
     shifts = []
+    floor = .35 if sensitive and pool and center else .55
     for row in np.array(scores).T:
         peak = int(row.argmax())
         others = [v for j, v in enumerate(row) if abs(j-peak) >= 2 or (not refine and j == 8)]
-        floor = .35 if sensitive and pool and center else .55
         if peak in (0, 16) or row[peak] < floor or row[peak]-max(others) < .12:
             return None
         offset = 0

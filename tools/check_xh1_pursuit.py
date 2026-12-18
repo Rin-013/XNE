@@ -1,5 +1,6 @@
 """Simulated paired-view feedback on the archived AF-C motion schedule, host only."""
 import argparse
+from collections import deque
 import csv
 from pathlib import Path
 import sys
@@ -22,9 +23,10 @@ PAUSE_RULES = ("early", "isolate", "confirm", "defer", "bounded")
 TIMES = range(MOVE-FRAME, RELEASE, FRAME)
 
 
-def estimate(pair, scale, *, refine, pool=False, center=False, prior=None, sensitive=False):
+def estimate(pair, scale, *, refine, pool=False, center=False, prior=None, sensitive=False, history=()):
     """Approximate one pixel of disparity by the separation of pupil centroids."""
-    shifts = disparity(pair, refine=refine, pool=pool, center=center, prior=prior, sensitive=sensitive)
+    shifts = disparity(pair, refine=refine, pool=pool, center=center, prior=prior,
+                       sensitive=sensitive, history=history)
     if shifts is None or abs(shifts[0]-shifts[1]) > (.5 if refine else 1):
         return None
     return round(sum(shifts)/2 / (scale * SEPARATION))
@@ -50,15 +52,44 @@ def residual(pair, *, center=False):
     return round(float(estimates.mean()))
 
 
+def corroborates(pair, history):
+    """Check the latest signed difference against the older views alone."""
+    import numpy as np
+
+    if not valid_pair(pair) or len(history) != 5 or not all(map(valid_pair, history)):
+        return False
+
+    def difference(views):
+        d = (views[0]-views[1]).reshape(2, 24, 64)
+        return d-d.mean(axis=1, keepdims=True)
+
+    # Smooth only the older template. Never mix the two half-image checks.
+    prior = difference(np.mean(history, axis=0))
+    prior = (prior[:, :, :-2]+2*prior[:, :, 1:-1]+prior[:, :, 2:])*.25
+    prior = (prior[:, :-2]+2*prior[:, 1:-1]+prior[:, 2:])*.25
+    live = difference(pair.astype(float))[:, 1:-1, 1:-1]
+    power = (live*live).sum((1, 2))*(prior*prior).sum((1, 2))
+    scores = (live*prior).sum((1, 2))/np.sqrt(np.maximum(1, power))
+    return min(scores) > 0 and scores.mean() > .10
+
+
+def _six_frame_estimate(pair, scale, rejected):
+    history = [r[2] for r in rejected]
+    if corroborates(pair, history):
+        return estimate(pair, scale, refine=True, center=True, pool=True,
+                        history=history, sensitive=True)
+
+
 def follow(initial, method, read, *, predict=True, accept=None, moving=None, capture="settled",
            weak="never", integrate=False, anchor=False):
     """A separate virtual lens starts at the last pre-motion position."""
-    if weak not in ("never", "paired", "pooled") or (weak != "never" and method != "temporal"):
+    if weak not in ("never", "paired", "pooled", "six") or (weak != "never" and method != "temporal"):
         raise ValueError("Weak peaks require the temporal estimator")
     if capture != "settled" and capture not in PAUSE_RULES:
         raise ValueError("Unknown capture rule")
     steps, rows = [], []
-    previous = check = rejected = None
+    previous = check = None
+    rejected = deque(maxlen=5 if weak == "six" else 1)
     pending_turn = None
     center = method in ("centered", "temporal")
     settle = method == "settled" or method in DENOISE
@@ -93,16 +124,26 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
         if error is None:
             previous = check = None
             if method != "temporal" or not valid_pair(pair):
-                rejected = None
+                rejected.clear()
                 continue
-            if rejected is not None and rejected[0] == frame-1:
-                error = estimate(pair, scale, refine=True, center=True, pool=True, prior=rejected[1],
-                                 sensitive=weak != "never")
+            if rejected and rejected[-1][0] != frame-1:
+                rejected.clear()
+            if rejected:
+                error = estimate(pair, scale, refine=True, center=True, pool=True, prior=rejected[-1][2],
+                                 sensitive=weak in ("pooled", "paired"))
+            # Keep the existing two-pair check above. Only the longer retry
+            # needs six matching exposure durations at one settled position.
+            if weak == "six" and rejected and rejected[-1][1] != (position, duration):
+                rejected.clear()
+            if len(rejected) == 5 and error is None:
+                error = _six_frame_estimate(pair, scale, rejected)
             if error is None or abs(error) <= 64:
-                rejected = frame, pair.copy()
+                if error is not None:
+                    rejected.clear()
+                rejected.append((frame, (position, duration), pair.copy()))
                 continue
             combined = True
-        rejected = None
+        rejected.clear()
         target = position+error
         if accept is not None and not accept(frame, target):
             previous = check = None
@@ -119,7 +160,7 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
         # its noisy target estimate and the stationary lens position.
         if anchor and previous and midpoint-previous[0] == 1 and abs(previous[1]-position) <= 32:
             speed = (speed+error)/2
-        # A two-frame measurement never supplies velocity to a later forecast.
+        # A combined measurement never supplies velocity to a later forecast.
         if combined:
             previous = None
         # An extra reading inside tolerance can distort the next velocity.
