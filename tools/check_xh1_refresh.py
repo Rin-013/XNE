@@ -20,6 +20,8 @@ RATIOS = {"slow": .875, "strict": .75}
 SELECTIVE = ("native", "cap34", "reset", *RATIOS)
 FITS = {"fit80": .8, "fit75": .75}
 OPTICAL = ("native", "cap34", "slow", *FITS)
+ALIGNED = {"align80": .8, "align75": .75}
+ALIGNMENT = ("native", "cap34", "fit80", *ALIGNED)
 WARNING = 60536  # Simulated delivery after output two.
 
 
@@ -61,10 +63,12 @@ def slowing(delta, measurement, history, ratio):
 
 def simulate(read, rule, warning, *, initial=1022):
     """Run through output eight. No target, stop time or speed enters the controller."""
-    if rule not in RULES and rule not in RECOVERY and rule not in RATIOS and rule not in FITS:
+    if rule not in (*RULES, *RECOVERY, *RATIOS, *FITS, *ALIGNED):
         raise ValueError("Unknown refresh rule")
     tracker = Departure("native" if rule == "native" else "cap34")
     check = BlurCheck(FITS[rule]) if rule in FITS else None
+    if rule in ALIGNED:
+        check = BlurCheck(ALIGNED[rule], align=True)
     steps, positions = [], []
     anchor = pending = follow = None
     limited = history = None
@@ -159,7 +163,7 @@ def simulate(read, rule, warning, *, initial=1022):
     return positions, steps, (attempted, launched, continued)
 
 
-def stress(output, start, noise):
+def stress(output, start, noise, *, align=False):
     """Perturb the rendered scene while keeping the fit kernels frozen."""
     import numpy as np
 
@@ -167,22 +171,27 @@ def stress(output, start, noise):
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("seed case rule speed stop eligible matched shortened "
                      "moves turns wrong error held final_three overshoot").split())
+    cases = [("disc", 1, RAYS, 0), ("clean", 1, RAYS, 0),
+             ("smaller", .9, RAYS, 0), ("larger", 1.1, RAYS, 0),
+             ("square", 1, square, 0), ("drift", 1, RAYS, .25), ("lateral", 1, RAYS, 1)]
+    if align:
+        cases += [("left-quarter", 1, RAYS, -.25), ("left", 1, RAYS, -1),
+                  ("half", 1, RAYS, .5), ("left-half", 1, RAYS, -.5)]
+    rules = ALIGNMENT[1:] if align else ("cap34", "slow", *FITS)
     for seed, (image, _) in generated(start):
         texture = np.asarray(image, float)
         sensors = [samples(bank, seed+100, False) for bank in (noise, noise*.5)]
         clean = [samples(noise*0, seed+100, False)]*2
-        for name, scale, rays, drift in (
-                ("disc", 1, RAYS, 0), ("clean", 1, RAYS, 0),
-                ("smaller", .9, RAYS, 0), ("larger", 1.1, RAYS, 0),
-                ("square", 1, square, 0), ("drift", 1, RAYS, .25), ("lateral", 1, RAYS, 1)):
+        for name, scale, rays, drift in cases:
             for speed in (-64, -48, -32, 32, 48, 64):
-                for rule in ("cap34", "slow", *FITS):
+                for rule in rules:
+                    prefix = None
                     for stop in (0, 2.5):
                         target, read = scene(texture, clean if name == "clean" else sensors,
                                              speed, stop, drift, scale=scale*DISC, rays=rays)
                         positions, steps, extra = simulate(read, rule, True)
                         early = [s for s in steps if s.start <= 3.5+LAG]
-                        if stop and early != prefix:
+                        if prefix is not None and early != prefix:
                             raise ValueError("Anticipated an unseen stop")
                         prefix = early
                         writer.writerow((seed, name, rule, speed, stop, *extra,
@@ -194,11 +203,12 @@ def report(output, start, renders, *, rules=RULES):
 
     noise = read_pair(renders) if renders else correlated(start+200)
     noise *= 3/noise.std()
-    if rules == "stress":
-        return stress(output, start, noise)
+    if rules in ("stress", "drift"):
+        return stress(output, start, noise, align=rules == "drift")
     earliest = min(row["read"]-row["frame"] for _, _, row in rescans())
     writer = csv.writer(output, lineterminator="\n")
-    stats = "eligible matched shortened" if rules == OPTICAL else "attempts launched continued"
+    optical = rules in (OPTICAL, ALIGNMENT)
+    stats = "eligible matched shortened" if optical else "attempts launched continued"
     writer.writerow((f"seed contrast rule speed lateral warning stop busy {stats} "
                      "moves turns wrong error held final_three overshoot").split())
     for seed, pair in generated(start):
@@ -223,7 +233,7 @@ def report(output, start, renders, *, rules=RULES):
                         if first is not None and first != prefix:
                             raise ValueError("Anticipated a warning")
                         first = prefix
-                        for stop in ((1, 2.5, 3) if rules in (SELECTIVE, OPTICAL) else (1, 2.5)):
+                        for stop in ((1, 2.5, 3) if optical or rules == SELECTIVE else (1, 2.5)):
                             stopped = run(speed, stop, warning)
                             a, b = [[s for s in path if s.start <= 1+stop+LAG]
                                     for path in (moving, stopped)]
@@ -246,5 +256,9 @@ if __name__ == "__main__":
                       help="recheck motion against a previously centered pair")
     mode.add_argument("--stress", action="store_const", const="stress", dest="rules",
                       help="challenge blur fits with motion and mismatched optics")
+    mode.add_argument("--aligned", action="store_const", const=ALIGNMENT, dest="rules",
+                      help="check motion after horizontal registration")
+    mode.add_argument("--drift", action="store_const", const="drift", dest="rules",
+                      help="challenge horizontal registration with lateral drift")
     args = parser.parse_args()
     report(sys.stdout, args.seed, args.renders, rules=args.rules or RULES)

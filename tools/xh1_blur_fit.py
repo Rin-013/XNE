@@ -26,7 +26,46 @@ def kernels():
     return result
 
 
-def fit(reference, views):
+def _power(k, a, b):
+    return ((k @ (a.T @ b))*k).sum(axis=(1, 2))
+
+
+def _aligned(k, patches, reference, z):
+    """Estimate a shared horizontal translation, then refine for each blur."""
+    import numpy as np
+
+    # The two views shift in opposite directions with defocus. Their
+    # sum gives an approximate location independent of the focus sign.
+    observed = z.sum(axis=0)
+    def similarity(lag):
+        patch = reference[2:-2, 6-lag:58-lag]
+        return (observed*patch).sum()/np.sqrt(max(1., (patch*patch).sum()))
+
+    scores = [similarity(lag) for lag in range(-4, 5)]
+    peak = int(np.argmax(scores))
+    if peak in (0, 8):
+        return None
+    shift = peak-4
+    other = shift + (1 if scores[peak+1] > scores[peak-1] else -1)
+    z = z.reshape(2, -1)
+
+    def terms(lag):
+        a, b = patches[:, :, 4-lag:56-lag].reshape(2, -1, 25)
+        return a, b, _power(k, a, b), (k*(z @ (a+b))).sum(axis=(1, 2))
+
+    a, b, p, c = terms(shift)
+    u, v, q, d = terms(other)
+    # Between the two lags, the residual product is quadratic in the
+    # interpolation fraction. A nonconvex fit takes the better endpoint.
+    curve = _power(k, u-a, v-b)
+    difference = (q-d)-(p-c)
+    t = (difference < 0).astype(float)
+    convex = curve > 0
+    t[convex] = np.clip(.5*(1-difference[convex]/curve[convex]), 0, 1)
+    return p+t*(q-p-(1-t)*curve), c+t*(d-c)
+
+
+def fit(reference, views, *, align=False):
     """Score the product of residuals from two separately noisy templates.
 
     The score for observed z and predictions a, b is (z-a) dot (z-b).
@@ -41,15 +80,24 @@ def fit(reference, views):
     def centered(pair):
         return pair-pair.mean(axis=1, keepdims=True)
 
-    patches = np.lib.stride_tricks.sliding_window_view(centered(reference), (5, 5), axis=(1, 2))
-    a, b = patches.reshape(2, -1, 25)
+    ref = centered(reference)
+    patches = np.lib.stride_tricks.sliding_window_view(ref, (5, 5), axis=(1, 2))
     k = kernels()
-    power = ((k @ (a.T @ b))*k).sum(axis=(1, 2))
-    total = a+b
+    if not align:
+        a, b = patches.reshape(2, -1, 25)
+        power = _power(k, a, b)
+        total = a+b
     errors = []
     for pair in views:
-        z = centered(pair)[:, 2:-2, 2:-2].reshape(2, -1)
-        cross = (k*(z @ total)).sum(axis=(1, 2))
+        if align:
+            z = centered(pair)[:, 2:-2, 6:-6]
+            terms = _aligned(k, patches, ref.sum(axis=0), z)
+            if terms is None:
+                return None
+            power, cross = terms
+        else:
+            z = centered(pair)[:, 2:-2, 2:-2].reshape(2, -1)
+            cross = (k*(z @ total)).sum(axis=(1, 2))
         i = int((power-cross).argmin())
         if i in (0, len(GRID)-1) or power[i] <= 0 or cross[i] <= 0:
             return None
@@ -62,8 +110,9 @@ def fit(reference, views):
 class BlurCheck:
     """One chance to remove excess lead after a canceled proposal."""
 
-    def __init__(self, ratio):
+    def __init__(self, ratio, *, align=False):
         self.ratio = ratio
+        self.align = align
         self.history = deque(maxlen=3)
         self.previous = self.direction = None
         self.eligible = self.matched = self.shortened = 0
@@ -83,7 +132,7 @@ class BlurCheck:
                 and phase*direction > 32 and (delta-phase)*direction > 0):
             self.eligible += 1
             ref, first, middle = (entry[0] for entry in self.history)
-            result = fit(ref, (first, middle, pair))
+            result = fit(ref, (first, middle, pair), align=self.align)
             if result is not None:
                 self.matched += 1
                 x, y, z = (value*direction for value in result)

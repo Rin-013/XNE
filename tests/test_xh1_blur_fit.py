@@ -36,6 +36,22 @@ class BlurTests(unittest.TestCase):
             self.assertIsNone(fit(self.ref, (self.ref, self.ref, invalid)))
         self.assertIsNone(fit(self.ref, (self.ref, self.ref)))
 
+    def test_alignment_preserves_disparity_and_rejects_boundary_motion(self):
+        def shifted(d, shift):
+            raw = render(self.texture, [d], scale=DISC)
+            pixels, frac = divmod(shift, 1)
+            x = np.roll(raw, int(pixels), axis=2)
+            return np.rint((1-frac)*x+frac*np.roll(x, 1, axis=2)).astype(np.uint8)
+
+        for sign in (-1, 1):
+            expected = [sign*d for d in (36, 84, 120)]
+            for drift in (-1.5, -1, -.5, -.25, 0, .25, .5, 1, 1.5):
+                views = [shifted(d, drift*i) for i, d in enumerate(expected, 1)]
+                self.assertEqual(fit(self.ref, views, align=True),
+                                 expected if abs(drift) <= 1 else None)
+            views[-1] = np.zeros_like(self.ref)
+            self.assertIsNone(fit(self.ref, views, align=True))
+
     def test_only_shorten_once_from_a_centered_reference(self):
         for sign in (-1, 1):
             for change in ("ok", "moving", "lost", "short", "pose", "position", "reference",
