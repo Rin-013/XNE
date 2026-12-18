@@ -122,14 +122,34 @@ def evaluate(case, images, seed, gain, sign, loss, speed, duration=6):
                *metrics(case, rows, steps, locations, sign, speed, duration))
 
 
-def stops():
-    """New textures paired across four different motion durations."""
+def stops(start=263000, speeds=(48,)):
+    """Use each speed with both directions of vertical image translation."""
     import numpy as np
-    images = [np.asarray(pair[0], float) for _, pair in generated(263000)]
+    images = [np.asarray(pair[0], float) for _, pair in generated(start)]
     for i, subject in enumerate(images):
+        speed = speeds[(i//2) % len(speeds)]
         for case in ("stop", "turn"):
             for light, gain in (("normal", 1.), ("dim", .125)):
-                yield 263100+i, light, case, 48, subject, images[(i+1)%len(images)], gain, (-1)**i
+                yield start+100+i, light, case, speed, subject, images[(i+1)%len(images)], gain, (-1)**i
+
+
+def pause_report(output):
+    """Compare two capture times with the same motion and mandatory dwell."""
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(("seed", "light", "case", "duration", "loss", "method", "moves", "turns",
+                     "sharp", "misses", "finish", "speed"))
+    fresh = stops(263200, (32, -40, 56, -64, -32, 40, -56, 64))
+    for sceneset, durations in ((stops(), (2, 4, 6, 8, 12)), (fresh, (3, 5, 7, 9))):
+        for seed, light, case, speed, subject, other, gain, sign in sceneset:
+            for duration in durations:
+                for loss in (False, True):
+                    pair = trial(case, subject, other, seed, gain, sign=sign, speed=speed,
+                                 duration=duration, loss=loss, moving={"early": None})
+                    for method, rows, steps, locations in pair:
+                        scores = metrics(case, rows, steps, locations, sign, speed, duration)
+                        _, _, _, moves, turns, _, _, _, sharp, misses, _, finish, _ = scores
+                        writer.writerow((seed, light, case, duration, loss, method, moves, turns,
+                                         sharp, misses, finish, speed))
 
 
 def report(folder, validation, challenge, output, *, durations=False):
@@ -152,5 +172,9 @@ if __name__ == "__main__":
     inputs.add_argument("--validation", action="store_true")
     inputs.add_argument("--challenge", action="store_true")
     inputs.add_argument("--durations", action="store_true")
+    inputs.add_argument("--pause", action="store_true", help="expose after braking during the pause")
     args = parser.parse_args()
-    report(args.public, args.validation, args.challenge, sys.stdout, durations=args.durations)
+    if args.pause:
+        pause_report(sys.stdout)
+    else:
+        report(args.public, args.validation, args.challenge, sys.stdout, durations=args.durations)

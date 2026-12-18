@@ -136,7 +136,8 @@ def trial(case, subject, other, seed, gain, *, sign=1, loss=False, speed=48, mov
             rows, steps = [(t, INITIAL) for t in TIMES], []
         else:
             rows, steps = follow(INITIAL, "temporal", read, predict=method != "direct",
-                                 accept=depth, moving=moving.get(method) if moving else None)
+                                 accept=depth, moving=moving.get(method) if moving else None,
+                                 early=method == "early")
         yield method, rows, steps, locations
 
 

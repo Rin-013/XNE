@@ -9,7 +9,7 @@ from .check_xh1_probe import exposure, intercept
 from .check_xh1_pupil import RAYS, digitize, disparity, render, valid_pair
 from .check_xh1_sequence import drives, render as archived
 from .xh1_live_view import FRAME, MOVE, RELEASE, RETURN, VISIBLE, score_tracking, track_target
-from .xh1_loop import LAG, MAX_STEP, Step, UPPER
+from .xh1_loop import LAG, MAX_STEP, PROFILE, Step, UPPER
 
 SEPARATION = 2*sum(x for x, _ in RAYS)/len(RAYS)
 DISC = 720*.06/(2*2048)
@@ -49,7 +49,7 @@ def residual(pair, *, center=False):
     return round(float(estimates.mean()))
 
 
-def follow(initial, method, read, *, predict=True, accept=None, moving=None):
+def follow(initial, method, read, *, predict=True, accept=None, moving=None, early=False):
     """A separate virtual lens starts at the last pre-motion position."""
     steps, rows = [], []
     previous = check = rejected = None
@@ -64,7 +64,12 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None):
             revised = moving.update(last, frame, read)
             if revised.ready <= (RELEASE-TIMES.start)/FRAME:
                 steps[-1] = last = revised
-        if (last and frame-.125 < last.ready) or tick+FRAME >= RELEASE:
+        # Optionally expose during the pause, but only after motion ends.
+        # Even then the new launch must wait until the full pause has elapsed.
+        if last and (frame-.125 < last.ready-(PROFILE.pause if early else 0)
+                     or frame+LAG < last.ready):
+            continue
+        if tick+FRAME >= RELEASE:
             continue
         pair = read(frame, exposure(frame, .125, position))
         if method in DENOISE:

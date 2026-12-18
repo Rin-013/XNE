@@ -10,6 +10,27 @@ from tools.xh1_loop import LAG, MAX_STEP, PROFILE, Step
 
 
 class MovingTests(unittest.TestCase):
+    def test_early_read_requires_rest_and_preserves_pause(self):
+        for distance, early, next_frame in ((210, False, 3), (210, True, 2), (256, True, 3)):
+            seen = []
+            def read(frame, samples):
+                seen.append((frame, samples))
+                return distance if frame == 0 else 50 if len(seen) == 2 else None
+            with patch("tools.check_xh1_pursuit.estimate", side_effect=lambda pair, *a, **kw: pair):
+                _, steps = follow(1024, "lead", read, predict=False, early=early)
+            first, second = steps
+            frame, samples = seen[1]
+            self.assertEqual(frame, next_frame)
+            self.assertGreaterEqual(frame-.125, first.ready-PROFILE.pause)
+            self.assertGreaterEqual(second.start, first.ready)
+            self.assertEqual(second.start, frame+LAG)
+            for t, x in samples:
+                self.assertEqual(first.sample(t), (x, 0))
+            if next_frame == 2:
+                self.assertLess(frame-.125, first.ready)
+            if distance == 256:
+                self.assertLess(2-.125, first.ready-PROFILE.pause)
+
     def test_only_shorten_recent_repeated_direction(self):
         for method in ("repeat", "repeat_short"):
             rule = Moving(method)
