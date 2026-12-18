@@ -1,4 +1,5 @@
 """Reproduce automatic picks on the labeled, generated gap and motion fixtures."""
+import argparse
 from collections import Counter, defaultdict
 import csv
 from pathlib import Path
@@ -9,7 +10,7 @@ from .check_tracking import generate
 from xne.burst_check import Label, compare
 
 
-def report(folder, output):
+def report(folder, output, *, returns=False):
     counts = defaultdict(Counter)
     modes = ("still", "move", "hidden", "twin", "parallel", "turn", "reverse",
              "gap", "copies", "replacement")
@@ -29,6 +30,13 @@ def report(folder, output):
                 for method, scores in result["methods"].items():
                     row = counts[size, mode, method]
                     row["bursts"] += 1
+                    if returns:
+                        for event in scores["returns"]:
+                            row["returns"] += 1
+                            row[event["result"]] += 1
+                            row["with_absent_hits"] += event["false_matches"] > 0
+                            row["clean"] += event["clean"]
+                        continue
                     row["visible"] += result["visible_after_first"]
                     row["absent"] += result["labels"][1:].count("absent")
                     row["first_picked"] += scores["pick"] == 1
@@ -38,6 +46,8 @@ def report(folder, output):
 
     fields = ("bursts", "visible", "matched", "missed", "off_target", "absent", "false_matches",
               "first_picked", "picked_sharp", "picked_soft", "picked_off_target", "picked_false_match")
+    if returns:
+        fields = ("bursts", "returns", "matched", "missed", "off_target", "with_absent_hits", "clean")
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["size", "mode", "method", *fields])
     for key, row in sorted(counts.items()):
@@ -45,5 +55,8 @@ def report(folder, output):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--returns", action="store_true", help="score first matches after a labeled absence")
+    args = parser.parse_args()
     with TemporaryDirectory() as temp:
-        report(Path(temp), sys.stdout)
+        report(Path(temp), sys.stdout, returns=args.returns)

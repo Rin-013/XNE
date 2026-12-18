@@ -147,15 +147,19 @@ class LabelWindow:
         def row(i, values):
             for col, text in enumerate(values):
                 ttk.Label(table, text=text).grid(row=i, column=col, sticky="w", padx=(0, 16), pady=6)
-        row(0, ("Method", "Frame", "Pick", "On target", "Missed", "Off target", "Absent hits"))
+        row(0, ("Method", "Frame", "Pick", "On target", "Missed", "Off target", "Absent hits", "Clean returns"))
         for i, (key, method) in enumerate(self.report["methods"].items(), 1):
             visible = self.report["visible_after_first"]
             outcome = method["outcome"].replace("_", " ")
+            events = method["returns"]
+            clean = sum(event["clean"] for event in events)
             row(i, (key.capitalize(), method["pick"], outcome, f"{method['matched']} / {visible}",
-                    method["missed"], method["off_target"], method["false_matches"]))
+                    method["missed"], method["off_target"], method["false_matches"],
+                    f"{clean} / {len(events)}" if events else "—"))
         for text in (
             "A sharp pick matches your subject and your sharp label. Unknown means you marked the winning frame unsure.",
             "The first box is supplied to every method. Counts exclude frame one. Absent hits count boxes placed while the subject was absent.",
+            "A clean return means no box during an absence and a match on the first visible photo back. Only selected files count.",
             "This checks saved photos against your judgments. It cannot measure camera AF lock or acquisition speed.",
             "The optional report saves grades, frame numbers, match results and timing. It omits names, coordinates, photos and camera metadata.",
         ):

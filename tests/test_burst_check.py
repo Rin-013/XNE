@@ -23,6 +23,29 @@ def finish(steps):
 
 @unittest.skipUnless(Image, "optional Pillow and NumPy")
 class BurstCheckTests(unittest.TestCase):
+    def test_clean_return_requires_no_false_match_and_first_visible_hit(self):
+        from xne.burst_check import Label, score
+        box = (0, 0, 40, 40)
+        other = (40, 0, 80, 40)
+        seen, absent = Label("soft", box), Label("absent")
+        labels = [seen, absent, absent, seen, absent, seen, absent, seen, absent, seen]
+        boxes = [box, None, None, box, other, box, None, None, None, other]
+        results = score(labels, [(1 if b else None, b) for b in boxes])
+        self.assertEqual(results["returns"], [
+            dict(first_absent=2, frame=4, result="matched", false_matches=0, clean=True),
+            dict(first_absent=5, frame=6, result="matched", false_matches=1, clean=False),
+            dict(first_absent=7, frame=8, result="missed", false_matches=0, clean=False),
+            dict(first_absent=9, frame=10, result="off_target", false_matches=0, clean=False)])
+
+    def test_unknown_or_unfinished_absence_is_not_a_return(self):
+        from xne.burst_check import Label, score
+        box = (0, 0, 20, 20)
+        seen, absent, unsure = Label("sharp", box), Label("absent"), Label("unsure")
+        labels = [seen, absent, unsure, seen, unsure, absent, absent, seen, absent]
+        result = score(labels, [(1, box)]*len(labels))
+        self.assertEqual(result["returns"], [])
+        self.assertEqual(result["false_matches"], 4)
+
     def test_shared_images_match_three_independent_runs(self):
         from unittest.mock import patch
         from tools.check_tracking import generate
@@ -100,6 +123,9 @@ class BurstCheckTests(unittest.TestCase):
                 self.assertEqual(a["results"][:-2], b["results"][:-2])
             self.assertEqual(original["methods"]["wider"]["results"][-2:], ["matched"]*2)
             self.assertEqual(changed["methods"]["wider"]["results"][-2:], ["false_match"]*2)
+            self.assertEqual(original["methods"]["wider"]["returns"], [
+                dict(first_absent=3, frame=7, result="matched", false_matches=0, clean=True)])
+            self.assertFalse(changed["methods"]["wider"]["returns"])
             self.assertEqual(original["visible_after_first"], 3)
             self.assertEqual(changed["visible_after_first"], 1)
             report = Path(folder)/"check.json"
@@ -205,6 +231,13 @@ class BurstCheckTests(unittest.TestCase):
             root.update()
             self.assertFalse(errors)
             self.assertEqual(test.report["labels"][-1], "unsure")
+            self.assertGreaterEqual(test.window.winfo_width(), test.window.winfo_reqwidth())
+            self.assertGreaterEqual(test.window.winfo_height(), test.window.winfo_reqheight())
+            panel, = test.window.winfo_children()
+            labels_shown = [cell.cget("text") for group in panel.winfo_children()
+                            for cell in group.winfo_children()]
+            self.assertIn("Clean returns", labels_shown)
+            self.assertIn("1 / 1", labels_shown)
             self.assertTrue(app.check.instate(["disabled"]))
             self.assertFalse(app.matches or app.excluded)
             dest = Path(tmp)/"out.json"

@@ -44,6 +44,23 @@ def predictions(paths, box, method, low_light):
         raise ValueError("Unknown method")
 
 
+def return_events(labels, results):
+    """Count only uninterrupted Absent runs bracketed by visible labels."""
+    events = []
+    start = None
+    for i, label in enumerate(labels):
+        if label.grade == "absent":
+            if i and labels[i-1].box is not None:
+                start = i
+            continue
+        if start is not None and label.box is not None:
+            hits = results[start:i].count("false_match")
+            events.append(dict(first_absent=start+1, frame=i+1, result=results[i],
+                               false_matches=hits, clean=hits == 0 and results[i] == "matched"))
+        start = None
+    return events
+
+
 def score(labels, rows):
     """Keep every frame in the ranking, including absent and uncertain ones."""
     scores, boxes = zip(*rows)
@@ -67,7 +84,8 @@ def score(labels, rows):
     outcome = labels[best].grade if results[best] == "matched" else results[best]
     return dict(pick=best+1, outcome=outcome, matched=counts["matched"],
                 missed=counts["missed"], off_target=counts["off_target"],
-                false_matches=counts["false_match"], results=results)
+                false_matches=counts["false_match"], results=results,
+                returns=return_events(labels, results))
 
 
 def snapshot(paths):
