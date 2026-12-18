@@ -13,6 +13,7 @@ COVERS = {
     "cover": range(8, 16), "twin": range(8, 16), "band": range(8, 16),
     "early_cover": range(4, 16), "late_twin": range(4, 16), "late_band": range(4, 16),
     "masked": range(9, 16), "arrival": range(4, 10),
+    "short_band": range(4, 12), "long_band": range(4, 20),
 }
 OTHER = 864
 INITIAL = 1022
@@ -101,7 +102,7 @@ def scene(case, subject, other, sign, speed, duration=6):
     def views(frame, samples):
         dy = offset(frame, sign)
         covered = hidden(case, frame)
-        band = case in ("band", "masked") or (case == "late_band" and frame >= 10)
+        band = case in ("band", "masked") or (case in ("late_band", "short_band", "long_band") and frame >= 10)
         if covered and not band:
             twin = case == "twin" or (case == "late_twin" and frame >= 10)
             texture = subject if twin else other
@@ -162,7 +163,7 @@ def metrics(case, rows, steps, locations, sign, speed=48, duration=6):
     # One shared outbound ramp. Only score the return for the immediate turn.
     end = 4+duration
     ramp = range(end+1, end+duration+1) if case == "turn" else range(5, end+1)
-    sharp = sum(errors[i] <= 32 for i in ramp) if case in ("stop", "turn", "alone", "pan", "cross") else ""
+    sharp = sum(errors[i] <= 32 for i in ramp) if case not in COVERS and case != "still" else ""
     start = end+duration if case == "turn" else end
     if case in COVERS:
         start = COVERS[case].stop

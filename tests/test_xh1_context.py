@@ -7,6 +7,24 @@ from tools.check_xh1_subject import INITIAL, generated, hidden, metrics, offset,
 
 
 class BackgroundTests(unittest.TestCase):
+    def test_time_limit_requires_a_fresh_read_and_does_not_slide(self):
+        check = Background(retry=True)
+        check.background = 864
+        self.assertTrue(check.accept(3, 1024))
+        for frame in (10, 11, 12):
+            self.assertFalse(check.accept(frame, 864))
+            self.assertEqual(check.last, (3, 1024))
+        self.assertTrue(check.accept(13, 872))
+        self.assertEqual(check.last, (13, 872))
+        self.assertIsNone(check.rejected)
+        self.assertTrue(check.accept(14, 1100))
+        self.assertFalse(check.accept(15, 864))
+        self.assertTrue(check.accept(16, 1110))
+        self.assertIsNone(check.rejected)
+        self.assertFalse(check.accept(17, 864))
+        self.assertTrue(check.accept(22, 880))
+        self.assertEqual(check.last, (22, 880))
+
     def test_estimate_is_required_and_depth_rejection_does_not_replace_history(self):
         check = Background()
         self.assertTrue(check.accept(0, 1000))
@@ -72,23 +90,27 @@ class ContextTests(unittest.TestCase):
 
     def test_indistinguishable_inputs_force_identical_decisions(self):
         selectors = {"outer": Surround, "recent": lambda: Surround(refresh=True),
-                     "plane": Background, "gap": lambda: Background(after_gap=True)}
-        for front, replacement, speed in (("cross", "masked", -40), ("arrival", "late_band", 48)):
+                     "plane": Background, "gap": lambda: Background(after_gap=True),
+                     "retry": lambda: Background(retry=True)}
+        for front, replacement, speed, end in (("cross", "masked", -40, 16),
+                                               ("arrival", "short_band", 48, 12),
+                                               ("arrival", "late_band", 48, 16),
+                                               ("arrival", "long_band", 48, 20)):
             a = scene(front, *self.pictures, 1, -40, 4)
             b = scene(replacement, *self.pictures, 1, speed, 6)
-            for frame in range(17):
+            for frame in range(end+1):
                 samples = exposure(frame, .125, 900+7*frame)
-                self.assertEqual(self.np.array_equal(a(frame, samples), b(frame, samples)), frame < 16)
-            self.assertFalse(hidden(front, 12))
-            self.assertTrue(hidden(replacement, 12))
+                self.assertEqual(self.np.array_equal(a(frame, samples), b(frame, samples)), frame < end)
+            self.assertFalse(hidden(front, 10))
+            self.assertTrue(hidden(replacement, 10))
             def run(case, velocity, duration):
                 return trial(case, *self.pictures, 262200, 1., speed=velocity, duration=duration,
                              selectors=selectors)
             for left, right in zip(run(front, -40, 4), run(replacement, speed, 6), strict=True):
                 self.assertEqual(left[0], right[0])
-                self.assertEqual(left[1][:16], right[1][:16])
-                self.assertEqual([s for s in left[2] if s.start < 16],
-                                 [s for s in right[2] if s.start < 16])
+                self.assertEqual(left[1][:end], right[1][:end])
+                self.assertEqual([s for s in left[2] if s.start < end],
+                                 [s for s in right[2] if s.start < end])
 
     def test_clean_recovery_requires_movement_for_the_hidden_stop(self):
         for method, rows, steps, loc in trial("band", *self.pictures, 262200, 1.,

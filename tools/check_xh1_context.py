@@ -39,10 +39,11 @@ class Surround(Selection):
 
 class Background(Selection):
     """Veto abrupt returns to the original surrounding depth."""
-    def __init__(self, *, after_gap=False):
+    def __init__(self, *, after_gap=False, retry=False):
         super().__init__()
-        self.after_gap = after_gap
-        self.background = self.last = None
+        self.after_gap = after_gap or retry
+        self.retry = retry
+        self.background = self.last = self.rejected = None
 
     def locate(self, frame, pair, *, preview_only=False):
         if frame == 0 and pair is not None and not preview_only:
@@ -63,7 +64,12 @@ class Background(Selection):
                 raise ValueError("Expected a fresh depth observation")
             limit = 96 if self.after_gap and age > 3 else 32+64*min(age, 3)
             if abs(depth-previous) > limit and abs(depth-self.background) <= 64:
-                return False
+                # A string of rejected readings cannot extend the deadline.
+                if self.rejected is None:
+                    self.rejected = frame
+                if not self.retry or frame-self.rejected < 3:
+                    return False
+        self.rejected = None
         self.last = frame, depth
         return True
 
@@ -78,8 +84,8 @@ def inputs(folder, holdout):
         if base != "stop":
             continue
         for case in ("stop", "pan", "twin", "late_twin", "band", "cover", "cross", "masked",
-                     "arrival", "late_band"):
-            crossing = case in ("cross", "masked", "arrival")
+                     "arrival", "late_band", "through", "short_band", "long_band"):
+            crossing = case in ("cross", "masked", "arrival", "through")
             duration = 4 if case in ("cross", "arrival") else 6
             yield (seed, light, case, -40 if crossing else speed, duration,
                    subject, other, gain, sign)
@@ -91,7 +97,8 @@ def report(output, *, folder=None, holdout=False):
                      "other_frames", "sharp", "misses", "recovery", "finish", "clean", "last"))
     for seed, light, case, speed, duration, subject, other, gain, sign in inputs(folder, holdout):
         methods = {"outer": Surround, "recent": lambda: Surround(refresh=True),
-                   "plane": Background, "gap": lambda: Background(after_gap=True)}
+                   "plane": Background, "gap": lambda: Background(after_gap=True),
+                   "retry": lambda: Background(retry=True)}
         runs = trial(case, subject, other, seed, gain, sign=sign, loss=holdout,
                      speed=speed, duration=duration, selectors=methods)
         for method, rows, steps, loc in runs:
