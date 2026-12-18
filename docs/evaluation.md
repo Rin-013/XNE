@@ -5949,3 +5949,96 @@ the public commands for a generated-only run.
 .venv/bin/python -m tools.check_xh1_context --rotate --holdout
 .venv/bin/python -m tools.check_xh1_context --rotate --public artifacts/xh1-samples
 ```
+
+## Virtual autofocus with spatially correlated noise
+
+At `287069e`, replay the [low-light test](#low-light-results) on the
+Mac. The virtual lens and split-pupil geometry remain synthetic. The
+guest did not run in this test. Four separate 16-bit developments from
+[one ISO 6400 X-H1 burst](stacking.md#raw-burst-checks) supplied example
+noise patterns. Rendering, scene texture and camera motion can all
+affect them. They do not measure the X-H1 phase readout.
+
+Use the rendered brightness proxy from the burst check. Compare the
+same disjoint 48 × 64 blocks in two frames without warping. Keep blocks
+where neither brightness array reaches 0 or 255, the standard deviation
+of the 8 × 8 cell means is below one in both images and the two block
+means differ by less than two. Subtract the two images, remove each
+block's mean and divide by √2. This estimates the noise of one image
+only for independent equal-variance noise on a stationary scene.
+Common patterns can cancel. Frames 2 minus 1 gave 3,083 blocks at
+RMS 3.004. Frames 3 minus 4 gave 3,084 at RMS 3.010.
+
+Normalize each bank to RMS 3. Draw 98 distinct blocks per texture, one
+per view per frame, indexed before any exposure is skipped. Repeat
+the schedule across the two contrasts, profiles and methods. Compare
+the original arrangement (`native`), the same values permuted separately
+within each block (`shuffled`) and independent Gaussian samples
+(`white`). Only the simulated signal is reduced to one eighth. All
+frames are available. The first bank had approximate adjacent-pixel
+correlations of 0.311 horizontally and 0.314 vertically. A generated
+control filters white noise with weights 1 and 0.35 along each axis to
+approximate this one statistic. It does not reproduce the full pattern.
+
+### Weak peak recovery
+
+Keep the usual 0.55 correlation requirement by default. The exploratory
+`weak_pooled` rule accepts 0.35 on centered, four-row averages, including
+two-frame retries. The `weak_paired` rule allows 0.35 only on the combined
+measurement after **two adjacent failed readings** at a settled lens
+position. A gap clears the first reading. Both image halves still need
+distinct peaks within half a pixel of one another. A combined measurement
+can only move the virtual lens for an error above 64 units and never
+supplies velocity.
+
+Use 16 generated textures at contrasts 32 and 8 per set. Texture seeds
+start at the listed value. Noise schedules use each texture seed plus
+100. The first two sets informed development. The third uses fresh
+textures with the second bank. The fourth uses only generated data.
+These are paired stress tests, all using the same motion schedule.
+There are no independent camera sessions here.
+
+| Starting seed and noise | Method | Recovered after cover /32 | Moving holds /64 | Reversals in reverse runs |
+|---|---|---:|---:|---:|
+| 341000 first bank | Temporal | 3 | 0 | 16 |
+| 341000 first bank | Weak pooled | 16 | 3 | 27 |
+| 341000 first bank | Weak paired | 16 | 0 | 16 |
+| 342000 second bank | Temporal | 2 | 1 | 15 |
+| 342000 second bank | Weak pooled | 16 | 4 | 25 |
+| 342000 second bank | Weak paired | 16 | 1 | 16 |
+| 343000 second bank | Temporal | 1 | 1 | 15 |
+| 343000 second bank | Weak pooled | 13 | 5 | 31 |
+| 343000 second bank | Weak paired | 13 | 1 | 16 |
+| 344000 generated | Temporal | 2 | 1 | 15 |
+| 344000 generated | Weak pooled | 15 | 9 | 25 |
+| 344000 generated | Weak paired | 15 | 1 | 16 |
+
+Sum `held` on move and reverse to count separate eight-frame legs
+with three consecutive samples within 32 units. On occluded, count
+nonempty `first_three` values including zero. Sum `turns` over entire
+reverse runs. For 343000 the temporal rule recovered 10 after shuffling
+and 7 under white noise versus 1 with the original spatial pattern.
+The paired retry recovered 12 additional cases on the original pattern
+without losing the existing one. Neither it nor the baseline reversed
+during those occlusion runs. The pooled rule reversed twice.
+
+No method moved in the fixed scene or launched from a fully hidden
+exposure. **The lower contrast produced no movement** on any of the
+four unshuffled sets. A subject returning to its initial distance can
+therefore finish within tolerance even though the controller never
+followed it. Keep both relaxations experimental. The paired retry
+helped recovery after cover but added no moving holds and sometimes
+added a reversal. Neither establishes a gain over stock autofocus.
+
+Reproduce the generated control without photographs on Python 3.13.7,
+NumPy 2.5.5 and Pillow 13.0.0 on arm64 macOS.
+
+```sh
+.venv/bin/python -m unittest tests.test_xh1_residuals -v
+.venv/bin/python -m tools.check_xh1_residuals --seed 344000 | shasum -a 256
+```
+
+Expected CSV SHA-256 is
+`25110b490ac19b92bcfa7accce0abf4d8caa845f8a92c04a55234161ac7c10b9`.
+For a local comparison append two matching, individually developed XNE
+TIFF paths to the Python command. Keep the renders and logs private.

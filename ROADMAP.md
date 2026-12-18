@@ -266,6 +266,10 @@ and recovery are open feasibility questions. There is no installable build.
   and without cover. Label the intended detail and visible sharpness
   before reviewing automatic picks. Keep these separate from simulated
   paired views and from measurements of lens commands.
+- [x] [Replay rendered ISO 6400 noise patterns](docs/evaluation.md#weak-peak-recovery)
+  in the Mac virtual lens. A two-frame retry improved recovery after
+  cover from 1/32 to 13/32 on fresh textures. It added no continuous
+  holds and one reversal. Actual phase sensor noise remains unknown.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
