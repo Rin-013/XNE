@@ -6404,3 +6404,69 @@ as requirements retained 192 of 263 correct isolated candidates on
 changing either threshold. Compare it with the existing rules on new
 seeds 411000 through 415000 in the same order. Keep both positive
 and negative controls and score lost holds as well as prevented moves.
+
+### Faint return results
+
+**Keep all three changes experimental.** The existing six-frame
+retry remains optional. A single settled position can have enough
+history to estimate direction but still have a stale distance. In
+particular, the target can move inside tolerance on the last exposure.
+
+The [paired results](../evidence/xh1-af-return.csv) at `e87923f`
+cover 576 simulated trials per rule. The table isolates the 32
+low-contrast textures with full delivery across two noise sources.
+Each texture has four motion profiles. Both stops counts only the
+reversal profile. Recovery requires three consecutive sharp frames
+after the subject becomes visible in the occlusion profile. Misses
+count visible frames with over 32 units of error. Better and worse
+count trials with fewer and more misses than six, respectively.
+
+| Rule | Both stops / 32 | Recovery / 32 | Reversals | Misses | Better | Worse |
+|---|---:|---:|---:|---:|---:|---:|
+| Six | 3 | 8 | 21 | 2,228 | — | — |
+| Add latest gradient | 6 | 15 | 29 | 2,252 | 34 | 25 |
+| Add both endpoints | 5 | 12 | 19 | 2,124 | 21 | 1 |
+| Require latest gradient | 2 | 3 | 13 | 2,331 | 7 | 15 |
+
+The endpoint rule gained two paired recoveries on generated noise and
+none on rendered noise, with no paired losses. None of the four rules
+held three frames during either faint moving leg. No rule launched at
+rest or from a fully hidden exposure. At higher contrast, on the 48
+public patches and when dropping every fourth frame, all reported
+metrics matched six. The drop schedule prevents six consecutive
+observations. Previously seen public scenes and the two local rendered
+noise sources limit independence.
+
+The [isolated retry controls](../evidence/xh1-af-return-stale.csv)
+test 2,048 windows per condition across signs and noise sources. On
+unchanged defocus, six accepted 269, latest 656, endpoints 420 and
+confirmation 194. No rule accepted blank, opposite or shifted views.
+Latest accepted two near views. Endpoints accepted one near view and
+one exactly focused view. Both six and confirmation rejected all near
+and focused controls in this batch. Earlier, six accepted three near
+views at 410008. On that failure the same noise was used on the last
+frame of each sequence. The [regression test](../tests/test_xh1_faint.py)
+replays those six-observation windows in order. Confirmation blocked
+the corrections but lost 75 useful readings on the new unchanged
+controls. These isolated counts include windows a running controller
+might have left earlier.
+
+Reproduce with the two private TIFFs in capture order. The new modes
+use only the Mac simulator. The original integer replay reports for
+all 576 trials matched the prior build byte for byte. No guest request,
+C runtime policy or physical lens setting changed.
+
+```sh
+.venv/bin/python -m unittest tests.test_xh1_faint tests.test_xh1_integration -v
+.venv/bin/python -m tools.check_xh1_integration --gradient --seed 411000
+.venv/bin/python -m tools.check_xh1_integration --gradient --seed 412000 third.tif fourth.tif
+.venv/bin/python -m tools.check_xh1_integration --gradient --seed 413000 --public artifacts/xh1-samples
+.venv/bin/python -m tools.check_xh1_integration --gradient --seed 414000 --loss
+.venv/bin/python -m tools.check_xh1_integration --stale --seed 415000
+.venv/bin/python -m tools.check_xh1_integration --stale --seed 415000 third.tif fourth.tif
+```
+
+For the motion summary, pair by texture, contrast and profile within
+each command. Sum the two stop flags separately and count their
+intersection per trial. The regained column counts nonempty
+`first_three` values using the existing profile-specific start time.

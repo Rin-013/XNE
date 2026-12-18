@@ -282,6 +282,11 @@ and recovery are open feasibility questions. There is no installable build.
   Two consistent readings reduced false focus indications during simulated
   departures from 494 to 20 in 896 trials. Late motion still fooled the
   check. Preserve every guest request.
+- [x] [Score both stops on faint AF-C reversals](docs/evaluation.md#faint-return-results).
+  Requiring direction evidence at both ends of an extra retry reduced
+  missed frames from 2,228 to 2,124 in low-contrast simulations. Two
+  stale readings still passed and no moving leg held focus. Keep the
+  alternative checks on the Mac.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
