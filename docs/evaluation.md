@@ -6470,3 +6470,49 @@ For the motion summary, pair by texture, contrast and profile within
 each command. Sum the two stop flags separately and count their
 intersection per trial. The regained column counts nonempty
 `first_three` values using the existing profile-specific start time.
+
+## Early motion from three faint paired views
+
+A six-frame retry can miss the chance to follow a departure. In the
+48-unit simulation a single integer move from 1022 needs to cover
+162–178 units after the first moving exposure or 210–226 after the
+second to hold three consecutive positions during motion. Later single
+moves miss this test. These ranges use the assumed launch delay, ramp
+and ±32 tolerance. They are a diagnostic only.
+
+On generated pilot textures 416000–416015, two-frame gradient ratios
+were noisy and sometimes nearly singular. Fit three consecutive
+half-period exposures instead. Require a settled pose and three
+abstentions by the native integer controller. Check whether horizontal
+shifts of the two pupil images in opposite directions align all six
+views under constant velocity. Fit each half separately and jointly,
+with no position, target, frame index or future image in the fit.
+
+Freeze the pilot's 1/8-pixel grid, horizontal frequency bins 1–20,
+vertical bins ±1–8 and 0.08 minimum mean signed gradient correlation.
+The initial estimated error must be within 32, the latest magnitude
+52–144 and growing at least 20 units per period. Require both halves
+to agree on direction with peak correlations at least 0.12, errors
+within 64 and speeds within 40. Limit speed to 64. Compare four rules.
+
+- Six keeps the native controller alone.
+- Direct adds the current estimated error without forecasting.
+- Arrival aims for the end of travel using the existing intercept.
+- Later aims 2.5 periods after capture, between two future sampling
+  times. Account for the quarter-period exposure age in both forecasts.
+
+Use new generated textures and noise from 417000, the local rendered
+noise source from 418000, public patches from 419000 and one frame
+missing in four from 420000. Preserve the shared move and reverse
+prefix. Report sustained moving holds including and excluding the stop
+sample, total moving error, post-motion misses, both stops, turns,
+wrong directions and hidden launches. The first two sets use separate
+textures. The rendered noise library and public patches are reused.
+
+Stress fresh departures from 421000 at ±32, ±48 and ±64 units per
+period. Pair continued motion with an identical first two periods
+followed by a sudden stop. Include stationary depth with lateral
+image shifts. Compare early decisions before the stop is observable.
+Any spurious motion, loss of recovery or increased hunting keeps the
+rule experimental. The existing C controller and guest requests stay
+unchanged.
