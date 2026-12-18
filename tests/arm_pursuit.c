@@ -21,9 +21,16 @@ int xne_test_pursuit(void) {
     uint8_t pair[XNE_PAIR_BYTES];
     const unsigned n = sizeof(pair);
     const int pos = 1024*XNE_UNIT;
+    pulse(pair, 0, 0, 1);
+    if (!xne_near_focus(pair, n, &fine) || fine != 0 || xne_near_focus(pair, n, 0) ||
+        xne_near_focus(0, n, &fine) || xne_near_focus(pair, n-1, &fine)) return 16;
+    for (unsigned i = 0; i < n; ++i) pair[i] = 128;
+    if (xne_near_focus(pair, n, &fine) || fine != 0) return 17;
     for (int sign = -1; sign <= 1; sign += 2) {
         xne_pursuit_init(&t);
         pulse(pair, 0, 48, sign);
+        fine = INT16_MIN;
+        if (xne_near_focus(pair, n, &fine) || fine != INT16_MIN) return 18;
         if (xne_fine(pair, n, &fine) || fine != sign*42 ||
             xne_pursue(&t, 1, 1, 1, pos, 4, pair, n, &delta) != 1 || delta) return 1;
         if (xne_pursue(&t, 2, 1, 1, pos, 4, pair, n, &delta) != 1 ||

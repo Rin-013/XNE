@@ -16,6 +16,11 @@ typedef struct {
 /* Centered gradient residual in virtual units. Returns zero on success. */
 int xne_fine(const uint8_t *pair, unsigned bytes, int16_t *error);
 
+/* Diagnostic only. Return 1 and write the signed gradient residual if
+   both estimates are near center. Leave the output untouched otherwise.
+   No motion, lock or timing claim. */
+int xne_near_focus(const uint8_t *pair, unsigned bytes, int16_t *residual);
+
 void xne_pursuit_init(xne_pursuit *t);
 
 /* Simulation only. Same input contract as xne_phase_observe. Provide the

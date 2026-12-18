@@ -28,7 +28,18 @@ def _library():
     lib.xne_pursue.argtypes = [c.c_void_p, c.c_uint32, c.c_uint32, c.c_uint, c.c_int32,
                               c.c_uint, c.c_char_p, c.c_uint, c.POINTER(c.c_int32)]
     lib.xne_pursue.restype = c.c_uint
+    lib.xne_fine.argtypes = [c.c_char_p, c.c_uint, c.POINTER(c.c_int16)]
+    lib.xne_fine.restype = c.c_int
+    lib.xne_near_focus.argtypes = [c.c_char_p, c.c_uint, c.POINTER(c.c_int16)]
+    lib.xne_near_focus.restype = c.c_int
     return lib
+
+
+def near_focus(data):
+    """Signed residual or None. No controller history or position input."""
+    error = c.c_int16()
+    if _library().xne_near_focus(data, len(data) if data else 0, c.byref(error)):
+        return error.value
 
 
 class IntegerPursuit:
@@ -55,3 +66,10 @@ class IntegerPursuit:
         if used not in (1, 2, 6):
             raise ValueError("Unexpected observation count")
         return delta.value, used
+
+    def fine(self, data):
+        """Independent gradient reading on the same pair. No history update."""
+        error = c.c_int16()
+        if self.lib.xne_fine(data, len(data) if data else 0, c.byref(error)):
+            return None
+        return error.value

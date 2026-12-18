@@ -115,3 +115,14 @@ unsigned xne_pursue(xne_pursuit *t, uint32_t frame, uint32_t subject,
     *delta = sign*distance;
     return used;
 }
+
+int xne_near_focus(const uint8_t *pair, unsigned bytes, int16_t *residual) {
+    int16_t fine, phase;
+    /* The cheaper gradient check can rule out a candidate first. */
+    if (!residual || xne_fine(pair, bytes, &fine) || fine < -16 || fine > 16) return 0;
+    if (xne_phase(pair, bytes, 0, 0, &phase) &&
+        xne_phase(pair, bytes, 1, 0, &phase)) return 0;
+    if (phase < -32 || phase > 32) return 0;
+    *residual = fine;
+    return 1;
+}
