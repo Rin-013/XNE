@@ -511,7 +511,12 @@ Only offline work is currently authorized.
 - [x] [Denoise X-H1 RAFs in 16-bit color](docs/stacking.md#denoise-a-raw-burst-in-16-bit-color)
   on the Mac. One four-frame 2.15 burst showed lower variation in smooth
   regions. Fine detail and faint motion still need independent review.
-- [ ] Test exposure assistance, denoising, HDR and focus stacking on
+- [x] Test single-RAF highlight compression on two public X-H1 files
+  reporting firmware 1.01. With `--highlights`, brightness in areas
+  clipped by default tracked a darker rendering of the same exposure.
+  See [Mac RAW export](README.md#develop-an-x-h1-raf-into-a-16-bit-tiff-on-your-mac).
+  Check the look on 2.15 files separately.
+- [ ] Test exposure assistance, denoising, bracketed HDR and focus stacking on
   existing captures. Check fine detail, motion artifacts and processing cost.
 - [ ] Evaluate automated bracketing and stabilization only if the required
   interfaces and safety limits are verified. Pixel shift remains speculative.

@@ -88,7 +88,7 @@ Choose a new filename on the Mac with about 200 MB free.
 swift tools/develop.swift source.RAF edit.tif
 ```
 
-An optional last argument adjusts exposure in stops, for example
+An optional number after the output adjusts exposure in stops, for example
 `-0.5`. The [native developer](tools/develop.swift) renders from RAW
 with Apple's default processing, using a floating-point working format.
 The result is a 16-bit-per-channel Display P3 TIFF without the camera
@@ -97,11 +97,26 @@ color-managed editor. For handheld RAFs of the same scene, try the
 [16-bit burst denoiser](docs/stacking.md#denoise-a-raw-burst-in-16-bit-color).
 These tools do not change sensor precision.
 
+If bright clouds or reflections turn white in the default export, try
+another copy with `--highlights` at the end. Omit the flag to return to
+the standard look.
+
+```sh
+swift -O tools/develop.swift source.RAF soft.tif --highlights
+```
+
+This asks Apple’s RAW decoder for extended range from the same shot.
+Above a peak of 0.65 in linear Display P3, XNE scales all three channels
+together to fit bright tones into the TIFF. Highlights may look softer
+and the decoder can also shift some darker pixels. The option needs
+roughly 2.5 GB of memory on the tested Mac. It uses one exposure and
+cannot reconstruct detail lost at capture.
+
 The [X-H1 specifications](https://www.fujifilm-x.com/en-us/products/cameras/x-h1/)
 list 14-bit RAW. The 52 private RAFs checked reported 14 bits per
 sensor sample. The paired JPEGs used 8 bits per channel. A 16-bit
-output preserves more room for processing and cannot restore clipped
-highlights. To check the developer on both hash-verified public files
+output preserves more room for processing. To check both export modes
+on the hash-verified public files
 listed in [hardware evidence](evidence/hardware.json), run
 
 ```sh

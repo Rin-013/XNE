@@ -46,6 +46,21 @@
     "reported_firmware": "1.01",
     "measurement": "Both embedded JPEGs decoded as 1920 x 1280 RGB with orientation 1. Input SHA-256 unchanged after offline Mac review.",
     "confidence": "Direct file measurements. Firmware from EXIF only. No physical verification, AF labels or 2.15 measurements.",
+    "mac_highlight_export": {
+      "checked": "2026-12-18",
+      "source": "Public RAFs below, in order. X-H1 with XF23mmF2 R WR and firmware 1.01 per EXIF. Core Image on arm64 Darwin 27.2.0, Swift 6.4.4 -O.",
+      "measurement": "At 0 EV, compare max RGB per pixel in 16-bit Display P3. Where the default peak was 65535, count distinct peaks with --highlights and calculate Pearson correlation with default -2 EV peaks at the same positions. Full frames measured here. tests/test_develop.py checks every fourth row and column.",
+      "sample_ids": [2537, 2538],
+      "default_clipped_pixels": [3133624, 2984387],
+      "highlights_clipped_pixels": [0, 0],
+      "distinct_peaks_in_default_clipped_regions": [2215, 2429],
+      "correlation_with_darker_render": [0.998717, 0.998293],
+      "p99_absolute_peak_change_for_default_peaks_up_to_48000": [30, 35],
+      "max_absolute_peak_change_for_default_peaks_up_to_48000": [6673, 11664],
+      "seconds_excluding_compilation": [1.06, 1.02],
+      "peak_memory_footprint_bytes": [2420377544, 2392230000],
+      "confidence": "Direct Mac output measurements, one timed run per file. Rare large changes below the knee. The darker render shares the same decoder and capture. No independent scene reference, visual grade, sensor recovery, bracketed HDR or 2.15 result."
+    },
     "focus_metadata": {
       "checked": "2026-12-17",
       "sources": [

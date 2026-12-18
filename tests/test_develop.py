@@ -14,6 +14,36 @@ ROOT = Path(__file__).resolve().parents[1]
 @unittest.skipUnless(sys.platform == "darwin" and os.environ.get("XNE_PUBLIC_RAF"),
                      "requires macOS Core Image, Swift and the public RAF pair")
 class DevelopTests(unittest.TestCase):
+    def check_highlights(self, tool, src, mapped, icc):
+        import numpy as np
+        from PIL import Image
+        from xne.raw_burst import _pixels
+
+        output = tool.parent/(src.stem+"-highlights.tif")
+        darker = tool.parent/(src.stem+"-darker.tif")
+        subprocess.run([tool, src, output, "--highlights"], check=True)
+        subprocess.run([tool, src, darker, "-2"], check=True)
+        rolled, profile = _pixels(output)
+        reference, _ = _pixels(darker)
+        self.assertEqual(profile, icc)
+        self.assertEqual(rolled.shape, mapped.shape)
+        with Image.open(output) as im:
+            self.assertFalse(set(im.tag_v2) & {270, 271, 272, 305, 306, 315, 700, 34665, 34853, 37500})
+
+        # Sample the same locations in each render. Simply darkening white
+        # patches can lower the clipped count without restoring any gradation.
+        base, result, low = (im[::4, ::4, :3].max(axis=2) for im in (mapped, rolled, reference))
+        clipped = base == 65535
+        self.assertGreater(clipped.sum(), 10000)
+        self.assertGreater(len(np.unique(result[clipped])), 256)
+        self.assertGreater(np.corrcoef(result[clipped], low[clipped])[0, 1], .95)
+        self.assertLess(np.count_nonzero(result == 65535), .01*clipped.sum())
+        mid = base <= 48000
+        delta = np.abs(result[mid].astype(np.int32) - base[mid])
+        self.assertLess(np.percentile(delta, 99), 256)
+        self.assertNotEqual(subprocess.run([tool, src, output, "0", "--highlights"],
+                                           capture_output=True).returncode, 0)
+
     def test_precision_profile_privacy_and_no_overwrite(self):
         import numpy as np
         from PIL import Image, ImageCms
@@ -28,7 +58,8 @@ class DevelopTests(unittest.TestCase):
             dest = Path(tmp)/"developed.tif"
             fake = Path(tmp)/"bad.RAF"
             fake.write_bytes(b"invalid header")
-            for args in ((fake, dest), (fake, dest, "nan"), (fake, dest, "6")):
+            for args in ((fake, dest), (fake, dest, "nan"), (fake, dest, "6"),
+                         (fake, dest, "--highlights")):
                 self.assertNotEqual(subprocess.run([tool, *args], capture_output=True).returncode, 0)
                 self.assertFalse(dest.exists())
             for sample in samples:
@@ -62,4 +93,5 @@ class DevelopTests(unittest.TestCase):
                 before = output.stat().st_mtime_ns
                 self.assertNotEqual(subprocess.run([tool, src, output], capture_output=True).returncode, 0)
                 self.assertEqual(output.stat().st_mtime_ns, before)
+                self.check_highlights(tool, src, mapped, icc)
                 self.assertEqual(hashlib.sha256(src.read_bytes()).hexdigest(), sample["sha256"])
