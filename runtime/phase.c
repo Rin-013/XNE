@@ -2,6 +2,14 @@
 #include "phase.h"
 #include "phase_math.h"
 
+#ifdef __ARM_FEATURE_SIMD32
+#include <arm_acle.h>
+
+static int16x2_t pack(const int16_t *p) {
+    return (uint16_t)p[0] | ((uint32_t)p[1] << 16);
+}
+#endif
+
 enum { ONE = 100000000, PIXEL = 1 << 24 };
 
 /* Keep the product of the normalized powers within uint64_t. */
@@ -45,33 +53,57 @@ static int match(const uint8_t *const views[], unsigned base, unsigned n,
         for (unsigned v = 0; v < 2; ++v) {
             unsigned at = base + (v*48+y)*64;
             const uint8_t *p = views[0] + at;
-            if (n == 1 && group == 1) {
-                for (unsigned x = 0; x < 60; ++x)
-                    line[v][x] = p[x+4]-p[x];
-            } else {
-                /* Sum each source pixel once before forming differences.
-                   The forward pass consumes x before overwriting it. */
-                for (unsigned x = 0; x < 64; ++x) line[v][x] = 0;
-                for (unsigned f = 0; f < n; ++f) {
+            if (group == 4) {
+                /* Sum before differencing. The forward pass consumes
+                   each pooled value before overwriting it. */
+                for (unsigned x = 0; x < 64; ++x)
+                    line[v][x] = p[x]+p[x+64]+p[x+128]+p[x+192];
+                for (unsigned f = 1; f < n; ++f) {
                     p = views[f] + at;
-                    for (unsigned x = 0; x < 64; ++x) {
-                        int sum = p[x];
-                        if (group == 4) sum += p[x+64]+p[x+128]+p[x+192];
-                        line[v][x] += sum;
+                    for (unsigned x = 0; x < 64; ++x)
+                        line[v][x] += p[x]+p[x+64]+p[x+128]+p[x+192];
+                }
+                for (unsigned x = 0; x < 60; ++x) {
+                    line[v][x] = line[v][x+4]-line[v][x];
+                    columns[v][x] += line[v][x];
+                }
+            } else {
+                for (unsigned x = 0; x < 60; ++x) {
+                    int d = p[x+4]-p[x];
+                    line[v][x] = d;
+                    columns[v][x] += d;
+                }
+                for (unsigned f = 1; f < n; ++f) {
+                    p = views[f] + at;
+                    for (unsigned x = 0; x < 60; ++x) {
+                        int d = p[x+4]-p[x];
+                        line[v][x] += d;
+                        columns[v][x] += d;
                     }
                 }
-                for (unsigned x = 0; x < 60; ++x)
-                    line[v][x] = line[v][x+4]-line[v][x];
             }
-            for (unsigned x = 0; x < 60; ++x)
-                columns[v][x] += line[v][x];
         }
         for (unsigned x = 8; x < 52; ++x)
             xx += line[0][x]*line[0][x];
+#ifdef __ARM_FEATURE_SIMD32
+        /* Signed dual multiply-add consumes two adjacent samples.
+           Pack both parities of the shifted view for odd lags too. */
+        int16x2_t a[22], b[59];
+        for (unsigned i = 0; i < 22; ++i) a[i] = pack(line[0]+8+2*i);
+        for (unsigned i = 0; i < 59; ++i) b[i] = pack(line[1]+i);
+#endif
         /* Each row fits in signed 32 bits (44*6120^2). Accumulate
            locally so we only update the wide totals once per lag. */
         for (unsigned k = 0; k < 17; ++k) {
             int32_t dot = 0, power = 0;
+#ifdef __ARM_FEATURE_SIMD32
+            for (unsigned x = 0; x < 44; x += 22) {
+                for (unsigned j = x; j < x+22; j += 2) {
+                    dot = __smlad(a[j/2], b[j+k], dot);
+                    power = __smlad(b[j+k], b[j+k], power);
+                }
+            }
+#else
             for (unsigned x = 0; x < 44; x += 4) {
                 for (unsigned j = x; j < x+4; ++j) {
                     int b = line[1][j+k];
@@ -79,6 +111,7 @@ static int match(const uint8_t *const views[], unsigned base, unsigned n,
                     power += b*b;
                 }
             }
+#endif
             xy[k] += dot;
             yy[k] += power;
         }
@@ -92,14 +125,20 @@ static int match(const uint8_t *const views[], unsigned base, unsigned n,
     int32_t scores[17];
     int peak = 0;
     for (int k = 0; k < 17; ++k) {
-        xy[k] *= rows;
-        yy[k] *= rows;
+        int64_t dot = 0, power = 0;
         for (int x = 0; x < 44; ++x) {
             int b = columns[1][x+k];
-            xy[k] -= columns[0][x+8]*b;
-            yy[k] -= b*b;
+            dot += (int64_t)columns[0][x+8]*b;
+            power += (int64_t)b*b;
         }
-        scores[k] = correlation(xy[k], xx, yy[k], minimum);
+        xy[k] = xy[k]*rows - dot;
+        yy[k] = yy[k]*rows - power;
+        /* A distant rival needs more than 0.23 (weak) or 0.43.
+           min(xx, yy) <= sqrt(xx*yy), so this only skips scores
+           at most 0.20 or 0.40 before fixed-point rounding. */
+        int64_t smaller = xx < yy[k] ? xx : yy[k];
+        scores[k] = 5*xy[k] <= (weak ? smaller : 2*smaller)
+                  ? 0 : correlation(xy[k], xx, yy[k], minimum);
         if (scores[k] > scores[peak]) peak = k;
     }
     int32_t best = scores[peak];
@@ -108,6 +147,9 @@ static int match(const uint8_t *const views[], unsigned base, unsigned n,
     for (int k = 0; k < 17; ++k)
         if ((k < peak-1 || k > peak+1) && best-scores[k] < 12*(ONE/100))
             return -1;
+    /* Interpolation still needs both signed neighbor scores. */
+    for (int k = peak-1; k <= peak+1; k += 2)
+        if (!scores[k]) scores[k] = correlation(xy[k], xx, yy[k], minimum);
     int32_t left = scores[peak-1], right = scores[peak+1];
     if (best <= left || best <= right) return -1;
     *shift = (peak-8)*PIXEL + fraction(right-left, 2ll*best-left-right, 23);
@@ -253,7 +295,9 @@ unsigned xne_phase_observe(xne_phase_tracker *t, uint32_t frame, uint32_t subjec
     t->pose = pose;
     t->duration = duration;
     uint8_t *dest = t->old + t->next*XNE_PAIR_BYTES;
-    for (unsigned i = 0; i < XNE_PAIR_BYTES; ++i) dest[i] = pair[i];
+    /* Copy in blocks without assuming alignment of either buffer. */
+    for (unsigned i = 0; i < XNE_PAIR_BYTES; i += 8)
+        for (unsigned j = i; j < i+8; ++j) dest[j] = pair[j];
     if (t->count < 5) ++t->count;
     if (++t->next == 5) t->next = 0;
     return 0;

@@ -45,9 +45,21 @@ def vectors():
     yield impulse(1, 1, 1)+bytes(PAIR), 0, 0, None
     yield impulse(-1, -1)*2, 1, 0, -103
     yield impulse(1, 1)*6, 1, 1, 103
+    # An adjacent score too small to compete still shifts the fitted peak.
+    # Test both signs and both sides of the peak in each matching mode.
+    for side in (-1, 1):
+        for value, expected in ((12, 5), (-12, -4)):
+            pair = bytearray([128])*PAIR
+            for row in (5, 29):
+                a = row*64+24
+                pair[a] = pair[PAIR//2+a] = 192
+                pair[PAIR//2+a+side] += value
+            yield pair, 0, 0, side*expected
+            yield pair*6, 1, 1, side*expected
     # Repeated stripes maximize the sum of squares but have ambiguous peaks.
     stripes = bytes([0]*4+[255]*4)*8
     yield (stripes*12+stripes[::-1]*12)*24, 0, 0, None
+    yield (stripes*12+stripes[::-1]*12)*24, 1, 1, None
     # Inclusive peak of 11/20 and gap of (15-12)/25, then just below each.
     yield boundary(11, 0, [15, 7, 2, 1]), 0, 0, 0
     yield boundary(11, 0, [15, 7, 2, 2]), 0, 0, None
