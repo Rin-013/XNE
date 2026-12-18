@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -17,11 +18,11 @@ class DevelopTests(unittest.TestCase):
     def check_highlights(self, tool, src, mapped, icc):
         import numpy as np
         from PIL import Image
-        from xne.raw_burst import _pixels
+        from xne.raw_burst import denoise, develop, _pixels, snapshot
 
         output = tool.parent/(src.stem+"-highlights.tif")
         darker = tool.parent/(src.stem+"-darker.tif")
-        subprocess.run([tool, src, output, "--highlights"], check=True)
+        develop(src, output, highlights=True, original=snapshot([src]))
         subprocess.run([tool, src, darker, "-2"], check=True)
         rolled, profile = _pixels(output)
         reference, _ = _pixels(darker)
@@ -43,6 +44,16 @@ class DevelopTests(unittest.TestCase):
         self.assertLess(np.percentile(delta, 99), 256)
         self.assertNotEqual(subprocess.run([tool, src, output, "0", "--highlights"],
                                            capture_output=True).returncode, 0)
+
+        # Zero-motion control. A repeated input must not shift or soften
+        # any detail. It cannot test denoising of independent exposures.
+        duplicate = tool.parent/src.name
+        shutil.copyfile(src, duplicate)
+        merged = tool.parent/(src.stem+"-pair.tif")
+        self.assertGreater(denoise([src, duplicate], merged, highlights=True), .95)
+        pair, profile = _pixels(merged)
+        self.assertEqual(profile, icc)
+        self.assertTrue(np.array_equal(pair, rolled))
 
     def test_precision_profile_privacy_and_no_overwrite(self):
         import numpy as np

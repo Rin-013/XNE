@@ -12,6 +12,48 @@ except ImportError:
 
 @unittest.skipUnless(np, "requires NumPy and Pillow")
 class RawBurstTests(unittest.TestCase):
+    def test_single_export_snapshot_and_publication(self):
+        from xne.raw_burst import develop, denoise, snapshot
+        from subprocess import CompletedProcess
+
+        with TemporaryDirectory() as tmp:
+            src, dest = (Path(tmp)/name for name in ("source.RAF", "out.tif"))
+            src.write_bytes(b"source")
+            before = snapshot([src])
+            for ev in (float("inf"), float("nan"), -5.1, 5.1):
+                with self.assertRaisesRegex(ValueError, "stops"):
+                    develop(src, dest, ev)
+            with self.assertRaisesRegex(ValueError, "two to eight"):
+                denoise([src], dest)
+
+            def render(cmd, **options):
+                if cmd[0] != "swiftc":
+                    self.assertEqual(cmd[1], src)
+                    self.assertEqual(cmd[3:], ["-0.5", "--highlights"])
+                    cmd[2].write_bytes(b"complete")
+                    if case == "change":
+                        src.write_bytes(b"modified source")
+                    if case == "race":
+                        dest.write_bytes(b"existing")
+                return CompletedProcess(cmd, 0)
+
+            with patch("xne.raw_burst.subprocess.run", side_effect=render):
+                case = "race"
+                with self.assertRaises(FileExistsError):
+                    develop(src, dest, -.5, highlights=True, original=before)
+                self.assertEqual(dest.read_bytes(), b"existing")
+                dest.unlink()
+                case = "change"
+                with self.assertRaisesRegex(ValueError, "during development"):
+                    develop(src, dest, -.5, highlights=True, original=before)
+                self.assertFalse(dest.exists())
+                with self.assertRaisesRegex(ValueError, "reopen"):
+                    develop(src, dest, -.5, highlights=True, original=before)
+                case = "success"
+                develop(src, dest, -.5, highlights=True)
+                self.assertEqual(dest.read_bytes(), b"complete")
+                self.assertEqual(set(Path(tmp).iterdir()), {src, dest})
+
     def test_precision_and_color_motion(self):
         from xne.raw_burst import _LINEAR, _encode, _Merge
         np.testing.assert_array_equal(_encode(_LINEAR), np.arange(65536))
@@ -91,5 +133,7 @@ class RawBurstTests(unittest.TestCase):
                   patch("xne.raw_burst._pixels", return_value=(flat, b"profile"))):
                 run.return_value.returncode = 0
                 with self.assertRaisesRegex(ValueError, "frame 2.*too few"):
-                    denoise(paths, dest)
+                    denoise(paths, dest, 1.5, highlights=True)
+                self.assertEqual([call.args[0][3:] for call in run.call_args_list[1:]],
+                                 [["1.5", "--highlights"]]*2)
             self.assertEqual(set(Path(tmp).iterdir()), set(paths))

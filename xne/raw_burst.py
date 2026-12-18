@@ -1,4 +1,4 @@
-"""Develop and denoise one handheld X-H1 RAF burst locally on macOS."""
+"""Develop an X-H1 RAF or denoise one handheld RAW burst locally on macOS."""
 import argparse
 import os
 from pathlib import Path
@@ -90,21 +90,36 @@ class _Merge:
         return np.mean(self.count > 1)
 
 
-def denoise(paths, output, ev=0., *, original=None):
-    if not 2 <= len(paths) <= 8 or any(p.suffix.lower() != ".raf" for p in paths):
+def denoise(paths, output, ev=0., *, highlights=False, original=None):
+    if not 2 <= len(paths) <= 8:
         raise ValueError("choose two to eight X-H1 RAF files")
+    return _export(paths, output, ev, highlights, original)
+
+
+def develop(path, output, ev=0., *, highlights=False, original=None):
+    """Render one full frame with the same source and output guards as a burst."""
+    _export([path], output, ev, highlights, original)
+
+
+def _export(paths, output, ev, highlights, original):
+    if any(p.suffix.lower() != ".raf" for p in paths):
+        raise ValueError("choose X-H1 RAF files")
     if output.suffix.lower() not in (".tif", ".tiff") or output.exists():
         raise ValueError("choose a new .tif or .tiff filename")
     if not -5 <= ev <= 5:
         raise ValueError("exposure adjustment must be between -5 and 5 stops")
     before = snapshot(paths)
     if original is not None and before != original:
-        raise ValueError("a source file changed, reopen the burst")
+        raise ValueError("a source file changed, reopen the photos")
     if len({s[:2] for s in before}) != len(paths):
         raise ValueError("each frame must be a separate file")
-    settings = _capture(paths[0])
-    if None in settings or any(_capture(p) != settings for p in paths[1:]):
-        raise ValueError("use matching shutter speed, aperture, ISO and focal length")
+    if len(paths) > 1:
+        settings = _capture(paths[0])
+        if None in settings or any(_capture(p) != settings for p in paths[1:]):
+            raise ValueError("use matching shutter speed, aperture, ISO and focal length")
+    options = [str(ev)]
+    if highlights:
+        options.append("--highlights")
     with TemporaryDirectory(dir=output.parent) as tmp:
         tool = Path(tmp)/"develop"
         source = Path(__file__).resolve().parents[1]/"tools/develop.swift"
@@ -115,10 +130,13 @@ def denoise(paths, output, ev=0., *, original=None):
         result = Path(tmp)/"reference.tif"
         for i, path in enumerate(paths, 1):
             frame = result if i == 1 else Path(tmp)/"next.tif"
-            run = subprocess.run([tool, path, frame, str(ev)], capture_output=True)
+            run = subprocess.run([tool, path, frame, *options], capture_output=True)
             if run.returncode:
                 reason = run.stderr.decode(errors="replace").strip()
                 raise ValueError(f"frame {i} — {reason if reason.startswith('XNE:') else 'RAW decode failed'}")
+            if len(paths) == 1:
+                # Swift verified the TIFF. No pixel mapping or merge required.
+                break
             if i == 1:
                 first, profile = _pixels(result, writable=True)
                 merge = _Merge(first)
@@ -132,8 +150,10 @@ def denoise(paths, output, ev=0., *, original=None):
                 raise ValueError(f"frame {i} — {error}") from error
             del pixels
             frame.unlink()
-        fraction = merge.finish(first)
-        first.flush()
+        fraction = None
+        if len(paths) > 1:
+            fraction = merge.finish(first)
+            first.flush()
         if snapshot(paths) != before:
             raise ValueError("a source file changed during development")
         # Publish the completed TIFF atomically without replacing an existing file.
@@ -146,9 +166,10 @@ def main():
     parser.add_argument("frames", type=Path, nargs="+", help="put the sharp reference first")
     parser.add_argument("-o", "--output", type=Path, required=True)
     parser.add_argument("--ev", type=float, default=0., help="apply the same exposure adjustment to all frames")
+    parser.add_argument("--highlights", action="store_true", help="compress bright tones before merging")
     args = parser.parse_args()
     try:
-        fraction = denoise(args.frames, args.output, args.ev)
+        fraction = denoise(args.frames, args.output, args.ev, highlights=args.highlights)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     print(f"Saved 16-bit Display P3 TIFF. Multiple frames contributed to {fraction:.1%} of pixels.")
