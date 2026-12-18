@@ -6335,3 +6335,43 @@ table. Keep the two local renders private.
 .venv/bin/python -m tools.check_xh1_rescan --validation --public artifacts/xh1-samples
 .venv/bin/python -m tools.check_xh1_rescan --validation --renders third.tif fourth.tif
 ```
+
+## Following faint subjects out and back
+
+The [ARM budget trials](embedded-runtime.md#reusing-overlapping-phase-windows)
+at 640,000 instructions had nine cases with more missed frames after the
+optimization. All nine were faint reversals. In each one the earlier
+build made zero moves. The target came back to a stationary lens.
+
+Use the existing Mac six-frame simulation to test an extra source of
+direction evidence. Keep all existing decisions. Only consider an extra
+move when the six-pair estimate exceeds 64 units and the existing
+latest-pair check fails. Build a brightness template from the previous
+five sums of left and right views. Center each column within each half
+and smooth the template with 1:2:1 weights along both axes. Require
+correlation above 0.10 with the newest centered sum in each half.
+Compare the newest centered left-minus-right signal with the four-pixel
+horizontal difference of the template. Require agreement with the
+candidate direction in each half and mean signed correlation above
+0.10. Never reverse an old distance on the strength of a new sign.
+
+Exploration used the ten generated textures from the budget trials.
+A reversal-only retry and a lower 0.08 threshold each lost some
+recoveries. Freeze 0.10 with either direction eligible. Keep the
+six-frame baseline and guest behavior unchanged.
+
+Compare full trials starting at 401000 with generated noise, 402000
+with the same local rendered noise bank and 403000 with both public
+preview sets. Repeat on 404000 with one frame in four missing. Use the
+same long-exposure assumptions, gain and noise schedule as the strict
+and six-frame comparison. On reversals require three consecutive frames
+within 32 units during **each** stop, from the end of its eight-period
+leg up to but excluding the next turn or release. Check the moving
+legs separately. Report paired gains and losses, false moves at rest
+or under cover, wrong directions, turns and missed frames.
+
+Challenge the extra rule with the earlier stale-view test on new
+textures from 405000 in both directions. Include a new control with
+only 16 units of error on the last exposure. Also test the same noise
+scaled from the two private renders. An added false move, lost
+recovery or increase in hunting keeps the new rule experimental.
