@@ -1637,3 +1637,15 @@ Leave holds unchanged. Check the same speed grid, warning and stop
 controls. Count how many early moves are still settling at the earliest
 shifted read and mode change. Compare matched tracking accuracy and
 overshoot as well as clearance. The rendered residual bank is reused.
+
+#### Check the one-unit stop boundary
+
+At 1022 a +64 departure followed by a stop leaves 33 units of error
+after a +33 correction. The same step after a negative departure can
+end inside tolerance. The longest whole step settling by the earliest
+shifted read is 34. Check both caps against the unmodified tracker
+from 1022, 1024 and 1026 on new higher-contrast textures from 438000
+and 439000, with both signs of speed 64 and the same matched timing
+and stop controls. Compare the actual eight output samples including
+later corrective moves. A difference at this artificial boundary
+cannot establish a physical lens limit.

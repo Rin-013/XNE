@@ -28,6 +28,8 @@ def _library():
     lib.xne_pursue.argtypes = [c.c_void_p, c.c_uint32, c.c_uint32, c.c_uint, c.c_int32,
                               c.c_uint, c.c_char_p, c.c_uint, c.POINTER(c.c_int32)]
     lib.xne_pursue.restype = c.c_uint
+    lib.xne_phase.argtypes = [c.c_char_p, c.c_uint, c.c_uint, c.c_uint, c.POINTER(c.c_int16)]
+    lib.xne_phase.restype = c.c_int
     lib.xne_fine.argtypes = [c.c_char_p, c.c_uint, c.POINTER(c.c_int16)]
     lib.xne_fine.restype = c.c_int
     lib.xne_near_focus.argtypes = [c.c_char_p, c.c_uint, c.POINTER(c.c_int16)]
@@ -66,6 +68,15 @@ class IntegerPursuit:
         if used not in (1, 2, 6):
             raise ValueError("Unexpected observation count")
         return delta.value, used
+
+    def phase(self, data):
+        """Repeat the native strict single-pair estimate without updating history."""
+        if not data or len(data) != 2*48*64:
+            return None
+        error = c.c_int16()
+        for pool in (0, 1):
+            if not self.lib.xne_phase(data, len(data), pool, 0, c.byref(error)):
+                return error.value
 
     def fine(self, data):
         """Independent gradient reading on the same pair. No history update."""
