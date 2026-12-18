@@ -343,6 +343,10 @@ Only offline work is currently authorized.
   The Mac watchdog rejected all 320 single-bit position errors and
   preserved both eligible changes. It relies on trusted scan inputs
   and applies before the simulated move begins.
+- [x] [Retire stalled work before the next estimate](docs/embedded-runtime.md#recovery-after-a-stalled-focus-estimate).
+  Both ARM fits recovered in all 12 timely trials. Eight deadline and
+  abort controls kept the recorded destination. The next request came
+  from an uninterrupted archive, so guest recovery remains open.
 - [x] [Interrupt an approach after launch](docs/embedded-runtime.md#interrupting-a-virtual-lens-move).
   The virtual lens stopped within bounds in 1,548 replays. A new
   synthetic guest request could resume from rest. Neither substituted

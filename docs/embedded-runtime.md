@@ -507,6 +507,45 @@ No host time has been converted into camera ticks.
 This isolates a stalled fit in a host fixture. A stall of the guest
 path itself, a hardware watchdog and device rollback remain untested.
 
+### Recovery after a stalled focus estimate
+
+The first scan in each archived pair had no usable fit. The original
+stall test therefore started no job on those scans. At `b5a8de7`,
+[the ARM test](../tests/arm_pipeline.c) injects a pending first job
+before each of requests 4 and 8. Its synthetic late answer of 2304 Q12
+passes both distance limits. The next fit uses the archived readings.
+Each pair shares one selector with no reset between requests.
+
+Before the fix the selector kept the guest position, but a late answer
+could reappear as ready in an observer poll. Closing a request now
+retires pending or ready work through its ID. The test returned
+`0x80000004` with the old selector and passed with the fix.
+
+| First job completes | Second request, both fit methods |
+|---|---|
+| Just after closure, before the next offer | Fresh estimate |
+| Just before the new job finishes | Fresh estimate |
+| One tick before the next deadline | Fresh estimate |
+| Exactly at the next deadline | Guest position |
+| After manual abort | Guest position |
+
+Across 20 pairs, all first decisions retained the guest position.
+The 12 recoveries used 2868 Q12 for the checked fit or 2816 for the
+Gaussian fit. The eight deadline and abort controls kept 2556.
+These are archived virtual requests with injected worker timing.
+The guest did not run again or respond to an interrupted move.
+
+The [Cortex-A7 fixture](#arm-execution-check) returned `0x584e0200`
+after 7,849,560 instructions with 432 bytes of observed stack depth
+including callers. Image SHA-256 was
+`473762cc40066df344832a61a2843d5f491de8df7d2ebaffbf080d04ec64d641`.
+The changed requests took 143 selector instructions, up from 127.
+Repeating the [interruption sweep](#interrupting-the-arm-selector)
+for both requests and both fits kept the guest position at all 572
+stops before return, including instructions 141 and 142 where the
+proposal was already visible. Budgets of 143 and 144 accepted all
+eight completed returns. Camera timing remains unknown.
+
 ### Interrupting the ARM selector
 
 At `a166abb` the [replay watchdog](../tools/xh1_watchdog.py) held the
