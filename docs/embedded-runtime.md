@@ -1824,8 +1824,10 @@ Slow and Strict remove one forecast's lead if estimated speed falls
 by more than 12.5% and 25% respectively. They keep the correction for
 the measured distance. Neither needs a second exposure within a period.
 
-Each column in this table uses 320 higher-contrast trials with an
-ordinary warning. On continued motion, sum absolute error over outputs
+Each column in this table uses 320 higher-contrast trials. The warning
+arrives 60,536 ticks after output two. The veto applies at the original
+launch deadline of 160,000 ticks after that output. On continued
+motion, sum absolute error over outputs
 one through eight. Count a hold only if three consecutive outputs are
 within 32 before output eight. Stop recovery requires outputs six
 through eight all within 32. Each stop time is relative to departure.
