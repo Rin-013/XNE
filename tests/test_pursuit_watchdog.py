@@ -41,8 +41,8 @@ class WatchdogTests(unittest.TestCase):
         w.verifier, replica = self.connection()
         return primary, replica
 
-    def staged(self, packet=None, *, origin=ORIGIN, frame=0):
-        w = PursuitWatchdog()
+    def staged(self, packet=None, *, origin=ORIGIN, frame=0, phase=0):
+        w = PursuitWatchdog(phase=phase)
         self.peers = self.attach(w)
         self.assertTrue(w.submit(frame, 1, origin, 4, pulse(lag=1)))
         for peer in self.peers:
@@ -50,6 +50,35 @@ class WatchdogTests(unittest.TestCase):
             if packet is not None:
                 peer.sendall(packet)
         return w
+
+    def test_phase_moves_capture_and_deadline_together(self):
+        for invalid in (-1, True, .125, FRAME-WINDOW):
+            with self.assertRaises(ValueError):
+                PursuitWatchdog(phase=invalid)
+        packet = RETURN.pack(1, 1, 103*UNIT)
+        for phase in (FRAME//16, FRAME//8):
+            w = self.staged(packet, phase=phase)
+            self.assertEqual(w.tick, phase)
+            self.assertTrue(w.collect(phase+WINDOW-1))
+            self.assertIsNone(w.decide(0, phase+WINDOW-1, 1, ORIGIN, GUEST))
+            self.assertEqual(w.decide(0, phase+WINDOW, 1, ORIGIN, GUEST), (ORIGIN+103*UNIT, True))
+            self.assertFalse(w.submit(2, 2, ORIGIN+103*UNIT, 4, pulse()))
+            w = self.staged(packet, phase=phase)
+            self.assertFalse(w.collect(phase+WINDOW))
+            self.assertEqual(w.decide(0, phase+WINDOW, 1, ORIGIN, GUEST), (GUEST, False))
+
+    def test_shifted_exposure_obeys_unshifted_guest_feedback(self):
+        for offset in (-1, 0):
+            phase = FRAME//8
+            w = self.staged(phase=phase)
+            self.assertTrue(w.yield_to_guest(phase+WINDOW))
+            self.assertFalse(w.submit(2, 1, ORIGIN, 4, pulse()))
+            self.assertEqual(w.tick, 2*FRAME+phase)
+            reply = 4*FRAME+phase-FRAME//2+offset
+            self.assertTrue(w.confirm_guest(reply, 2, GUEST, start=FRAME, end=3*FRAME,
+                                            destination=GUEST))
+            self.attach(w)
+            self.assertEqual(w.submit(4, 2, GUEST, 4, pulse()), offset < 0)
 
     def test_both_arrival_orders_and_missing_replies(self):
         packet = RETURN.pack(1, 1, 103*UNIT)
@@ -280,6 +309,39 @@ class WatchdogTests(unittest.TestCase):
 @unittest.skipUnless(os.name == "posix" and not os.environ.get("XNE_RUNNER")
                      and shutil.which(os.environ.get("CC", "cc")), "native POSIX worker")
 class WorkerTests(unittest.TestCase):
+    def test_shifted_captures_preserve_original_scoring_times(self):
+        try:
+            import numpy as np
+            import PIL
+        except ImportError:
+            self.skipTest("requires Pillow and NumPy")
+        from tests.replay_phase import PHASES, track, views
+        from tools.check_xh1_integration import correlated, generated, samples
+        from tools.check_xh1_pursuit import DISC, MOVE, render
+
+        texture = np.asarray(dict(generated(432000))[432001][0], float)
+        mixed, fraction = views(texture, "occluded", [(MOVE-1, 1022), (MOVE, 1022)])
+        self.assertEqual(fraction, .5)
+        np.testing.assert_allclose(mixed, (render(texture, [2], scale=DISC)+128)/2)
+        bank = correlated(432200)
+        bank *= 3/bank.std()
+        sensors = [samples(data, 432101, False) for data in (bank, bank*.5)]
+        # A better final frame can hide the loss of a three-frame hold.
+        results = [track(texture, "move", 1022, phase, *sensors) for phase in PHASES]
+        self.assertEqual([r[-3:] for r in results], [(18, 401, 1), (5, 421, 0), (4, 435, 0)])
+
+    def test_guest_event_wins_at_each_stage_of_shifted_exposure(self):
+        from tests.replay_phase import decision, rescans
+        _, _, row = next(rescans())
+        for phase in (0, FRAME//16, FRAME//8):
+            tick = row["frame"]+phase
+            for trigger, expected in ((tick, "before_submit"), (tick+FRAME//16, "before_reply"),
+                                      (tick+WINDOW, "before_launch"), (tick+WINDOW+1, "launched"),
+                                      (None, "launched")):
+                self.assertEqual(decision(row, phase, trigger), expected)
+            self.assertEqual(decision(row, phase, row["mode"]), "before_reply" if phase == FRAME//8
+                             else "before_launch")
+
     def test_recorded_rescans_with_native_workers(self):
         from collections import Counter
         from tests.replay_rescan import replay

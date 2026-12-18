@@ -11,9 +11,7 @@ from tools.check_xh1_response import rescans
 from tools.pursuit_watchdog import FRAME, RETURN, UNIT, WINDOW, PursuitWatchdog
 
 
-def stage(owner, tick, pose, origin, pair, expected):
-    if not owner.submit(tick//FRAME, pose, origin, 4, pair):
-        raise ValueError("Could not dispatch a fresh settled exposure")
+def collect(owner, tick, expected=None):
     # Stage outside simulated time, as in bench_pursuit. This is not a
     # measurement of processing time or of the guest's image interface.
     for channel in owner.channel, owner.verifier:
@@ -21,8 +19,14 @@ def stage(owner, tick, pose, origin, pair, expected):
             raise TimeoutError("Missing native reply")
     if not owner.collect(tick+FRAME//16):
         raise ValueError("Unexpected rejection")
-    if owner.replies[0] != RETURN.pack(tick//FRAME+1, 1, expected*UNIT):
+    if expected is not None and owner.replies[0] != RETURN.pack(tick//FRAME+1, 1, expected*UNIT):
         raise ValueError("Unexpected staged correction")
+
+
+def stage(owner, tick, pose, origin, pair, expected):
+    if not owner.submit(tick//FRAME, pose, origin, 4, pair):
+        raise ValueError("Could not dispatch a fresh settled exposure")
+    collect(owner, tick, expected)
 
 
 def window(owner, row, pose, case):

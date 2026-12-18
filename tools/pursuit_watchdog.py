@@ -71,7 +71,11 @@ class PursuitWatchdog:
     the decision path. Never reset the owner's clock or frame watermark.
     """
 
-    def __init__(self):
+    def __init__(self, *, phase=0):
+        # Move the entire acquisition schedule, never just the deadline.
+        if type(phase) is not int or not 0 <= phase < FRAME-WINDOW:
+            raise ValueError("Exposure and decision must fit in one frame period")
+        self._phase = phase
         self.channel = self.verifier = self.pending = None
         self.replies = [None, None]
         self.frame = self.tick = -1
@@ -79,6 +83,10 @@ class PursuitWatchdog:
         self.settled = None
         self.expected = None
         self.handoff = None
+
+    def capture_tick(self, frame):
+        """End of this session's exposure, on the unshifted guest clock."""
+        return frame*FRAME+self._phase
 
     def _retire(self):
         # The lens keeps moving even when the process disappears.
@@ -170,16 +178,17 @@ class PursuitWatchdog:
         """Dispatch at exposure end. Even on failure, decide at the deadline."""
         if self.handoff is not None:
             # No new fallback belongs to us while the guest owns the lens.
-            self._advance(frame*FRAME if type(frame) is int else None)
+            self._advance(self.capture_tick(frame) if type(frame) is int else None)
             return False
         if (self.pending is not None or type(frame) is not int or
                 not self.frame < frame < 2**32-1):
             self.abort()
             return False
         self.frame = frame
-        self.pending = (pose, origin, frame*FRAME+WINDOW)
+        tick = self.capture_tick(frame)
+        self.pending = (pose, origin, tick+WINDOW)
         self.replies = [None, None]
-        if (not self._advance(frame*FRAME) or self.channel is None or self.verifier is None or
+        if (not self._advance(tick) or self.channel is None or self.verifier is None or
                 type(pose) is not int or not 0 < pose < 2**32 or
                 type(origin) is not int or not 0 <= origin <= LIMIT or
                 type(duration) is not int or duration not in (1, 4) or
@@ -187,7 +196,7 @@ class PursuitWatchdog:
             self._retire()
             return False
         # Replacing a worker cannot shorten a move already in progress.
-        if self.settled is not None and frame*FRAME-duration*(FRAME//8) < self.settled:
+        if self.settled is not None and tick-duration*(FRAME//8) < self.settled:
             self._retire()
             return False
         if not self._at_pose(pose, origin):
