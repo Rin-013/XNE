@@ -1737,3 +1737,32 @@ sign and initial position, matching changes to native by seed.
 .venv/bin/python -m tools.check_xh1_departure --seed 438000 --boundary 1022
 .venv/bin/python -m tools.check_xh1_departure --seed 439000 --boundary 1022 --renders third.tif fourth.tif
 ```
+
+### Fresh observation after a short step or a veto
+
+Test a single extra short exposure closing halfway between ordinary
+outputs. Allow it after a 34-unit cap on an existing native move or
+after an ordinary contrast read vetoes a correction. Use the previous
+warning at output two plus 60,536 ticks. With the 200,000-tick pause,
+a shutter open from 2.375 to 2.5 is clear. Keep the 0.2-period processing
+lag and the ordinary output grid. The extra exposure consumes a separate
+noise tile. This is a hypothetical scheduling capability. An actual
+rescan still requires full handoff.
+
+Compare native, the 34-unit cap, a fresh forecast after the cap alone,
+and refresh after either trigger. Require a fresh strict phase estimate
+beyond 64 in the proposed direction and continued motion estimated
+at 20 or more units per period. Estimate speed from exposure midpoints.
+Aim 2.5 periods after the extra image, within the original 256-unit
+limit. On a changed move reset the native history. Allow one follow-up
+using fresh evidence at the next settled exposure, aiming 1.5 periods
+ahead. Never tell the integer tracker that the half-period observation
+landed on an ordinary output.
+
+Use 440000 with generated noise and 441000 with rendered differences,
+the previous speed grid, both contrasts, fixed depth and lateral shifts
+from 1022. Compare continued motion with identical observations through
+a stop at output one or 2.5. Check initial clearance, moving holds,
+errors, stop recovery and overshoot. Keep timing unchanged without a
+trigger. Require causal decisions, with no foreknowledge of the stop.
+A loss on abrupt stops keeps the new rule experimental.
