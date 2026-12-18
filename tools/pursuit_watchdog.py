@@ -32,6 +32,12 @@ def native_worker():
     subprocess.run([os.environ.get("CC", "cc"), "-std=c99", "-O2", "-Wall", "-Wextra",
                     "-Werror", "-Iruntime", "tools/pursuit_worker.c", "runtime/phase.c",
                     "runtime/pursuit.c", "-o", exe], cwd=ROOT, check=True)
+    # Pay cold launch cost in setup. A featureless pair must be rejected.
+    # This probe process exits before the first observation.
+    probe = JOB.pack(1, 1, LIMIT//2, 4) + bytes(PAIR)
+    reply = subprocess.run([exe], input=probe, stdout=subprocess.PIPE, check=True, timeout=5)
+    if reply.stdout != RETURN.pack(1, 0, 0):
+        raise RuntimeError("Unexpected reply from native tracking worker")
     return exe
 
 
