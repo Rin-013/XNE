@@ -173,10 +173,11 @@ class PursuitWatchdog:
         """Return (absolute destination, substituted) once, or None before
         the request or on duplicates. A zero proposal leaves the guest alone.
         """
+        # Even a duplicate or unrelated request consumes time.
+        timely = self._advance(tick)
         if self.pending is None or type(frame) is not int or frame != self.frame:
             return None
         expected_pose, expected_origin, deadline = self.pending
-        timely = self._advance(tick)
         if timely and tick < deadline:
             return None
         delta = self.ready
@@ -190,7 +191,7 @@ class PursuitWatchdog:
                 not self._at_pose(pose, origin)):
             self.abort()
             return guest, False
-        if (tick != deadline or delta is None or
+        if (abs(guest-origin) > MAX_STEP*UNIT or tick != deadline or delta is None or
                 (delta and abs(origin+delta-guest) > MAX_STEP*UNIT)):
             self._retire()
             delta = None

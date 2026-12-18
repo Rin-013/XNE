@@ -96,6 +96,20 @@ class WatchdogTests(unittest.TestCase):
             self.assertTrue(w.decide(0, WINDOW, 1, ORIGIN, GUEST)[1])
             self.assertEqual(w.submit(frame, pose, origin, duration, pulse()), accepted)
 
+    def test_unrelated_decision_cannot_hide_a_clock_reversal(self):
+        w = self.staged(RETURN.pack(1, 1, 103*UNIT))
+        self.assertIsNone(w.decide(1, WINDOW+1, 1, ORIGIN, GUEST))
+        self.assertFalse(w.collect(WINDOW-1))
+        self.assertEqual(w.decide(0, WINDOW, 1, ORIGIN, GUEST), (GUEST, False))
+        self.assertTrue(w.aborted)
+
+    def test_proposal_cannot_mask_a_guest_move_outside_the_fixture(self):
+        w = self.staged(RETURN.pack(1, 1, 103*UNIT))
+        self.assertTrue(w.collect(1))
+        far = ORIGIN+300*UNIT
+        self.assertEqual(w.decide(0, WINDOW, 1, ORIGIN, far), (far, False))
+        self.assertTrue(w.aborted)
+
     def test_hold_and_abstention_never_cancel_guest_motion(self):
         for count in (0, 1):
             w = self.staged(RETURN.pack(1, count, 0))
