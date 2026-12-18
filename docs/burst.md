@@ -67,23 +67,26 @@ with those files only. They lack focus labels and do not test AF on 2.15.
 
 ### Recorded focus point
 
-Open at least two X-H1 RAFs in Burst Review. Choose **Start at RAF point**
-to center a 128 × 128 preview box on the first file’s recorded point.
+Open at least two X-H1 camera JPEGs or two RAFs in Burst Review.
+Choose **Start at JPEG point** or **Start at RAF point** to center a
+box on the first file’s recorded point. The default side is one tenth
+of the shorter dimension, at least 128 pixels when available. This
+gives 400 × 400 on a 6000 × 4000 JPEG and 128 × 128 on a 1920 × 1280 preview.
 If you already drew a box, the button keeps its size. XNE shifts the
 box inward near the edges. Check that the blue box covers your subject,
 redraw it if needed and choose **Rank burst**.
 
-**Show RAF point** toggles an amber ring on the fitted frame. After
+**Show JPEG point** or **Show RAF point** toggles an amber ring on the fitted frame. After
 ranking, select each file to compare the ring with the blue tracked
 region. Later points never steer tracking, change a score or appear
 in the separate labeling window. The ring is hidden at 100% zoom.
-If the point is unavailable, select a detail by hand. JPEG and PNG
-reviews keep the manual workflow.
+If the point is unavailable, select a detail by hand. Use manual
+selection for PNGs, edited files and crops with stale camera metadata.
 
 The marker is approximate. XNE reads the two unsigned shorts in
 [Fujifilm FocusPixel](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm#L348-L352)
-when the EXIF dimensions match the embedded JPEG. It treats them as
-zero-based coordinates and applies the preview orientation. Pixel
+when the EXIF dimensions match the decoded JPEG. It treats them as
+zero-based coordinates and applies the image orientation. Pixel
 origin has not been independently calibrated. The box size is an
 XNE choice. A recorded point can be misleading after recomposing
 or in manual focus, as the [Focus Points project](https://focuspointslrc.github.io/Focus-Points/docs/Focus-Points.html)
@@ -107,6 +110,35 @@ The reviewer reads the embedded JPEG and leaves the files untouched.
 ```sh
 .venv/bin/python -m tools.check_raf_tracking artifacts/xh1-samples --focus
 ```
+
+### Paired X-H1 files
+
+At `46aa8ff`, 30 private JPEG and RAF pairs reporting firmware 2.15
+and the XF90mmF2 R LM WR decoded on the Mac. All recorded points agreed
+within two preview pixels per axis after applying orientation and
+scaling JPEG coordinates by 0.32. All were near the center. This
+checks consistency at those locations only. Neither EXIF nor the
+two experimental RAF fields above established subject distance.
+
+The [ExifTool Fujifilm definitions](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm)
+interpret the low four bits of tag 0x102d as focus mode and the low
+byte of 0x1103 as drive mode. All 30 exposures indicated AF-S and
+single-frame drive. Tag 0x1300 indicated blur risk in 23 exposures.
+Tag 0x1301 gave no focus warning. Neither flag measures optical focus.
+
+Pair files by stem and check matching capture settings and timestamps.
+Group consecutive numbered shots with the same dimensions, orientation,
+lens and focal length, allowing zero or one second between adjacent
+whole-second capture times. This yielded six groups of two to seven
+frames and three singletons. For each group and format separately, use
+the first recorded point, the default box and low-light scoring. Fixed
+crops gave the same winner across formats in all six groups. Ordinary
+tracking and rotation matching each agreed across formats in five.
+Fixed and tracked full-resolution picks differed in three groups.
+These comparisons have no independently marked subject or sharpness
+labels. They cannot establish which pick was better or how quickly
+the camera focused. Keep these exploratory groups separate from blind
+evaluation. The originals, paths and individual scores remain local.
 
 ## Scoring and checks
 

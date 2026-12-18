@@ -100,6 +100,17 @@
       }
     ]
   },
+  "private_capture_check": {
+    "source": "Owner-supplied X-H1 files read locally. Paired by stem and checked against capture metadata. No device query.",
+    "reported_firmware": "2.15",
+    "lens_from_exif": "XF90mmF2 R LM WR",
+    "lens_firmware": null,
+    "measurement": "30 paired 6000 x 4000 JPEGs and 1920 x 1280 RAF previews. All pairs decode and have FocusPixel coordinates within two preview pixels per axis after orientation and scaling. No EXIF SubjectDistance. RAFData 0x2550 was zero throughout. The word at 0x20e4 varied for every exposure.",
+    "capture_tags": "30 single-frame AF-S exposures. 23 blur warnings and zero focus warnings.",
+    "interpretation_source": "https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm",
+    "confidence": "Direct file measurements and third-party tag interpretation. No independent optical labels, focus bracket, AF-C run, measured lens travel or AF timing. Files and individual results remain private.",
+    "reproduction": "docs/burst.md#paired-x-h1-files"
+  },
   "firmware": {
     "installed_version": "2.15",
     "installed_version_source": "Owner report, 2026-12-14. No device query or verification of installed bytes.",

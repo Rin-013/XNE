@@ -49,9 +49,9 @@ If the detail tilts as it moves, enable
 before ranking. This can also follow a turning look-alike. Leave it
 off for crowded scenes and check the suggested crop.
 
-For X-H1 RAFs, try [**Start at RAF point**](docs/burst.md#recorded-focus-point)
-instead of drawing the first box. Check the blue box before ranking.
-**Show RAF point** marks each file’s recorded location in amber.
+For X-H1 files, try [**Start at JPEG point** or **Start at RAF point**](docs/burst.md#recorded-focus-point)
+to center the first box. Check the blue box before ranking.
+The **Show** checkbox marks each file’s recorded location in amber.
 The marker cannot tell you whether the subject was sharp.
 
 Choose **Suggested pick** to see the highest-scoring match. Compare it

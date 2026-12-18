@@ -410,8 +410,12 @@ Only offline work is currently authorized.
   Test noise and missing frames with synthetic exports. Real performance
   and a calibrated optical threshold remain open.
 - [x] [Review X-H1 RAF previews directly](docs/burst.md#x-h1-raf-previews).
-  Tested two public files reporting 1.01. Preview compatibility with
-  2.15 and full-resolution focus accuracy remain unverified.
+  Tested two public files reporting 1.01 and 30 private files reporting
+  2.15. Full-resolution focus accuracy remains unverified.
+- [x] [Compare paired camera JPEGs and RAF previews](docs/burst.md#paired-x-h1-files).
+  Recorded locations agreed within two preview pixels per axis.
+  Tracking picked the same frame in five of six short sequences.
+  These were single-frame AF-S exposures without independent labels.
 - [x] [Start tracking at the recorded RAF point](docs/burst.md#recorded-focus-point).
   Both public files contain the point but lack EXIF subject distance.
   The X-T2 distance hypothesis yielded no usable X-H1 measurement.
