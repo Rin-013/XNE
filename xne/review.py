@@ -5,7 +5,7 @@ import re
 
 from PIL import Image
 
-from .burst_check import snapshot
+from .burst_check import numbering_breaks, snapshot
 from .photos import check_sources, is_raf, read_frame, review_frame
 from .sharpness import track_frames
 
@@ -128,6 +128,7 @@ class Review:
         root.geometry("1120x720")
         root.minsize(920, 620)
         self.paths = []
+        self.breaks = {}
         self.revealed = False
         self.image = self.point = self.box = self.drag = self.job = None
         self.show_point = tk.BooleanVar()
@@ -258,7 +259,10 @@ class Review:
             elif self.fixing:
                 message = "Click the subject center. This replaces tracking from this frame onward and keeps your exclusions."
             elif not reviewed:
-                message = "Check filename order. Drag a box around a distinctive detail in the first photo, then rank the burst."
+                if self.breaks:
+                    message = "Check numbering in the list. Select one burst and one copy of each shot. Drag a box around your subject."
+                else:
+                    message = "Check filename order. Drag a box around a distinctive detail in the first photo, then rank the burst."
             elif self.matches[self.index].box is None:
                 message = "No confident match. Mark the subject here if it is visible."
             elif self.matches[self.index].after_gap:
@@ -286,6 +290,7 @@ class Review:
             self.controls(str(error))
             return
         self.paths = paths
+        self.breaks = numbering_breaks(paths)
         title = "XNE  •  Burst Review"
         if is_raf(paths[0]):
             title += f"  •  RAF previews  {image.width} × {image.height}"
@@ -435,7 +440,7 @@ class Review:
                                else "No eligible pick" if best is None else f"Suggested pick  •  Frame {best+1}")
         self.list.delete(*self.list.get_children())
         for i, path in enumerate(self.paths):
-            score, status = "", ""
+            score, status = "", self.breaks.get(i, "")
             if self.matches:
                 m = self.matches[i]
                 score = "—" if m.score is None else f"{m.score:.2f}"

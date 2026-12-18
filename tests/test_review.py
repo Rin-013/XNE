@@ -120,8 +120,12 @@ class ReviewTests(unittest.TestCase):
             paths = list(labels)
             originals = [p.read_bytes() for p in paths]
             root.update()
+            app.load([paths[0], paths[2]])
+            self.assertEqual(app.list.set("1", "check"), "Gap before")
+            self.assertIn("numbering", app.note.cget("text"))
             app.load(paths[::-1])
             root.update()
+            self.assertEqual(app.list.set("1", "check"), "")
             self.assertEqual(app.paths, paths)
             self.assertTrue(app.run.instate(["disabled"]))
             x, y, r, b = labels[paths[0]][0]

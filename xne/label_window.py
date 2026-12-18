@@ -141,6 +141,8 @@ class LabelWindow:
         ttk.Label(panel, text="Automatic picks", font=("Helvetica", 19, "bold")).pack(anchor="w")
         title = f"{len(labels)} frames    •    {labels.count('sharp')} sharp    •    {labels.count('soft')} soft"
         title += f"    •    {labels.count('absent')} absent    •    {labels.count('unsure')} unsure"
+        if self.report.get("numbering_breaks"):
+            title += "    •    Returns across numbering breaks excluded"
         ttk.Label(panel, text=title).pack(anchor="w", pady=12)
         table = ttk.Frame(panel)
         table.pack(anchor="w")

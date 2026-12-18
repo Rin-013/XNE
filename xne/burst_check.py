@@ -2,6 +2,7 @@
 from collections import Counter
 from dataclasses import dataclass
 import json
+import re
 from time import perf_counter
 
 from .photos import is_raf
@@ -44,11 +45,32 @@ def predictions(paths, box, method, low_light):
         raise ValueError("Unknown method")
 
 
-def return_events(labels, results):
+def numbering_breaks(paths):
+    """Index known jumps in selected file numbers without inferring shutter times."""
+    breaks = {}
+    previous = None
+    for i, path in enumerate(paths):
+        match = re.fullmatch(r"(.*?)([0-9]+)", path.stem)
+        current = (match[1], int(match[2])) if match else None
+        if previous and current:
+            if current[0] != previous[0]:
+                breaks[i] = "New prefix"
+            elif current[1] == previous[1]:
+                breaks[i] = "Same number"
+            elif current[1] != previous[1]+1:
+                breaks[i] = "Gap before"
+        previous = current
+    return breaks
+
+
+def return_events(labels, results, breaks):
     """Count only uninterrupted Absent runs bracketed by visible labels."""
     events = []
     start = None
     for i, label in enumerate(labels):
+        if i in breaks:
+            start = None
+            continue
         if label.grade == "absent":
             if i and labels[i-1].box is not None:
                 start = i
@@ -61,7 +83,7 @@ def return_events(labels, results):
     return events
 
 
-def score(labels, rows):
+def score(labels, rows, *, breaks=()):
     """Keep every frame in the ranking, including absent and uncertain ones."""
     scores, boxes = zip(*rows)
     best = max((i for i, v in enumerate(scores) if v is not None), key=scores.__getitem__)
@@ -85,7 +107,7 @@ def score(labels, rows):
     return dict(pick=best+1, outcome=outcome, matched=counts["matched"],
                 missed=counts["missed"], off_target=counts["off_target"],
                 false_matches=counts["false_match"], results=results,
-                returns=return_events(labels, results))
+                returns=return_events(labels, results, breaks))
 
 
 def snapshot(paths):
@@ -110,6 +132,9 @@ def compare(paths, labels, *, low_light=False, original=None):
                   methods={})
     if is_raf(paths[0]):
         report["source"] = "raf_preview"
+    breaks = numbering_breaks(paths)
+    if breaks:
+        report["numbering_breaks"] = [i+1 for i in breaks]
     total = len(paths)*len(METHODS)
     anchor = labels[0].box
     frames = _frames(paths)
@@ -136,7 +161,7 @@ def compare(paths, labels, *, low_light=False, original=None):
         finally:
             image.close()
     for name in METHODS:
-        result = score(labels, rows[name])
+        result = score(labels, rows[name], breaks=breaks)
         result["ms_per_file"] = round(1000*elapsed[name]/len(paths), 3)
         report["methods"][name] = result
     if snapshot(paths) != before:

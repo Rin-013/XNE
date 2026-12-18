@@ -46,6 +46,20 @@ class BurstCheckTests(unittest.TestCase):
         self.assertEqual(result["returns"], [])
         self.assertEqual(result["false_matches"], 4)
 
+    def test_numbering_breaks_exclude_only_returns_spanning_them(self):
+        from xne.burst_check import Label, numbering_breaks, score
+        names = ("DSCF0008.JPG", "DSCF0010.JPG", "DSCF10.png", "other11.jpg", "other12.jpg")
+        self.assertEqual(numbering_breaks(map(Path, names)),
+                         {1: "Gap before", 2: "Same number", 3: "New prefix"})
+        box = (0, 0, 20, 20)
+        seen, absent = Label("sharp", box), Label("absent")
+        labels = [seen, absent, absent, seen, absent, seen]
+        rows = [(1, box) if label.box else (None, None) for label in labels]
+        for i in (1, 2, 3):
+            events = score(labels, rows, breaks={i})["returns"]
+            self.assertEqual([e["frame"] for e in events], [6])
+        self.assertEqual([e["frame"] for e in score(labels, rows, breaks={4})["returns"]], [4])
+
     def test_shared_images_match_three_independent_runs(self):
         from unittest.mock import patch
         from tools.check_tracking import generate
