@@ -1135,3 +1135,71 @@ These cutoffs are experimental. Successful replies were staged one
 simulated tick before launch. Counts exclude the Mac owner, process
 startup, IPC and cleanup. They cannot establish worst-case execution
 time, available camera memory, stock AF-C fallback or hardware recovery.
+
+### Host recovery after a tracking stall
+
+The first recovery tests missed a moving fallback. At `fa7a53c`, after
+a timeout and a guest move of 256 virtual units, a replacement worker
+accepted frame one even though the simulated lens was still moving.
+Closing a worker also erased the expected pose after a successful move.
+Since `4fd7364` the owner retains the expected destination and pose.
+It measures short guest moves from the actual decision tick and rounds
+the relative settling interval up to a whole tick before adding it.
+This also fixes exposure overlap at large frame numbers. If a move
+exceeds the model or the motion state is inconsistent, the guest keeps
+its request and the tracker stops for the session.
+
+These checks apply to the synthetic short-step profile only. The first
+archived 256-to-0 drive spans 2,880,000 ticks (3.6 periods), longer than
+the modeled step. The archived test ends at the first decision. It
+cannot establish the next safe exposure on the guest path.
+
+The [benchmark](../tests/bench_pursuit.py) confirms that the child is
+suspended before dispatch. The owner samples the silent socket once,
+retains the original position and closes the channel. Recovery runs
+from dispatch through that fallback, killing and reaping the old
+process, starting a new one and deciding on the first fresh pair.
+The replacement must wait for a second confirmation before moving 42
+units. The six-frame control then moves 211 units on the eighth faint
+input (seed 5, gain 12). Each worker owns its tracking history.
+
+Run from the repository root on POSIX with a native C compiler.
+
+```sh
+python -m unittest tests.test_pursuit_watchdog -v
+python -m tests.bench_pursuit --python
+python -m tests.bench_pursuit
+```
+
+[Raw host measurements](../evidence/xne-host-pursuit-recovery.csv)
+use nanoseconds, with one setup measurement per run. On an M2 Mac,
+Darwin 27.2.0, Python 3.13.7 and Apple Clang 21.0.0 at `-O2`, each
+configuration ran 32 trials. The table uses milliseconds and nearest
+rank p95. The first column of timings includes the initial worker
+launch and first decision after setup.
+
+| Worker | Slowest initial reply | Median recovery | p95 recovery | Slowest recovery |
+|---|---:|---:|---:|---:|
+| Python compiling C in each child | 337.24 | 318.94 | 329.73 | 330.05 |
+| Native, built once | 33.35 | 3.54 | 3.93 | 4.27 |
+| Native, built and probed once | 2.56 | 3.49 | 3.61 | 3.72 |
+
+At `f8142f4` call `native_worker()` before starting the simulated clock.
+Building the [worker](../tools/pursuit_worker.c) and checking that a
+separate process rejects a featureless pair took 196 ms once. The
+median fallback alone took 15.5 µs. Sending the 6,160-byte job,
+receiving and validating the 12-byte reply and deciding took a median
+44.1 µs for the fine correction and 27.8 µs for the final weak frame.
+Across the 48 scenes above all 2,154 native decisions matched the ARM
+proposals. The 49 interruption controls also retained the fallback.
+
+Clang reported 37,040 stack bytes for the native worker's main
+function, including state and the pair, plus 2,256 for the matcher.
+The standalone eight-input run reported 1,671,168 bytes maximum RSS
+with `/usr/bin/time -l`. The four-trial Python benchmark including setup
+reported 52,510,720 bytes maximum RSS. These separate measurements
+cannot be summed into a concurrent memory bound. The benchmark
+includes host scheduling and socket transfers with inputs already
+prepared. It excludes exposure generation, the time deliberately spent
+suspended and any real camera I/O. It stages replies on a simulated
+clock and establishes neither worst-case latency nor a target deadline.

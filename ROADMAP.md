@@ -366,6 +366,10 @@ Only offline work is currently authorized.
   all 11 lost moves and cut timeouts from 25 to zero in 16 simulations.
   Another 32 simulations also matched the unrestricted decisions.
   Observed stack depth rose from 1,416 to 1,800 bytes.
+- [x] [Measure host recovery after a tracking stall](docs/embedded-runtime.md#host-recovery-after-a-tracking-stall).
+  The owner now preserves virtual motion and pose checks across worker
+  replacement. A prebuilt worker cut median Mac recovery from 319 ms
+  to 3.49 ms in 32 forced stalls per build. Setup took 196 ms.
 - [ ] Bound storage and execution time for the complete tracking loop,
   including scheduling, input transfer, recovery and the independent owner.
   Actual signal access, calibration and target resources remain unknown.
