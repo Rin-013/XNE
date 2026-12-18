@@ -1590,3 +1590,33 @@ cmp artifacts/read-timing.csv evidence/xne-pursuit-reads.csv
 .venv/bin/python -m tests.replay_phase --renders third.tif fourth.tif --ordinary
 .venv/bin/python -m unittest tests.test_pursuit_watchdog -v
 ```
+
+### First-frame departure test
+
+On the earlier 432000 and 433000 outbound trials, all 32 higher-contrast
+textures gave positive first-frame phase estimates inside the 32-unit
+tolerance. None of the 32 faint textures supplied a single-pair phase
+estimate. Test whether the gradient can corroborate a small early step.
+Use the existing native tracker as a control. Leave it unchanged.
+
+Require two consecutive long observations near center (gradient within
+eight, phase within 32), then a long single-pair hold with a gradient
+of at least 28 in the phase direction. Require the same pose throughout.
+Try the smallest whole correction beyond the deadband, 33 units.
+Compare leaving subsequent decisions to native tracking against aiming
+2.5 periods past the next capture using the change in estimated subject
+position. On a fresh near-center observation following that forecast,
+test one more period of lead if the estimated motion continues. Break
+the chain on loss, unexpected position, reversal or a veto. No rule
+can see the future trajectory or warning schedule.
+
+Use new generated and rendered-noise sets starting at 434000 and
+435000. Test both contrasts at speeds ±32, ±40, ±48, ±56 and ±64.
+Pair continued travel with a sudden stop at the first output and
+require identical decisions through that exposure. Compare no warning
+against an ordinary read at the second output plus 60,536 ticks.
+Check three-frame holds before output eight, moving errors, overshoot,
+reversals, stopped recovery, stationary launches and lateral motion.
+Measure clearance against all 20 recorded relative read and mode times
+shifted to output two. This is a timing stress test. No recorded guest
+behavior is assumed to follow a changed move. Keep any change offline.
