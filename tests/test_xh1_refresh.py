@@ -4,8 +4,9 @@ import shutil
 import unittest
 
 from tools.check_xh1_departure import trial
-from tools.check_xh1_refresh import (FRAME, LAG, READ_PAUSE, RECOVERY, WARNING, correlated,
-                                     generated, limit_lead, project, samples, scene, scores, simulate)
+from tools.check_xh1_refresh import (FRAME, LAG, READ_PAUSE, RECOVERY, SELECTIVE, WARNING,
+                                     correlated, generated, limit_lead, project, samples,
+                                     scene, scores, simulate, slowing)
 
 try:
     import numpy as np
@@ -15,6 +16,20 @@ except ImportError:
 
 
 class RefreshTests(unittest.TestCase):
+    def test_slowdown_requires_direction_support_and_a_strict_drop(self):
+        for sign in (-1, 1):
+            history = sign*40, sign*80, sign
+            for ratio in (.75, .875):
+                tied = 80+40*ratio
+                delta = sign*202
+                self.assertEqual(slowing(delta, (sign*tied, None), history, ratio), delta)
+                slower = sign*(tied-1), None
+                self.assertEqual(slowing(delta, slower, history, ratio), slower[0])
+                self.assertEqual(slowing(-delta, slower, history, ratio), -delta)
+                self.assertEqual(slowing(delta, None, history, ratio), delta)
+                weak = sign*61, sign*80, sign
+                self.assertEqual(slowing(delta, (sign*84, None), weak, ratio), delta)
+
     def test_midpoint_prediction_and_conflicts(self):
         for sign in (-1, 1):
             a = (.75, 1024+sign*48, sign)
@@ -61,8 +76,19 @@ class ReplayTests(unittest.TestCase):
                         self.assertEqual(expected, scores(steps, target, speed, stop, positions))
                         self.assertEqual(extra, (0, 0, 0))
                     if not warning:
-                        for rule in RECOVERY[2:]:
+                        for rule in (*RECOVERY[2:], *SELECTIVE[3:]):
                             self.assertEqual(simulate(read, rule, False), (positions, steps, extra))
+
+    def test_stop_on_shutter_close_has_the_same_post_veto_move(self):
+        texture, sensors = self.inputs(444000)
+        for rule in SELECTIVE:
+            moves = []
+            for stop in (0, 3):
+                _, read = scene(texture, sensors, 48, stop, 0)
+                _, steps, _ = simulate(read, rule, True)
+                moves.append([s for s in steps if s.start <= 4+LAG])
+            self.assertTrue(moves[0])
+            self.assertEqual(*moves)
 
     def test_fresh_shutter_after_warning_and_missing_view(self):
         texture, sensors = self.inputs(440000, 12)

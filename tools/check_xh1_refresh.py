@@ -15,6 +15,8 @@ from .xh1_loop import LAG, MAX_STEP, Step, UPPER
 RULES = ("native", "cap34", "refresh", "retry")
 LIMITS = {"limit16": 16, "limit32": 32}
 RECOVERY = ("native", "cap34", "reset", *LIMITS)
+RATIOS = {"slow": .875, "strict": .75}
+SELECTIVE = ("native", "cap34", "reset", *RATIOS)
 WARNING = 60536  # Simulated delivery after output two.
 
 
@@ -43,14 +45,25 @@ def limit_lead(delta, measurement, limit):
     return max(-bound, min(bound, delta))
 
 
+def slowing(delta, measurement, history, ratio):
+    """Remove lead only for a continuing proposal with a drop in measured velocity."""
+    first, middle, direction = history
+    previous = direction*(middle-first)
+    if measurement is None or direction*delta <= 0 or previous < 20:
+        return delta
+    if direction*(measurement[0]-middle) >= ratio*previous:
+        return delta
+    return limit_lead(delta, measurement, 0)
+
+
 def simulate(read, rule, warning, *, initial=1022):
     """Run through output eight. No target, stop time or speed enters the controller."""
-    if rule not in RULES and rule not in RECOVERY:
+    if rule not in RULES and rule not in RECOVERY and rule not in RATIOS:
         raise ValueError("Unknown refresh rule")
     tracker = Departure("native" if rule == "native" else "cap34")
     steps, positions = [], []
     anchor = pending = follow = None
-    limited = None
+    limited = history = None
     attempted = launched = continued = 0
     pause_until = -1
     for frame in range(10):
@@ -68,8 +81,11 @@ def simulate(read, rule, warning, *, initial=1022):
             delta, _ = tracker(frame, len(steps)+1, x, duration, pair)
             measurement = tracker.measurement
             if limited == (frame, len(steps), x):
-                delta = limit_lead(delta, measurement, LIMITS[rule])
-            limited = None
+                if rule in LIMITS:
+                    delta = limit_lead(delta, measurement, LIMITS[rule])
+                elif duration == .5:
+                    delta = slowing(delta, measurement, history, RATIOS[rule])
+            limited = history = None
             if follow is not None and measurement is not None:
                 phase, _ = measurement
                 proposal = project(follow, x, phase, frame-duration/2, duration, follow=True)
@@ -84,9 +100,14 @@ def simulate(read, rule, warning, *, initial=1022):
             if veto:
                 # The canceled observation never moves the lens. Use the
                 # earlier view as the velocity reference for a new exposure.
-                if (rule == "retry" and delta and anchor is not None and current is not None
+                if (delta and anchor is not None and current is not None
                         and anchor[:3] == (frame-1, len(steps), x)):
-                    pending = frame, (*anchor[3:], 1 if delta > 0 else -1)
+                    direction = 1 if delta > 0 else -1
+                    if rule == "retry":
+                        pending = frame, (*anchor[3:], direction)
+                    if rule in RATIOS and duration == .5 and anchor[3] == frame-1.25:
+                        limited = frame+1, len(steps), x
+                        history = anchor[4]-x, measurement[0], direction
                 if delta and rule in LIMITS:
                     limited = frame+1, len(steps), x
                 if delta and rule == "reset":
@@ -130,7 +151,7 @@ def simulate(read, rule, warning, *, initial=1022):
     return positions, steps, (attempted, launched, continued)
 
 
-def report(output, start, renders, *, recovery=False):
+def report(output, start, renders, *, rules=RULES):
     import numpy as np
 
     noise = read_pair(renders) if renders else correlated(start+200)
@@ -143,7 +164,7 @@ def report(output, start, renders, *, recovery=False):
         sensors = [samples(bank, seed+100, False) for bank in (noise, noise*.5)]
         for contrast, image in zip((32, 8), pair):
             texture = np.asarray(image, float)
-            for rule in (RECOVERY if recovery else RULES):
+            for rule in rules:
                 def run(speed, stop, warning, lateral=0):
                     target, read = scene(texture, sensors, speed, stop, lateral)
                     positions, steps, extra = simulate(read, rule, warning)
@@ -161,7 +182,7 @@ def report(output, start, renders, *, recovery=False):
                         if first is not None and first != prefix:
                             raise ValueError("Anticipated a warning")
                         first = prefix
-                        for stop in (1, 2.5):
+                        for stop in ((1, 2.5, 3) if rules == SELECTIVE else (1, 2.5)):
                             stopped = run(speed, stop, warning)
                             a, b = [[s for s in path if s.start <= 1+stop+LAG]
                                     for path in (moving, stopped)]
@@ -175,6 +196,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=440000)
     parser.add_argument("--renders", type=Path, nargs=2)
-    parser.add_argument("--recovery", action="store_true", help="compare post-veto forecast limits")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--recovery", action="store_const", const=RECOVERY, dest="rules",
+                      help="compare post-veto forecast limits")
+    mode.add_argument("--selective", action="store_const", const=SELECTIVE, dest="rules",
+                      help="test the response to declining speed")
     args = parser.parse_args()
-    report(sys.stdout, args.seed, args.renders, recovery=args.recovery)
+    report(sys.stdout, args.seed, args.renders, rules=args.rules or RULES)
