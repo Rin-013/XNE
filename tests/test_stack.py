@@ -192,6 +192,16 @@ class DenoiseTests(unittest.TestCase):
             result = other.transform(first.size, Image.Transform.AFFINE, affine).crop(overlap)
             self.assertGreater(result.getextrema()[0], 0)
 
+    def test_exact_handheld_matches_stay_on_pixel_centers(self):
+        from xne.handheld import register
+        rng = np.random.default_rng(431012)
+        first = Image.fromarray(rng.integers(0, 256, (101, 151), dtype=np.uint8))
+        first = first.resize((604, 404), Image.Resampling.NEAREST)
+        for x, y in ((0, 0), (7, -3), (-4, 9)):
+            other = ImageChops.offset(first, x, y)
+            affine, _ = register(first, other)
+            np.testing.assert_allclose(affine, (1, 0, x, 0, 1, y), atol=1e-10)
+
     def test_handheld_rejects_periodic_blank_unrelated_and_conflicting_motion(self):
         from xne.handheld import register
         rng = np.random.default_rng(418110)

@@ -40,8 +40,11 @@ def _matches(first, other, factor, origin, grid, radius):
             best = scores[j, i]
             if best < .75 or min(i, j) == 0 or max(i, j) == 2*radius:
                 continue
-            shift = complex(i-radius+_peak_offset(scores[j], i),
-                            j-radius+_peak_offset(scores[:, i], j))
+            shift = complex(i-radius, j-radius)
+            # A perfect correlation is already at the maximum. Unequal
+            # neighbors can otherwise pull an exact match off its pixel.
+            if best < 1-1e-12:
+                shift += complex(_peak_offset(scores[j], i), _peak_offset(scores[:, i], j))
             # Discard distant competing peaks, including periodic textures.
             gap = min(half//3, radius//2)
             scores[max(j-gap, 0):j+gap+1, max(i-gap, 0):i+gap+1] = -1
