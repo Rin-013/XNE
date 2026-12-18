@@ -1164,6 +1164,8 @@ units. The six-frame control then moves 211 units on the eighth faint
 input (seed 5, gain 12). Each worker owns its tracking history.
 
 Run from the repository root on POSIX with a native C compiler.
+At `72f7db1` and later, both commands run a native verifier alongside
+the chosen primary. The earlier measurements used only one worker.
 
 ```sh
 python -m unittest tests.test_pursuit_watchdog -v
@@ -1183,6 +1185,8 @@ launch and first decision after setup.
 | Python compiling C in each child | 337.24 | 318.94 | 329.73 | 330.05 |
 | Native, built once | 33.35 | 3.54 | 3.93 | 4.27 |
 | Native, built and probed once | 2.56 | 3.49 | 3.61 | 3.72 |
+| Two native workers, stopped sequentially | 4.18 | 5.93 | 6.45 | 6.51 |
+| Two native workers, stopped together | 3.91 | 4.57 | 4.99 | 5.03 |
 
 At `f8142f4` call `native_worker()` before starting the simulated clock.
 Building the [worker](../tools/pursuit_worker.c) and checking that a
@@ -1203,3 +1207,46 @@ includes host scheduling and socket transfers with inputs already
 prepared. It excludes exposure generation, the time deliberately spent
 suspended and any real camera I/O. It stages replies on a simulated
 clock and establishes neither worst-case latency nor a target deadline.
+
+### Checking completed tracking replies
+
+At `824b175`, the host accepted 169 of 768 corrupt replies that arrived
+before the deadline. Of those, 162 changed the virtual destination to a
+wrong position. For example, a one-bit change from +103 to +39 virtual
+units still satisfied the travel checks.
+
+Since `72f7db1` the owner sends the same 6,160-byte job to the primary
+and a separate native worker. Each process keeps its own history.
+Neither receives the fallback. The owner can collect replies in either
+order without waiting. The sequence, observation count and signed Q19
+correction must agree exactly before launch. A missing or contradictory
+reply, a queued duplicate or a closed connection at the final check
+keeps the guest destination and retires both histories. An unrelated
+decision poll still advances the clock. A guest move outside the
+short-step model ends prediction even if a smaller proposal is ready.
+
+The [fault counts](../evidence/xne-arm-pursuit-replies.csv) cover eight
+synthetic observations. Each used origin 1022 and fallback 1014. Each
+trial changed one bit of the final 12-byte reply, including the sequence
+and observation count. The earlier single-worker results and the
+paired results used private socket pairs. The paired tests changed each
+side separately. All 1,536 corruptions kept the fallback. Reproduce the
+paired check with `python -m unittest tests.test_pursuit_watchdog -v`.
+
+The ARM run used the same XNE-only Cortex-A7 test kernel as the
+instruction measurements. The adapter checked PC and stack restoration
+and flipped the bit after serializing the ARM result. Only the separate
+verifier supplied the reference. All eight clean controls passed. All
+768 changed replies kept the fallback. Three simulated periods later,
+a fresh process pair accepted the +103 control at the new pose in
+all 768 trials. The 49 instruction stops and the 2,154 unmodified
+observations across 48 scenes retained their earlier decisions.
+
+At `edf6eca` the owner stops both processes before waiting for either.
+Median cleanup fell from 2.65 to 1.36 ms over 32 stalls. Median total
+recovery was 1.08 ms slower than a single prebuilt worker. The extra
+worker needs another 30,768-byte controller state, an input pair and
+its own process resources. Both paths use the same C algorithm. Shared
+input faults, common implementation errors and errors in the owner
+remain possible. This is an offline check of an uncommitted decision.
+Guest behavior after an interrupted drive still needs verification.

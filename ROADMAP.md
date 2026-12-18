@@ -368,8 +368,12 @@ Only offline work is currently authorized.
   Observed stack depth rose from 1,416 to 1,800 bytes.
 - [x] [Measure host recovery after a tracking stall](docs/embedded-runtime.md#host-recovery-after-a-tracking-stall).
   The owner now preserves virtual motion and pose checks across worker
-  replacement. A prebuilt worker cut median Mac recovery from 319 ms
-  to 3.49 ms in 32 forced stalls per build. Setup took 196 ms.
+  replacement. A single prebuilt worker cut median Mac recovery from
+  319 ms to 3.49 ms in 32 forced stalls per build.
+- [x] [Verify completed tracking replies before moving](docs/embedded-runtime.md#checking-completed-tracking-replies).
+  A separate Mac process caught all 768 single-bit ARM reply errors.
+  Median recovery with verification took 4.57 ms. Both processes share
+  the same model and inputs, so they can agree on a wrong decision.
 - [ ] Bound storage and execution time for the complete tracking loop,
   including scheduling, input transfer, recovery and the independent owner.
   Actual signal access, calibration and target resources remain unknown.
