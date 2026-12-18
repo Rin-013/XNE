@@ -5529,3 +5529,106 @@ CSV SHA-256 digests in order
 - `bb29df4b4a8a7e3709b58fdd4a9e19dc57a892d88c86036d2617344fe8967f2c`
 - `675cf9816fc54ee5702a9152bc5fcc19002f3a021de73949eedffd13248cd289`
 - `bb10edb7452509a6a0301291e9501a195dfd028fbd02977da10602e7309be8fc`
+
+## Observing a moving lens
+
+**Keep the original forecast.** Shortening only repeat moves helped
+on a six-period stop. The extra image added no sharp frames there,
+and the result did not hold across other stop times. These are Mac
+simulations using the [same subject selections](#selecting-a-subject-for-virtual-focus).
+No X-H1 phase signals, stock AF measurements or firmware runs are involved.
+
+A fresh image arrives one period after launch. Even the longest
+256-unit move starts braking by √(256/360) ≈ 0.843 periods. With the
+assumed acceleration bound, braking harder when the image arrives is
+impossible. Instead, start braking early and test whether the image
+justifies extending the move.
+
+- **Tracked** retains the original forecast. **Short** caps its extra
+  lead at 32 units beyond the measured correction.
+- **Always** restores the original destination if the shortened move
+  is still braking at delivery. **Feedback** does so only if the new
+  estimated depth lies beyond the shortened destination. Average the
+  eight lens positions during exposure, then add the estimated signed
+  defocus. A missing view, failed match or inconsistent disparity keeps
+  the shorter move. Match on a copy of the tracker to preserve history.
+- **Repeat short** and **Repeat** apply Short and Feedback respectively
+  only when the last launch was in the same direction within four
+  periods. Keep the first intercept and any change in direction.
+
+An extension preserves position and velocity through delivery, then
+accelerates and brakes within the original bounds. Never restart a
+stopped move or shorten the quarter-period pause. Reject extensions
+that cannot settle by release. The CSV counts extensions delaying the
+next settled capture relative to a direct trip to the same forecast
+(`late`) and those based on a frame during cover (`covered`).
+
+### Effect of stop timing
+
+Normal light, 24 pairs of public textures, six periods of motion.
+Count a trial as overshooting if the lens passes the stopping depth by
+more than 32 units at or after the stop, including between frames.
+Every method finished 18/24 stops and 24/24 immediate returns in focus.
+
+| Method | Stop overshoots | Stop reversals | Sharp outbound / 144 | Sharp return / 144 |
+|---|---:|---:|---:|---:|
+| Tracked | 18 | 18 | 52 | 36 |
+| Short | 0 | 1 | 4 | 13 |
+| Always | 16 | 16 | 34 | 9 |
+| Feedback | 0 | 1 | 5 | 26 |
+| Repeat short | 0 | 1 | 52 | 31 |
+| Repeat | 0 | 1 | 52 | 27 |
+
+Repeat extended two of 20 eligible moves on stops. Both delayed the
+next settled capture. In dim light, Repeat lost four moving frames
+against Tracked (39 versus 43). Both still launched 20 moves during
+the delayed look-alike in normal light. On the generated depth
+crossings, Repeat matched 28/96 sharp outbound frames and eliminated
+12 overshoots. With one frame missing in four on the separate
+validation set, it lost eight sharp outbound frames (16 versus 24).
+
+Change **only the depth schedule** within each of 16 new generated
+texture pairs. Use the same observation noise and vertical translation
+for stops and immediate returns. In normal light, Tracked and both
+repeat variants overshot all 16 two-period stops and none of the rest.
+
+| Motion periods | Possible outbound frames | Tracked | Repeat short | Repeat |
+|---|---:|---:|---:|---:|
+| 2 | 32 | 0 | 0 | 0 |
+| 4 | 64 | 32 | 32 | 32 |
+| 8 | 128 | 78 | 46 | 53 |
+| 12 | 192 | 106 | 46 | 57 |
+| Total | 416 | 216 | 124 | 142 |
+
+Repeat recovered 18 sharp frames against Repeat short but lost 74
+against Tracked. All 19 extensions delayed a settled capture. On
+returns, Repeat kept 65/416 frames sharp versus 134 for Tracked.
+An exploratory rerun of Feedback requiring growth beyond the original
+measurement by just 0 or 16 units instead of 32 gave 124/416 sharp
+outbound frames at either threshold. Neither justified changing the
+default.
+
+Reproduce the six main methods at `b5ed19e` on Darwin 27.2 arm64,
+Python 3.13.7, NumPy 2.5.5 and Pillow 13.0.0. Reuse the subject seeds
+above. The duration sweep uses textures 263000–263015 and observation
+seeds 263100–263115 at 48 units per period. Local reports are in
+`artifacts/moving-view`. All 1,152 previously recorded Tracked rows
+matched on every shared field. The suite passed 404 tests including
+four Mac window tests run separately. The seed 42 benchmarks over
+40 episodes with and without FocusNet reproduced unchanged.
+
+```sh
+.venv/bin/python -m tools.check_xh1_moving
+.venv/bin/python -m tools.check_xh1_moving --validation
+.venv/bin/python -m tools.check_xh1_moving --public artifacts/xh1-samples
+.venv/bin/python -m tools.check_xh1_moving --challenge
+.venv/bin/python -m tools.check_xh1_moving --durations
+```
+
+CSV SHA-256 digests in command order
+
+- `b36d4a465c3550ca79c99def8ea3cd29bd6cb6e5b5d84a8dfbb0d6a9a2e34123`
+- `94474551cae4adc47fac2b4ee3e5814eb03434f8f7728d730645e77806351288`
+- `9fb063dfe0a89ebc4d56f74b70f65d26e74c8447a91ed4f55561fbf344f95bc5`
+- `ae0e326da0bac2ecc771b6f2b2347c8e61f63ac70c94415aa8e0e8718a79beca`
+- `da43f2715bdeeae79895609d55929a9ea315515f2144a660ba1f45374cdca647`

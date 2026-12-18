@@ -244,9 +244,14 @@ and recovery are open feasibility questions. There is no installable build.
   Following the selected detail finished 18/24 simulated stops in focus
   versus 0/24 with the fixed region. Forecasting added turns. Depth
   limits could keep the lens on a look-alike after the subject returned.
-- [ ] Test whether additional observations during lens travel can reduce
-  stop overshoot while keeping moving frames sharp. Retain the delayed
-  look-alike and competing depth crossings as failure controls.
+- [x] [Test an extra exposure during virtual lens travel](docs/evaluation.md#observing-a-moving-lens).
+  Shortening repeat moves removed overshoot on one stop schedule.
+  Across four other schedules, the original forecast kept 216/416
+  moving frames sharp versus 142 with the extra exposure. Keep the
+  original forecast and retain the look-alike and crossing tests.
+- [ ] Test whether a new observation can guide the next move sooner
+  without cutting the settling pause. Vary stop times, light and frame
+  loss together and check returning subjects as well as stops.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
