@@ -1892,3 +1892,37 @@ at the earliest shifted read. Overshoot uses commanded endpoints.
 .venv/bin/python -m tools.check_xh1_refresh --selective --seed 445000 --renders third.tif fourth.tif
 .venv/bin/python -m unittest tests.test_xh1_refresh tests.test_xh1_departure -v
 ```
+
+### Checking a slowdown against a centered image
+
+Test whether the same scene, viewed through different amounts of
+defocus, can explain an apparent change in speed. Use an earlier
+centered pair as the only reference. Require a strict single-pair
+estimate within 32 and a gradient within eight. Fit the following
+three long observations at the same pose using the simulated disc
+geometry. The middle correction must have been vetoed. Do not use
+the underlying scene, subject speed or future images in a fit.
+
+On generated textures from the previous seed 444000, a pilot fit
+estimated the last change to be below 80% of the preceding one in
+129 of 160 stops at 2.5 and zero of 160 steady departures. These
+counts include ineligible moves. Sideways motion by one pixel per
+period spoiled the fits. The pilot informed the thresholds below.
+
+Freeze a two-unit grid from −220 through 220. Reject endpoint fits
+and agreement below 0.75. Require three estimates in the proposed
+direction and a first increment of at least 20. Compare cutoffs of
+80% and 75% with Native, Cap 34 and the previous Slow rule. Only
+shorten projected lead, once. Retain the paired warning, no-warning,
+stop, faint, stationary and lateral controls from the selective test.
+Use new seeds 446000 and 447000. Count false shortenings on steady
+motion against Cap 34, as well as actual stop recoveries, error,
+reversals and holds. A stop at three must still be indistinguishable
+from continued motion at the decision.
+
+Stress the same frozen fit on independent seeds 448000 and 449000.
+Include simultaneous lateral and depth motion, different defocus
+scales and a mismatch in the simulated pupil shape. Keep the estimator
+on the original disc. Preserve the native default until there is
+evidence beyond the simulated optics. No physical calibration or
+new firmware signal is assumed.
