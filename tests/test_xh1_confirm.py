@@ -16,7 +16,10 @@ class ConfirmationTests(unittest.TestCase):
                             {1408+16*d}, {1408+100*d}, {1408+140*d}):
                 self.assertFalse(confirmed(first, choices, last, d))
 
-    def test_refresh_launch_and_loss_of_intermediate_frame(self):
+    # Isolate timing from chart synthesis, using the unclipped disc row in
+    # evidence/xh1-af-restart-calibration.csv alongside the fake defocus.
+    @patch("tools.check_xh1_probe.calibration", return_value={False: (640, 640, 32, 32)})
+    def test_refresh_launch_and_loss_of_intermediate_frame(self, calibration):
         approach = Approach(tracking(1100, 4, 0, PROFILE), 8)
         for delay in (1, None, -1, int(FRAME*LAG)):
             delays = [None]*(END+1)
@@ -35,6 +38,7 @@ class ConfirmationTests(unittest.TestCase):
             if delay == 1:
                 self.assertGreaterEqual(queued[1].start, queued[0].ready)
                 self.assertGreaterEqual(queued[1].start, 14+LAG)
+        calibration.assert_called_with("disc")
 
     def test_rejected_confirmation_keeps_first_ordinary_poll(self):
         approach = Approach(tracking(1100, 4, 0, PROFILE), 8)

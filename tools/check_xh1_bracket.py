@@ -7,11 +7,6 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 
-from PIL import Image, ImageFilter
-
-from xne.bracket import measure
-from xne.photos import read_frame
-
 CASES = ("forward", "reversed", "together", "repeat", "static", "shift_only",
          "breathing", "lighting")
 NEAR = (16, 16, 176, 176)
@@ -19,6 +14,8 @@ FAR = (208, 16, 368, 176)
 
 
 def textures(folder):
+    from xne.photos import read_frame
+
     evidence = Path(__file__).resolve().parents[1]/"evidence"/"hardware.json"
     samples = json.loads(evidence.read_text())["public_raf_previews"]["samples"]
     for sample in samples:
@@ -38,6 +35,7 @@ def textures(folder):
 
 def generate(paths, pair, case, seed):
     import numpy as np
+    from PIL import Image, ImageFilter
 
     rng = np.random.default_rng(seed)
     for i, path in enumerate(paths):
@@ -66,6 +64,8 @@ def generate(paths, pair, case, seed):
 
 
 def evaluate(folder, output):
+    from xne.bracket import measure
+
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("sample", "seed", "case", "order", "near_peak", "far_peak"))
     with TemporaryDirectory() as tmp:
