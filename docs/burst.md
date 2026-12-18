@@ -52,9 +52,11 @@ title gives the oriented preview dimensions. All coordinates, scores and
 **100% crop** refer to the embedded JPEG. The JSON reports include
 `"source": "raf_preview"`. Small focus differences can disappear during
 resizing or sharpening. Check your finalists with full-resolution exports.
-Stacking and denoising still require exported files.
+Focus stacking still requires exports. The separate
+[Denoise button](stacking.md#denoise-a-raw-burst-in-16-bit-color)
+uses the full sensor data to create a 16-bit TIFF on your Mac.
 
-XNE reads the [RAF header offsets documented by ExifTool](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm#L1229-L1248)
+For review and ranking, XNE reads the [RAF header offsets documented by ExifTool](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm#L1229-L1248)
 and decodes only the declared JPEG. It leaves the sensor data untouched.
 Use a JPEG export if the preview is missing or unsupported.
 

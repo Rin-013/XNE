@@ -105,6 +105,7 @@ class RafTests(unittest.TestCase):
     def test_native_focus_marker_and_tracking_box_are_independent(self):
         import tkinter as tk
         import time
+        from unittest.mock import patch
         from xne.review import Review, follow
         paths = [self.folder/f"frame{i}.RAF" for i in range(3)]
         for path, point in zip(paths, ((170, 95), (300, 20), (0, 0))):
@@ -137,6 +138,27 @@ class RafTests(unittest.TestCase):
         x, y, _, _ = app.view.coords("raf_point")
         self.assertAlmostEqual(x+7, left+300.5*w/320)
         self.assertAlmostEqual(y+7, top+20.5*h/240)
+        self.assertTrue(app.denoise.winfo_ismapped())
+        app.show(2)
+        app.exclude.invoke()
+        self.assertTrue(app.denoise.instate(["disabled"]))
+        app.show(1)
+        self.assertIn("2 RAFs using frame 2", app.denoise.cget("text"))
+        dest = self.folder/"test.tif"
+        with (patch("tkinter.filedialog.asksaveasfilename", side_effect=["", str(dest), str(dest)]),
+              patch("xne.raw_burst.denoise", side_effect=[.75, ValueError("alignment failed")]) as save):
+            app.denoise.invoke()
+            save.assert_not_called()
+            for expected in ("75.0%", "alignment failed"):
+                app.denoise.invoke()
+                deadline = time.monotonic()+5
+                while app.exporting and time.monotonic() < deadline:
+                    root.update()
+                    time.sleep(.005)
+                self.assertFalse(app.exporting)
+                self.assertTrue(app.choose.instate(["!disabled"]))
+                self.assertIn(expected, app.note.cget("text"))
+                save.assert_called_with([paths[1], paths[0]], dest, original=(app.sources[1], app.sources[0]))
         app.detail.invoke()
         self.assertFalse(app.view.find_withtag("raf_point"))
         app.detail.invoke()
@@ -152,6 +174,7 @@ class RafTests(unittest.TestCase):
         app.load(photos)
         root.update()
         self.assertTrue(app.marker.winfo_ismapped())
+        self.assertFalse(app.denoise.winfo_ismapped())
         self.assertEqual(app.use_point.cget("text"), "Start at JPEG point")
         app.use_point.invoke()
         self.assertEqual(app.box, (31, 85, 159, 213))

@@ -203,6 +203,9 @@ class Review:
         self.turns = ttk.Checkbutton(side, text="Match rotated details", variable=self.rotate,
                                      command=self.controls)
         self.turns.grid(row=7, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        self.exporting = False
+        self.denoise = ttk.Button(side, command=self.save_burst)
+        self.denoise.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         self.note = ttk.Label(main, text="", wraplength=870)
         self.note.grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
         root.bind("<Escape>", lambda event: self.cancel())
@@ -213,6 +216,20 @@ class Review:
         busy, reviewed = self.job is not None, bool(self.matches)
         can_edit = reviewed and not busy and not self.fixing
         raf = self.paths and is_raf(self.paths[0])
+        if raf:
+            self.denoise.grid()
+            count = len(self.paths)-len(self.excluded)
+            label = f"Denoise {count} RAFs using frame {self.index+1}…"
+            if not 2 <= count <= 8:
+                label = "Keep 2–8 RAFs to denoise"
+            elif self.index in self.excluded:
+                label = "Choose an included reference"
+            self.denoise.configure(text="Developing RAW burst…" if self.exporting else label)
+            enabled = (not busy and not self.exporting and not self.fixing
+                       and 2 <= count <= 8 and self.index not in self.excluded)
+            self.denoise.state(["!disabled" if enabled else "disabled"])
+        else:
+            self.denoise.grid_remove()
         for widget in (self.marker, self.use_point):
             if raf or self.point is not None:
                 widget.grid()
@@ -242,7 +259,7 @@ class Review:
             self.check.grid()
             recent = None
         for widget, enabled in (
-            (self.choose, not busy),
+            (self.choose, not busy and not self.exporting),
             (self.bracket, not busy and not reviewed and self.box is not None and len(self.paths) >= 3),
             (self.marker, not busy and self.point is not None and not self.zoom),
             (self.use_point, not busy and not reviewed and self.point is not None),
@@ -280,8 +297,44 @@ class Review:
             elif self.index in self.detours:
                 message = "Brief path change. Compare the crops for a look-alike. A real sidestep or uneven timing can also cause this warning."
             else:
-                message = "Compare the two crops. Excluding a frame only changes the suggested pick. New selection clears this review."
+                message = "Compare the crops. Excluded frames are skipped for picks and RAW denoising. New selection clears this review."
         self.note.configure(text=message)
+
+    def save_burst(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from tkinter import filedialog
+        from .raw_burst import denoise
+
+        indices = [self.index] + [i for i in range(len(self.paths))
+                                  if i != self.index and i not in self.excluded]
+        paths = [self.paths[i] for i in indices]
+        original = tuple(self.sources[i] for i in indices)
+        name = filedialog.asksaveasfilename(
+            parent=self.root, title="Save denoised 16-bit TIFF on your Mac",
+            initialdir=str(Path.home()/"Pictures"), initialfile=paths[0].stem+"-denoised.tif",
+            defaultextension=".tif", filetypes=[("TIFF", "*.tif *.tiff")])
+        if not name:
+            return
+        self.exporting = True
+        self.controls(f"Combining {len(paths)} full-resolution RAFs with frame {self.index+1} as reference.")
+        worker = ThreadPoolExecutor(max_workers=1)
+        result = worker.submit(denoise, paths, Path(name), original=original)
+        worker.shutdown(wait=False)
+
+        def poll():
+            if not result.done():
+                self.root.after(150, poll)
+                return
+            self.exporting = False
+            try:
+                coverage = result.result()
+            except (ValueError, OSError) as error:
+                self.controls(f"Could not denoise this burst. {error}")
+            else:
+                self.controls(f"Saved {Path(name).name} in 16-bit Display P3. "
+                              f"Multiple frames contributed to {coverage:.1%} of pixels.")
+
+        poll()
 
     def open(self):
         from tkinter import filedialog

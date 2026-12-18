@@ -110,6 +110,13 @@ XNE_PUBLIC_RAF=artifacts/xh1-samples .venv/bin/python -m unittest tests.test_dev
 
 ### Reduce noise in a burst on your Mac
 
+For two to eight **X-H1 RAFs**, open them in [Burst Review](XNE%20Burst%20Review.command).
+Choose **Denoise** to use frame one as the reference. To choose another,
+rank the burst first and click its row. Use **Exclude** for shots you
+want to leave out. Save to a new TIFF on your Mac. See the
+[RAW workflow](docs/stacking.md#denoise-a-raw-burst-in-16-bit-color)
+for requirements and limitations.
+
 Put four to eight existing JPEGs of a mostly still scene in a folder.
 Use the same focus, exposure and framing throughout. The first frame
 anchors moving detail, so put your preferred shot first. With Pillow

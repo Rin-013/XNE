@@ -311,6 +311,16 @@ first. Use the project environment with NumPy and Pillow, Swift and the
 macOS X-H1 RAW decoder. Choose a new filename on the Mac's internal
 drive and leave at least 500 MB free for the images.
 
+In [Burst Review](../XNE%20Burst%20Review.command), open the RAFs and
+choose **Denoise**. Before ranking, frame one is the reference. After
+ranking, click the frame to keep for moving detail. Explicitly exclude
+unwanted frames, including any missed by the tracker. Check the count
+and reference number on the button before saving. The export uses the
+full image regardless of the selected box. Keep the drive connected
+until the completion message appears.
+
+To use the same processor in Terminal, list the reference first.
+
 ```sh
 .venv/bin/python -m xne.raw_burst shot2.RAF shot1.RAF shot3.RAF shot4.RAF -o cleaner.tif
 ```
@@ -337,3 +347,27 @@ The output folder must support hard links so the finished file can
 appear without replacing an existing photo. Temporary images are
 removed after a normal return or error. An abrupt interruption can
 leave a temporary directory beside the destination.
+
+#### RAW burst checks
+
+On an M2 Mac, four existing X-H1 2.15 captures at ISO 6400, 1/1000 s,
+f/2 and 90 mm used frame two as reference. Multiple frames contributed
+to 94.5% of the full 6000 × 4000 result. All 1,322,319 remaining pixels
+matched the reference exactly. The three channels used 63,935, 64,035
+and 55,633 distinct values. The file retained the Display P3 profile
+and omitted EXIF. The development run took 18.0 s with a peak Python
+resident size of 1,539 MiB, excluding child processes.
+
+Divide the reference into 2,400 blocks of 100 × 100 pixels. Rank by the
+standard deviation of 10 × 10 cell means within each block. Measure
+fine variation as the standard deviation of each interior pixel minus
+the average of its four direct neighbors. Use rendered RGB weighted
+0.299, 0.587 and 0.114 and divided by 257. In the smoothest quarter,
+median fine variation fell from 2.46 to 1.09. In the most structured
+quarter it fell from 3.08 to 2.08. Without a clean reference these
+measurements cannot separate noise reduction from lost detail.
+
+Run `.venv/bin/python -m unittest tests.test_raw_burst -v` for generated
+controls, including seed 618 with known translation and movement.
+The controls check sub-byte precision, borders, color motion and
+errors against clean detail. The private photos stay local.

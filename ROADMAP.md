@@ -461,7 +461,10 @@ Only offline work is currently authorized.
   showed less high-frequency variation. Fine detail needs independent review.
 - [x] [Develop a full-resolution RAF on macOS](README.md#develop-an-x-h1-raf-into-a-16-bit-tiff-on-your-mac).
   Verified 16-bit Display P3 TIFF export on two public samples and one
-  private 2.15 file. High-precision multi-frame fusion remains open.
+  private 2.15 file.
+- [x] [Denoise X-H1 RAFs in 16-bit color](docs/stacking.md#denoise-a-raw-burst-in-16-bit-color)
+  on the Mac. One four-frame 2.15 burst showed lower variation in smooth
+  regions. Fine detail and faint motion still need independent review.
 - [ ] Test exposure assistance, denoising, HDR and focus stacking on
   existing captures. Check fine detail, motion artifacts and processing cost.
 - [ ] Evaluate automated bracketing and stabilization only if the required
