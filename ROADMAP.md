@@ -427,6 +427,11 @@ Only offline work is currently authorized.
   The Mac reviewer compares fixed and moving crops on one burst.
   Generated fixtures verified label handling, including uncertain picks.
   No independent X-H1 measurements have been collected.
+- [x] [Check returns after cover](docs/burst.md#first-visible-frame-after-cover)
+  on selected files. Both trackers matched all 40 first frames back in
+  the parallel copy test, yet followed the replacement in every burst.
+  Sharing each decoded image cut comparison time on eight large test
+  JPEGs from 3.22 to 1.33 seconds without changing picks.
 - [x] [Pick near a chosen moment](docs/burst.md#picking-an-action-moment)
   in exported bursts and highlight brief path changes. The warning
   caught look-alikes but also flagged genuine sidesteps in generated JPEGs.

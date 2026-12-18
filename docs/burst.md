@@ -664,10 +664,29 @@ loading, labeling and scoring invalidates the check.
   per-frame outcomes `false_match`. The supplied first frame can win,
   but does not count toward tracking totals. Unsure frames are also
   outside the localization counts.
+- **Clean returns** counts a match on the first visible selected photo
+  after an absence, with no boxes during the absence. Both Sharp and
+  Soft count as visible. The denominator counts runs of Absent labels
+  immediately preceded and followed by a visible subject. Unsure at
+  either boundary, an unfinished absence or a known numbering break
+  excludes that return. A dash means no eligible returns.
+
+The list flags skipped numbers, repeats and changes of prefix between
+adjacent numbered filenames. These checks cannot identify separate
+bursts with continuous numbers or detect renumbered exports. Select
+one burst and one copy per shot. Ranking still uses every selected
+file. The optional report records `numbering_breaks` as one-based
+positions after breaks, without the original file numbers. Each
+method's `returns` lists the first absent position, first visible
+position back, match result, false matches during cover and whether
+the return was clean.
 
 Report outcomes across bursts, including misses, unknowns and bursts
-with no sharp frames. File processing times include loading and
-scoring and exclude human interaction. These labels are subjective.
+with no sharp frames. Comparison decodes each photo once and keeps
+independent tracker histories. Each method's `ms_per_file` includes
+the same load time plus its own processing, excluding UI waits.
+Adding the three timings would count loading three times.
+These labels are subjective.
 They cannot establish optical calibration, AF lock, lens response,
 or improvement over stock X-H1 autofocus.
 
@@ -707,3 +726,47 @@ At `4680ffe`, 287 non-window tests and both window tests passed.
 Both 40-episode seed 42 benchmarks reproduced. Two local comparisons
 matched excluding timing. The 3,232 per-frame results for each tracker
 and all their winners agreed with the earlier recovery test records.
+
+### First visible frame after cover
+
+The [return counts](../evidence/burst-returns.csv) use the same 404
+bursts as the generated label checks. In the small gap scenes, Wider
+made 39 clean returns out of 40. Track made none. In the parallel
+copy scenes, both trackers matched all 40 first visible frames back
+but made zero clean returns. Each had already followed the copy.
+The replacement-only scenes end in absence and have no eligible
+returns. A clean return measures localization, independent of whether
+the subject is sharp.
+
+At `af702b8` all 422 tests passed, including four Mac window tests
+run separately. Both 40-episode benchmarks with seed 42 reproduced.
+The original comparison CSV was byte-identical. Check both reports
+from the repository root with Pillow and NumPy.
+
+```sh
+.venv/bin/python -m tools.check_burst_labels > artifacts/burst-check.csv
+cmp artifacts/burst-check.csv evidence/burst-check.csv
+.venv/bin/python -m tools.check_burst_labels --returns > artifacts/burst-returns.csv
+cmp artifacts/burst-returns.csv evidence/burst-returns.csv
+```
+
+### Comparison speed on the Mac
+
+Elapsed seconds for all three methods together, before and after
+sharing the decoded image. Use low-light scoring, one warm-up pair
+and the median of five timed pairs, alternating execution order.
+Generated gap bursts use `tools.check_tracking.generate` with seed
+264000. The two hash-checked public RAF previews use a 128 × 128 box
+centered on (961, 775). The public images lack independent labels
+and serve only as a decoding and timing check.
+
+| Local input | Three reads (`2088319`) | One read (`490078e`) |
+|---|---:|---:|
+| Eight 640 × 480 JPEGs | 0.066 | 0.046 |
+| Eight 6000 × 4000 RGB JPEGs | 3.218 | 1.334 |
+| Two public X-H1 RAF previews | 0.072 | 0.029 |
+
+All picks and per-frame outcomes agreed. Timings include loading
+and scoring and exclude image generation, labeling and window updates.
+Recorded on Darwin 27.2 arm64 with Python 3.13.7, Pillow 13.0.0 and
+NumPy 2.5.5. Raw timings are local in `artifacts/burst-return`.

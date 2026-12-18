@@ -60,11 +60,14 @@ the previous three files. Click it to jump back to the pick.
 **Check ID** means the tracker saw a gap or a brief change of path.
 Compare both crops before choosing a photo.
 
-To compare automatic picks on a fresh burst, draw the first box and
-choose **Check picks before ranking…**. Mark the subject and label
-each frame before seeing any scores. **Compare** runs a fixed crop,
-ordinary tracking and wider search. The [comparison guide](docs/burst.md#check-picks-before-ranking)
-explains misses, uncertain picks and optional local JSON reports.
+To compare automatic picks, open one burst at a time. Check the list
+for numbering gaps. Choose either JPEGs or RAFs from a RAW+JPEG burst.
+Draw the first box and choose **Check picks before ranking…**. Mark
+the subject and label each frame before seeing any scores. **Compare**
+runs a fixed crop, ordinary tracking and wider search. **Clean returns**
+shows how often a method ignored a hidden subject's replacement and
+found the subject on the first visible photo back. See the
+[comparison guide](docs/burst.md#check-picks-before-ranking).
 
 The [reviewer](docs/burst.md#visual-burst-review) runs locally in the
 project venv with Tk, Pillow and NumPy. It leaves originals untouched.
