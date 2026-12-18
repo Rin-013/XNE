@@ -6516,3 +6516,23 @@ image shifts. Compare early decisions before the stop is observable.
 Any spurious motion, loss of recovery or increased hunting keeps the
 rule experimental. The existing C controller and guest requests stay
 unchanged.
+
+### Motion forecast timing follow-up
+
+The two full-delivery faint sets at 417000 and 418000 gave 100,464
+total absolute moving error for six, 89,215 for direct, 79,865 for
+arrival and 77,453 for later. None of their 64 moving legs held three
+frames. On the 421000 speed controls, arrival held six legs at speed 32.
+Later missed all 96 sudden stops. A local quadratic fit to the joint
+peak on the two faint sets also produced no moving holds.
+
+A grid speed near 52 with estimated errors around 91 and 103 puts
+the arrival and later proposals on opposite sides of the narrow
+48-unit hold interval. Try the midpoint of these two bounded proposals.
+This choice explicitly uses the earlier 48-unit results. Keep the
+other four rules for comparison. Use fresh sets starting at 422000
+through 426000 in the same order. Test both signs and include speeds
+36, 44, 52 and 60 between the earlier controls. Check gains outside
+speed 48 and compare sudden stops against aiming directly at the
+estimated position. Do not adopt a rule on the strength of matching
+one speed or schedule.
