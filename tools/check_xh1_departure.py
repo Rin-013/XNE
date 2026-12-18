@@ -5,7 +5,7 @@ from math import ceil
 from pathlib import Path
 import sys
 
-from .check_xh1_pursuit import DISC, FRAME, follow, generated, render
+from .check_xh1_pursuit import DISC, FRAME, RAYS, follow, generated, render
 from .check_xh1_residuals import correlated, read_pair, samples
 from .check_xh1_response import rescans
 from .integer_pursuit import IntegerPursuit
@@ -91,7 +91,7 @@ class Departure:
         return distance, used
 
 
-def scene(texture, sensors, speed, stop, lateral):
+def scene(texture, sensors, speed, stop, lateral, *, scale=DISC, rays=RAYS):
     """Output one is at frame two. Reserve a separate noise tile for a short extra view."""
     import numpy as np
 
@@ -101,9 +101,12 @@ def scene(texture, sensors, speed, stop, lateral):
     def read(frame, points):
         if frame > 8:
             return None
-        views = render(texture, [target(t)-x for t, x in points], scale=DISC)
+        views = render(texture, [target(t)-x for t, x in points], scale=scale, rays=rays)
         if lateral:
-            views = np.roll(views, round(lateral*max(0, frame-1)), axis=2)
+            whole, fraction = divmod(lateral*max(0, frame-1), 1)
+            views = np.roll(views, int(whole), axis=2)
+            if fraction:
+                views = (1-fraction)*views+fraction*np.roll(views, 1, axis=2)
         sensor = sensors[int(points[0][0] < frame-.125)]
         index = int(frame) if int(frame) == frame else 9+int(frame)
         return sensor(views, None, index, .125)

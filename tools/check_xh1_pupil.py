@@ -71,7 +71,7 @@ def direction(pair):
         return 1 if shifts[0] > 0 else -1
 
 
-def render(texture, errors, *, scale=1/16, height=48):
+def render(texture, errors, *, scale=1/16, height=48, rays=RAYS):
     """Average two half discs over the exposure. Geometry is entirely synthetic."""
     import numpy as np
 
@@ -80,7 +80,7 @@ def render(texture, errors, *, scale=1/16, height=48):
     weights = {}
     for error in errors:
         radius = error*scale
-        for u, v in RAYS:
+        for u, v in rays:
             dx, dy = radius*u, radius*v
             for x in (floor(dx), floor(dx)+1):
                 for y in (floor(dy), floor(dy)+1):
@@ -94,7 +94,7 @@ def render(texture, errors, *, scale=1/16, height=48):
     for (x, y), weight in weights.items():
         for view, offset in zip(pair, (x, -x)):
             view += weight * texture[top-y:top+height-y, 64+offset:128+offset]
-    return pair / (len(errors)*len(RAYS))
+    return pair / (len(errors)*len(rays))
 
 
 def digitize(pair, seed, frame, gain=1.):

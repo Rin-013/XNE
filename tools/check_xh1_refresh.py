@@ -6,10 +6,11 @@ from pathlib import Path
 import sys
 
 from .check_xh1_departure import Departure, scene, scores
-from .check_xh1_pursuit import exposure, generated, valid_pair
+from .check_xh1_pursuit import DISC, RAYS, exposure, generated, valid_pair
 from .check_xh1_residuals import correlated, read_pair, samples
 from .check_xh1_response import rescans
 from .pursuit_watchdog import FRAME, READ_PAUSE
+from .xh1_blur_fit import BlurCheck
 from .xh1_loop import LAG, MAX_STEP, Step, UPPER
 
 RULES = ("native", "cap34", "refresh", "retry")
@@ -17,6 +18,8 @@ LIMITS = {"limit16": 16, "limit32": 32}
 RECOVERY = ("native", "cap34", "reset", *LIMITS)
 RATIOS = {"slow": .875, "strict": .75}
 SELECTIVE = ("native", "cap34", "reset", *RATIOS)
+FITS = {"fit80": .8, "fit75": .75}
+OPTICAL = ("native", "cap34", "slow", *FITS)
 WARNING = 60536  # Simulated delivery after output two.
 
 
@@ -58,9 +61,10 @@ def slowing(delta, measurement, history, ratio):
 
 def simulate(read, rule, warning, *, initial=1022):
     """Run through output eight. No target, stop time or speed enters the controller."""
-    if rule not in RULES and rule not in RECOVERY and rule not in RATIOS:
+    if rule not in RULES and rule not in RECOVERY and rule not in RATIOS and rule not in FITS:
         raise ValueError("Unknown refresh rule")
     tracker = Departure("native" if rule == "native" else "cap34")
+    check = BlurCheck(FITS[rule]) if rule in FITS else None
     steps, positions = [], []
     anchor = pending = follow = None
     limited = history = None
@@ -80,6 +84,8 @@ def simulate(read, rule, warning, *, initial=1022):
             pair = read(frame, exposure(frame, duration, x))
             delta, _ = tracker(frame, len(steps)+1, x, duration, pair)
             measurement = tracker.measurement
+            if check:
+                delta = check.observe(frame, len(steps), x, duration, pair, measurement, delta, veto)
             if limited == (frame, len(steps), x):
                 if rule in LIMITS:
                     delta = limit_lead(delta, measurement, LIMITS[rule])
@@ -148,7 +154,39 @@ def simulate(read, rule, warning, *, initial=1022):
             anchor = None
             follow = midpoint, position+phase, reference[2]
             launched = 1
+    if check:
+        return positions, steps, (check.eligible, check.matched, check.shortened)
     return positions, steps, (attempted, launched, continued)
+
+
+def stress(output, start, noise):
+    """Perturb the rendered scene while keeping the fit kernels frozen."""
+    import numpy as np
+
+    square = [(x/6, y/6) for x in (1, 3, 5) for y in range(-5, 6, 2)]
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(("seed case rule speed stop eligible matched shortened "
+                     "moves turns wrong error held final_three overshoot").split())
+    for seed, (image, _) in generated(start):
+        texture = np.asarray(image, float)
+        sensors = [samples(bank, seed+100, False) for bank in (noise, noise*.5)]
+        clean = [samples(noise*0, seed+100, False)]*2
+        for name, scale, rays, drift in (
+                ("disc", 1, RAYS, 0), ("clean", 1, RAYS, 0),
+                ("smaller", .9, RAYS, 0), ("larger", 1.1, RAYS, 0),
+                ("square", 1, square, 0), ("drift", 1, RAYS, .25), ("lateral", 1, RAYS, 1)):
+            for speed in (-64, -48, -32, 32, 48, 64):
+                for rule in ("cap34", "slow", *FITS):
+                    for stop in (0, 2.5):
+                        target, read = scene(texture, clean if name == "clean" else sensors,
+                                             speed, stop, drift, scale=scale*DISC, rays=rays)
+                        positions, steps, extra = simulate(read, rule, True)
+                        early = [s for s in steps if s.start <= 3.5+LAG]
+                        if stop and early != prefix:
+                            raise ValueError("Anticipated an unseen stop")
+                        prefix = early
+                        writer.writerow((seed, name, rule, speed, stop, *extra,
+                                         *scores(steps, target, speed, stop, positions)))
 
 
 def report(output, start, renders, *, rules=RULES):
@@ -156,9 +194,12 @@ def report(output, start, renders, *, rules=RULES):
 
     noise = read_pair(renders) if renders else correlated(start+200)
     noise *= 3/noise.std()
+    if rules == "stress":
+        return stress(output, start, noise)
     earliest = min(row["read"]-row["frame"] for _, _, row in rescans())
     writer = csv.writer(output, lineterminator="\n")
-    writer.writerow(("seed contrast rule speed lateral warning stop busy attempts launched continued "
+    stats = "eligible matched shortened" if rules == OPTICAL else "attempts launched continued"
+    writer.writerow((f"seed contrast rule speed lateral warning stop busy {stats} "
                      "moves turns wrong error held final_three overshoot").split())
     for seed, pair in generated(start):
         sensors = [samples(bank, seed+100, False) for bank in (noise, noise*.5)]
@@ -182,7 +223,7 @@ def report(output, start, renders, *, rules=RULES):
                         if first is not None and first != prefix:
                             raise ValueError("Anticipated a warning")
                         first = prefix
-                        for stop in ((1, 2.5, 3) if rules == SELECTIVE else (1, 2.5)):
+                        for stop in ((1, 2.5, 3) if rules in (SELECTIVE, OPTICAL) else (1, 2.5)):
                             stopped = run(speed, stop, warning)
                             a, b = [[s for s in path if s.start <= 1+stop+LAG]
                                     for path in (moving, stopped)]
@@ -201,5 +242,9 @@ if __name__ == "__main__":
                       help="compare post-veto forecast limits")
     mode.add_argument("--selective", action="store_const", const=SELECTIVE, dest="rules",
                       help="test the response to declining speed")
+    mode.add_argument("--optical", action="store_const", const=OPTICAL, dest="rules",
+                      help="recheck motion against a previously centered pair")
+    mode.add_argument("--stress", action="store_const", const="stress", dest="rules",
+                      help="challenge blur fits with motion and mismatched optics")
     args = parser.parse_args()
     report(sys.stdout, args.seed, args.renders, rules=args.rules or RULES)

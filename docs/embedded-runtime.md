@@ -1935,3 +1935,22 @@ by 0.9 or 1.1, replace the disc with a square pupil sampled on the
 same grid, or add horizontal drift of a quarter pixel or one pixel
 per period. Apply fractional drift by linear interpolation at the
 end of each exposure. Also include a noiseless matched control.
+
+#### Separate horizontal drift from a change of focus
+
+On the first mismatched panel, the 80% rule shortened 17 of 192
+steady moves at a quarter pixel of lateral drift per period. Five
+moving holds were lost. At a whole pixel per period it rejected
+every fit. Test alignment before deciding to shorten the forecast.
+
+Find the horizontal shift of the summed views relative to the
+reference using normalized correlation over integer lags −4 to 4.
+Reject an endpoint. Search the adjacent interval toward the stronger
+neighbor. For each blur hypothesis, interpolate two shifted templates
+by the amount minimizing the same residual product. Require the
+same 0.75 agreement and the original velocity tests. Test 80% and
+75% on new stress seeds 450000 and 451000. Retain the unaligned 80%
+rule and Cap 34 as paired controls. Add the opposite drift signs and
+a half pixel per period. Check the matched disc again at all five
+speeds with seeds 452000 and 453000. Compare false shortenings and
+lost holds as well as stop recovery.
