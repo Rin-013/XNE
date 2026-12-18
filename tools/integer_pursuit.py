@@ -40,13 +40,18 @@ class IntegerPursuit:
 
     def __call__(self, frame, pose, position, duration, pair):
         data = pair.tobytes() if valid_pair(pair) else None
+        delta, used = self.observe(frame+1, pose, round(position*UNIT), round(duration*8), data)
+        return delta/UNIT, used
+
+    def observe(self, sequence, pose, origin, eighths, data):
+        """Call the integer observer directly with one synthetic pair or a lost frame."""
         delta = c.c_int32(-1)
-        used = self.lib.xne_pursue(self.state, frame+1, 1, pose, round(position*UNIT),
-                                    round(duration*8), data, len(data) if data else 0, c.byref(delta))
+        used = self.lib.xne_pursue(self.state, sequence, 1, pose, origin, eighths,
+                                    data, len(data) if data else 0, c.byref(delta))
         if used == 0:
             if delta.value != -1:
                 raise ValueError("Rejected observation changed the proposal")
             return 0, 0
         if used not in (1, 2, 6):
             raise ValueError("Unexpected observation count")
-        return delta.value/UNIT, used
+        return delta.value, used
