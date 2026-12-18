@@ -51,7 +51,7 @@ def residual(pair, *, center=False):
 
 
 def follow(initial, method, read, *, predict=True, accept=None, moving=None, capture="settled",
-           weak="never"):
+           weak="never", integrate=False, anchor=False):
     """A separate virtual lens starts at the last pre-motion position."""
     if weak not in ("never", "paired", "pooled") or (weak != "never" and method != "temporal"):
         raise ValueError("Weak peaks require the temporal estimator")
@@ -79,7 +79,10 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
             continue
         if tick+FRAME >= RELEASE:
             continue
-        pair = read(frame, exposure(frame, .125, position))
+        # Spend more of an idle period exposing, never delay the next reading.
+        duration = .5 if integrate and (not last or frame-.5 >= last.ready) else .125
+        midpoint = frame-duration/2
+        pair = read(frame, exposure(frame, duration, position))
         if method in DENOISE:
             error = estimate(pair, scale, refine=True, center=center)
             if error is None:
@@ -108,16 +111,20 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
         # The next settled view is always eligible, even after a long gap.
         if capture == "bounded" and in_pause and error*last.delta < 0:
             if (combined or previous is None or
-                    abs(target-previous[1]) > 32+64*(frame-previous[0])):
+                    abs(target-previous[1]) > 32+64*(midpoint-previous[0])):
                 previous = check = None
                 continue
-        speed = 0 if previous is None else (target-previous[1])/(frame-previous[0])
+        speed = 0 if previous is None else (target-previous[1])/(midpoint-previous[0])
+        # After a quiet reading one period ago, split the difference between
+        # its noisy target estimate and the stationary lens position.
+        if anchor and previous and midpoint-previous[0] == 1 and abs(previous[1]-position) <= 32:
+            speed = (speed+error)/2
         # A two-frame measurement never supplies velocity to a later forecast.
         if combined:
             previous = None
         # An extra reading inside tolerance can distort the next velocity.
         elif not (in_pause and capture != "early" and abs(error) <= 32):
-            previous = frame, target
+            previous = midpoint, target
         if settle:
             prior, check = check, None
             if abs(error) <= 32:
@@ -141,14 +148,14 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
         step = Step(frame+LAG, position, delta)
         direct = step
         if predict and (method == "lead" or (settle and not combined and abs(target-position) > 32)):
-            step = intercept(step, speed, frame-.125/2, limits=(0, UPPER))
+            step = intercept(step, speed, midpoint, limits=(0, UPPER))
         if step.ready <= (RELEASE-TIMES.start)/FRAME:
             steps.append(moving.launch(direct, step) if moving is not None else step)
     return rows, steps
 
 
 def run(texture, seed, profile, initial, method, *, gain=1., missing=None, sample=digitize,
-        weak="never"):
+        weak="never", longer=None, anchor=False):
     import numpy as np
 
     cache = {}
@@ -169,8 +176,11 @@ def run(texture, seed, profile, initial, method, *, gain=1., missing=None, sampl
                 raise ValueError("Occlusion boundary inside exposure")
             else:
                 cache[errors] = render(texture, errors, scale=SCALES[method])
-        return sample(cache[errors], seed, frame, gain)
-    return follow(initial, method, read, weak=weak)
+        # The shutter window is known from the sampling times. Only the
+        # renderer knows the target, noise schedule and occlusion timing.
+        sensor = longer if longer is not None and samples[0][0] < frame-.125 else sample
+        return sensor(cache[errors], seed, frame, gain)
+    return follow(initial, method, read, weak=weak, integrate=longer is not None, anchor=anchor)
 
 
 def summary(rows, profile):
