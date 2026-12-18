@@ -1954,3 +1954,105 @@ rule and Cap 34 as paired controls. Add the opposite drift signs and
 a half pixel per period. Check the matched disc again at all five
 speeds with seeds 452000 and 453000. Compare false shortenings and
 lost holds as well as stop recovery.
+
+#### Optical slowdown results
+
+The [blur check](../tools/xh1_blur_fit.py) improved recovery when a
+subject stopped partway through the last observed interval. Sideways
+motion still caused false slowdowns. Keep the native tracker as the
+default. Native here is XNE's existing predictor. No stock firmware
+or physical lens was measured.
+
+Use the same warning, tolerance and eight outputs as in the
+[recovery tests](#refresh-and-recovery-results). Each row below
+summarizes 320 higher-contrast trials per condition. Compare rules
+within a panel, since the panels use different textures and noise.
+False trims count shortened moves on continued motion. A dash
+indicates a rule without the optical check.
+
+| Panel | Rule | False trims | Moving error | Moving holds | Recovered at stop 2.5 | Stop 3 |
+|---|---|---:|---:|---:|---:|---:|
+| First | Native | — | 174,724 | 33 | 28 | 11 |
+| First | Cap 34 | — | 176,510 | 33 | 27 | 10 |
+| First | Slow | — | 202,337 | 33 | 165 | 86 |
+| First | Fit 80% | 3 | 177,354 | 33 | 230 | 12 |
+| First | Fit 75% | 0 | 176,510 | 33 | 144 | 10 |
+| Second | Native | — | 175,855 | 26 | 21 | 8 |
+| Second | Cap 34 | — | 178,222 | 26 | 21 | 8 |
+| Second | Fit 80% | 0 | 178,222 | 26 | 226 | 8 |
+| Second | Aligned 80% | 0 | 178,222 | 26 | 227 | 8 |
+| Second | Aligned 75% | 0 | 178,222 | 26 | 147 | 8 |
+
+In the second panel, Aligned 80% shortened 218 moves in 298
+eligible stop-2.5 trials. Against Cap 34 it gained 206 recoveries
+and lost none. Overshoots beyond 32 fell from 308 to 95. It left
+all 299 eligible steady moves alone. At stop three the observations
+were identical through the decision and only eight trials recovered.
+The check never activated at low contrast or without a warning.
+It cannot recover a target that the original detector never finds.
+
+**Horizontal motion.** Each row below has 192 steady and 192 stopped
+trials from the second stress panel. Drift is in pixels per period.
+The first three result columns count recoveries at stop 2.5. The
+last two report the cost of Aligned 80% on steady motion relative
+to Cap 34.
+
+| Drift | Cap 34 | Fit 80% | Aligned 80% | False trims | Lost moving holds |
+|---:|---:|---:|---:|---:|---:|
+| −1 | 21 | 21 | 138 | 2 | 0 |
+| −0.5 | 27 | 27 | 70 | 4 | 0 |
+| −0.25 | 40 | 72 | 104 | 9 | 1 |
+| 0 | 29 | 125 | 130 | 1 | 0 |
+| +0.25 | 47 | 77 | 115 | 10 | 5 |
+| +0.5 | 23 | 23 | 82 | 7 | 1 |
+| +1 | 11 | 11 | 114 | 3 | 2 |
+
+At +0.25 the stricter cutoff still lost two holds and recovered
+97 stops. Reducing the simulated blur radius by 10% cost all three
+optical rules three previously successful stop recoveries each.
+The matched tests share the renderer's assumed optics. Drift is a
+horizontal translation after exposure, with interpolation and wrap
+at the edges. The tests omit motion during readout, changing scene
+content and physical lens calibration.
+
+**Implementation and cost.** For each signed blur candidate, filter
+each plane of the reference separately to get predictions a and b.
+Minimize the sum of (z − a)(z − b) over the current pair z after
+column centering. This avoids the squared noise term of a single
+reference under independent noise. Require positive cross products
+and sum(z(a + b)) ≥ 1.5 √(sum(ab) sum(z²)). This is an agreement
+test, not a calibrated probability. Registration narrows the common
+support from 44 × 60 to 44 × 52. A gap, pose change, invalid pair or
+short exposure drops the history. Only the next forecast after a
+veto can be trimmed to the measured phase.
+
+Three saved pairs occupy 18,432 bytes plus 6,144 for the current
+pair. The cached float64 kernels occupy 88,400 bytes. On the M2
+Mac with Darwin 27.2 arm64, Python 3.13.7 and NumPy 2.5.5, a warmed
+fit took 0.39 ms median and 0.42 ms p95. Alignment raised those to
+2.00 and 2.13 ms. These are 200 calls after ten warmups using the
+unit test's seed 518, reference at zero and errors 36, 84 and 120
+without drift. A separate warmed call peaked at 1,836,329 and
+3,115,737 additional bytes respectively under tracemalloc. These
+host measurements exclude input generation, scheduling and the
+rest of the controller. Target time and memory remain unknown.
+
+**Reproduction.** Run `.venv/bin/python -m tools.check_xh1_refresh`
+with the mode and `--seed` below. For the second seed in each row,
+add `--renders third.tif fourth.tif` using the same private noise
+inputs as in the recovery tests. All scenes are generated. Each
+run reproduced its raw CSV byte for byte. The 82,048 rows include
+paired conditions and repeated textures.
+
+| Code | Mode | Generated noise | Render residuals | Aggregates |
+|---|---|---:|---:|---|
+| `4ec1e08` | `--optical` | 446000 | 447000 | [First panel](../evidence/xne-blur-fit.csv) |
+| `4ec1e08` | `--stress` | 448000 | 449000 | [First stress panel](../evidence/xne-blur-fit.csv) |
+| `9182598` | `--drift` | 450000 | 451000 | [Second stress panel](../evidence/xne-blur-alignment.csv) |
+| `9182598` | `--aligned` | 452000 | 453000 | [Second panel](../evidence/xne-blur-alignment.csv) |
+
+Sum counts across noise sources and speeds within case, contrast,
+rule, warning and stop. Group zero-speed controls under `fixed`.
+Pair each trial with Cap 34 on the same inputs for gains and losses.
+An empty field means the metric was unavailable. Eligibility, match
+and shortening counters are zero for rules without a blur fit.

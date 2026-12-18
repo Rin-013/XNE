@@ -422,6 +422,10 @@ Only offline work is currently authorized.
   30 to 171 of 320 when subjects stopped 2.5 periods after departure.
   The same 24 moving holds survived but moving error rose 16.7%.
   Leave the rule experimental.
+- [x] [Check blur and sideways motion after a canceled move](docs/embedded-runtime.md#optical-slowdown-results).
+  At stop 2.5 the aligned fit recovered 227 of 320 simulated stops
+  against 21 for Cap 34. Quarter-pixel drift still cost five moving
+  holds in 192 trials. Keep the fit offline and the default unchanged.
 - [ ] Bound storage and execution time for the complete tracking loop,
   including scheduling, input transfer, recovery and the independent owner.
   Actual signal access, calibration and target resources remain unknown.
