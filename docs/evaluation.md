@@ -6248,3 +6248,22 @@ renders. Test gain 1 and 0.125, matching the noise bank to RMS 3
 before the hypothetical twofold reduction for longer exposures.
 These repeated windows and patches are paired simulator tests. They
 are not independent physical measurements.
+
+### Motion controls for the rescan check
+
+The exploratory runs added 3000 to each seed. Two readings inside ±16
+still gave 490 false indications on departures at 56 or 64 units per
+period. Requiring the two residuals to differ by at most 8 reduced this
+to 26 and retained 1,316 of 1,322 indications on the original windows
+at the shorter delay. Limits of 4 and 2 withheld more correct readings.
+Freeze 8 for the next comparison. Count failures even when both estimates
+are consistent. Do not change a guest request.
+
+Add 6000 to the original seeds for validation. Use the first archived
+mode deadline and the shorter delay for the extra controls. Move from
+zero error in both directions starting at the beginning of the final
+exposure at 56 and 64 units per period. Also compare a stationary
+subject at ±22 against an identical pair of exposures followed by
+outward motion at 64 units per period. Only the latter exceeds tolerance
+by the mode tick. Public patches and the source noise bank from local
+renders are reused. Only the generated scenes and noise draws change.
