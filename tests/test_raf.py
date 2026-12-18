@@ -66,7 +66,11 @@ class RafTests(unittest.TestCase):
             self.assertFalse(image.info)
             self.assertFalse(image.getexif())
             self.jpeg.write_bytes(jpeg)
-            self.assertIsNone(review_frame(self.jpeg)[1])
+            standalone, marker = review_frame(self.jpeg)
+            self.assertEqual(marker, expected)
+            self.assertEqual(standalone.tobytes(), image.tobytes())
+            self.assertFalse(standalone.info)
+            self.assertFalse(standalone.getexif())
 
     def test_unusable_focus_pixel_does_not_block_manual_review(self):
         from xne.photos import review_frame
@@ -81,6 +85,21 @@ class RafTests(unittest.TestCase):
                 image, point = review_frame(self.raf)
                 self.assertIsNone(point)
                 self.assertEqual(image.size, (320, 240))
+
+    def test_standalone_jpeg_point_requires_matching_xh1_dimensions(self):
+        from xne.photos import review_frame
+        for options, expected in ((dict(orientation=8), (95, 149)),
+                                  (dict(size=(6000, 4000)), None),
+                                  (dict(model="X-T2"), None),
+                                  (dict(note=b"unknown"), None)):
+            with self.subTest(options=options):
+                original = focused(**options)
+                self.jpeg.write_bytes(original)
+                image, point = review_frame(self.jpeg)
+                self.assertEqual(point, expected)
+                self.assertFalse(image.info)
+                self.assertFalse(image.getexif())
+                self.assertEqual(self.jpeg.read_bytes(), original)
 
     @unittest.skipUnless(os.environ.get("XNE_TEST_TK") == "1", "requires a desktop session")
     def test_native_focus_marker_and_tracking_box_are_independent(self):
@@ -127,6 +146,16 @@ class RafTests(unittest.TestCase):
         app.new.invoke()
         self.assertFalse(app.show_point.get())
         self.assertEqual([path.read_bytes() for path in paths], originals)
+        photos = [self.folder/f"frame{i}.JPG" for i in range(2)]
+        for path in photos:
+            path.write_bytes(focused(orientation=8))
+        app.load(photos)
+        root.update()
+        self.assertTrue(app.marker.winfo_ismapped())
+        self.assertEqual(app.use_point.cget("text"), "Start at JPEG point")
+        app.use_point.invoke()
+        self.assertEqual(app.box, (31, 85, 159, 213))
+        self.assertTrue(app.view.find_withtag("raf_point"))
 
     def test_orientation_and_private_overlay(self):
         from xne.review import oriented

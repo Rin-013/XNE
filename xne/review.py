@@ -212,12 +212,15 @@ class Review:
     def controls(self, message=None):
         busy, reviewed = self.job is not None, bool(self.matches)
         can_edit = reviewed and not busy and not self.fixing
+        raf = self.paths and is_raf(self.paths[0])
         for widget in (self.marker, self.use_point):
-            if self.paths and is_raf(self.paths[0]):
+            if raf or self.point is not None:
                 widget.grid()
             else:
                 widget.grid_remove()
-        self.marker.configure(text="Show RAF point" if self.point else "No RAF point")
+        kind = "RAF" if raf else "JPEG"
+        self.marker.configure(text=f"Show {kind} point" if self.point else f"No {kind} point")
+        self.use_point.configure(text=f"Start at {kind} point")
         if reviewed:
             self.bracket.grid_remove()
             self.exclude.grid()
@@ -337,7 +340,9 @@ class Review:
     def select_point(self):
         if self.point is None or self.matches or self.job:
             return
-        side = min(128, *self.image.size)
+        # Cover the same fraction on a 4000 px JPEG as on a 1280 px RAF preview.
+        short = min(self.image.size)
+        side = min(short, max(128, round(short/10)))
         self.box = recenter(self.box or (0, 0, side, side), self.point, self.image.size)
         self.show_point.set(True)
         self.draw()

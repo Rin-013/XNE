@@ -36,7 +36,7 @@ def _preview(path):
 
 
 def _focus_pixel(source):
-    """Read only the inline FUJIFILM FocusPixel pair, in preview coordinates."""
+    """Read the inline FUJIFILM FocusPixel pair in this JPEG's coordinates."""
     exif = source.getexif()
     if exif.get(272) != "X-H1":
         return None
@@ -77,7 +77,7 @@ def _read(path, formats, *, review):
         with Image.open(_preview(path) if raf else path, formats=("JPEG",) if raf else formats) as source:
             if raf and (source.width*source.height > 26_000_000 or source.mode != "RGB"):
                 raise ValueError("Unsupported X-H1 preview. Use a JPEG export instead.")
-            if raf and review:
+            if review and source.format == "JPEG":
                 try:
                     point = _focus_pixel(source)
                 except (OSError, ValueError, TypeError, IndexError, KeyError, struct.error):
@@ -86,7 +86,7 @@ def _read(path, formats, *, review):
             image = ImageOps.exif_transpose(source)
     except Image.DecompressionBombError as error:
         raise ValueError("Image too large to review.") from error
-    if raf:
+    if raf or review:
         image.info.clear()
         # Transposed images can retain Pillow's parsed EXIF after info.clear().
         if image.getexif():
@@ -100,6 +100,6 @@ def read_frame(path, *, formats=None):
 
 
 def review_frame(path):
-    """Return oriented RGB and an optional point for the Mac reviewer only."""
+    """Return oriented RGB and an optional X-H1 JPEG or RAF preview point."""
     image, point = _read(path, ("JPEG", "PNG"), review=True)
     return (image if image.mode == "RGB" else image.convert("RGB")), point
