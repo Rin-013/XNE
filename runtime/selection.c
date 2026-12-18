@@ -19,6 +19,11 @@ xne_choice xne_select(xne_selector *s, uint64_t now, uint64_t request,
     if (now < deadline || request <= s->last_request) return (xne_choice){0};
     /* Close the request even if no frame arrived or work is still pending. */
     s->last_request = request;
+    if (r.sequence <= request && (r.status == XNE_PENDING || r.status == XNE_READY)) {
+        /* Keep the sequence and capture guards against late or repeated work. */
+        s->observer.status = XNE_WAITING;
+        s->observer.estimate = 0;
+    }
     if (guest > 4096) return (xne_choice){0};
     xne_choice baseline = {XNE_GUEST, (uint16_t)guest};
     if (!before || now > deadline || r.status != XNE_READY || r.sequence != request ||

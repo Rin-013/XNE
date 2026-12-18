@@ -28,7 +28,8 @@ void xne_selector_init(xne_selector *s, uint64_t max_age, uint32_t min_confidenc
    stalled worker, call once with its independently expected increasing ID.
    Supply the scheduled request tick separately from the handling time.
    Early calls do not close a request. Late handling or an observer event
-   at the deadline retains the guest position.
+   at the deadline retains the guest position. Closing a request retires
+   pending and ready observations through its ID, preserving later work.
    No waiting, queuing, device I/O or motor control. */
 xne_choice xne_select(xne_selector *s, uint64_t now, uint64_t request,
                       uint64_t deadline, uint32_t guest);

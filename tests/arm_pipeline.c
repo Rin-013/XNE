@@ -120,6 +120,46 @@ static int replay_scans(int gaussian) {
     return 1;
 }
 
+/* The first scans have no fit. Inject a pending job there so a real
+   completion can race the next eligible scan without resetting the owner. */
+static int recover_scans(int gaussian) {
+    enum { BEFORE_OFFER, BEFORE_FINISH, AFTER_FINISH, AT_DEADLINE, MANUAL_ABORT };
+    for (unsigned token = 4; token <= 8; token += 4) {
+        const rescan *a = &scans[token-2], *b = &scans[token-1];
+        uint16_t fit;
+        if (!a->reset || b->reset || (gaussian ? xne_gaussian_peak : xne_checked_peak)(
+                b->points, b->count, b->later, b->n_later, &fit)
+            || fit != (gaussian ? b->log_expected : b->expected)) return 0;
+        for (int when = BEFORE_OFFER; when <= MANUAL_ABORT; ++when) {
+            xne_selector s;
+            xne_selector_init(&s, 9*800000, 3072, 800000, 512);
+            if (!xne_offer(&s.observer, a->read, token-1, a->frame, 4096)) return 0;
+            xne_choice first = xne_select(&s, a->request, token-1, a->request, 2*a->guest);
+            if (first.source != XNE_GUEST || first.position != 2*a->guest) return 0;
+
+            /* 2304 is within both change limits but differs from both fits. */
+            if (when == MANUAL_ABORT) xne_abort(&s.observer);
+            if (when == BEFORE_OFFER || when == MANUAL_ABORT)
+                xne_finish(&s.observer, a->request+1, token-1, 0, 2304);
+            xne_reading old = xne_poll(&s.observer, a->request+1);
+            if (old.status == XNE_PENDING || old.status == XNE_READY || old.estimate) return 0;
+            if (xne_offer(&s.observer, b->read, token, b->frame, 4096)
+                != (when != MANUAL_ABORT)) return 0;
+            if (when == BEFORE_FINISH)
+                xne_finish(&s.observer, b->decision-1, token-1, 0, 2304);
+            xne_finish(&s.observer, b->decision, token, 0, 2*fit);
+            if (when == AFTER_FINISH || when == AT_DEADLINE)
+                xne_finish(&s.observer, b->request-(when == AFTER_FINISH), token-1, 0, 2304);
+            xne_choice next = xne_select(&s, b->request, token, b->request, 2*b->guest);
+            int recover = when < AT_DEADLINE;
+            if (next.source != (recover ? XNE_PROPOSAL : XNE_GUEST)
+                || next.position != 2*(recover ? fit : b->guest)
+                || xne_poll(&s.observer, b->request).status == XNE_READY) return 0;
+        }
+    }
+    return 1;
+}
+
 /* Return a positive signature with the row count, or the 1-based failing
    row in the upper bits and the failing check in the low byte. */
 uint32_t xne_test(void) {
@@ -141,6 +181,7 @@ uint32_t xne_test(void) {
     }
     if (!replay_scans(0)) return 0x80000001u;
     if (!replay_scans(1)) return 0x80000003u;
+    if (!recover_scans(0) || !recover_scans(1)) return 0x80000004u;
     if (!peak_edges()) return 0x80000002u;
     return 0x584e0000u | count;
 }
