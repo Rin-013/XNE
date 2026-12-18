@@ -1,5 +1,6 @@
 """Single-owner watchdog for offline settled tracking. No camera or device I/O."""
 from contextlib import contextmanager
+from math import ceil
 import socket
 import struct
 import subprocess
@@ -44,7 +45,8 @@ class PursuitWatchdog:
         self.expected = None
 
     def _retire(self):
-        self.ready = self.expected = None
+        # The lens keeps moving even when the process disappears.
+        self.ready = None
         if self.channel is not None:
             self.channel.close()
             self.channel = None
@@ -82,6 +84,12 @@ class PursuitWatchdog:
         self.tick = tick
         return True
 
+    def _at_pose(self, pose, origin):
+        if self.expected is None:
+            return True
+        old_pose, destination, moved = self.expected
+        return origin == destination and (pose != old_pose) == moved
+
     def submit(self, frame, pose, origin, duration, data):
         """Dispatch at exposure end. Even on failure, decide at the deadline."""
         if (self.pending is not None or type(frame) is not int or
@@ -99,14 +107,12 @@ class PursuitWatchdog:
             self._retire()
             return False
         # Replacing a worker cannot shorten a move already in progress.
-        if self.settled is not None and frame-duration/8 < self.settled:
+        if self.settled is not None and frame*FRAME-duration*(FRAME//8) < self.settled:
             self._retire()
             return False
-        if self.expected is not None:
-            old_pose, destination, moved = self.expected
-            if origin != destination or (pose != old_pose) != moved:
-                self._retire()
-                return False
+        if not self._at_pose(pose, origin):
+            self._retire()
+            return False
         packet = JOB.pack(frame+1, pose, origin, duration) + data
         try:
             if self.channel.send(packet) == len(packet):
@@ -155,25 +161,32 @@ class PursuitWatchdog:
         if type(guest) is not int or not 0 <= guest <= LIMIT:
             self.abort()
             return None
-        if (not timely or tick != deadline or delta is None or
-                type(pose) is not int or pose != expected_pose or
-                type(origin) is not int or origin != expected_origin):
+        if (not timely or tick >= 2**32*FRAME or
+                type(pose) is not int or not 0 < pose < 2**32 or pose != expected_pose or
+                type(origin) is not int or not 0 <= origin <= LIMIT or origin != expected_origin or
+                not self._at_pose(pose, origin)):
+            self.abort()
+            return guest, False
+        if (tick != deadline or delta is None or
+                (delta and abs(origin+delta-guest) > MAX_STEP*UNIT)):
             self._retire()
-            return guest, False
-        if not delta:
-            # Preserve weak-frame history only if the lens stays put.
-            if guest != origin:
-                self._retire()
-            else:
-                self.expected = pose, origin, False
-            return guest, False
-        destination = origin+delta
-        if abs(destination-guest) > MAX_STEP*UNIT:
+            delta = None
+        destination = origin+delta if delta else guest
+        travel = destination-origin
+        if travel and not delta:
+            # Never reuse weak-frame history across a guest move.
             self._retire()
-            return guest, False
-        step = Step(frame+LAG, origin/UNIT, delta/UNIT)
-        self.settled = step.ready
-        self.expected = pose, destination, True
+        if travel:
+            if abs(travel) > MAX_STEP*UNIT or (self.settled is not None and tick < self.settled):
+                # The guest is independent. Stop prediction if its motion
+                # cannot be represented by the settled-step fixture.
+                self.abort()
+                return guest, False
+            # Round only the short travel interval. Absolute frame times
+            # lose the fractional tick at large sequence numbers.
+            step = Step(0, origin/UNIT, travel/UNIT)
+            self.settled = tick + ceil(step.ready*FRAME)
+        self.expected = pose, destination, bool(travel)
         return destination, destination != guest
 
 

@@ -25,14 +25,18 @@ def pulse(part=0, lag=0):
 
 
 class WatchdogTests(unittest.TestCase):
-    def staged(self, packet=None, *, origin=ORIGIN):
-        w = PursuitWatchdog()
+    def attach(self, w):
         w.channel, peer = socket.socketpair()
         self.addCleanup(w.channel.close)
         self.addCleanup(peer.close)
         w.channel.setblocking(False)
-        self.assertTrue(w.submit(0, 1, origin, 4, pulse(lag=1)))
-        self.assertEqual(peer.recv(JOB.size+PAIR), JOB.pack(1, 1, origin, 4)+pulse(lag=1))
+        return peer
+
+    def staged(self, packet=None, *, origin=ORIGIN, frame=0):
+        w = PursuitWatchdog()
+        peer = self.attach(w)
+        self.assertTrue(w.submit(frame, 1, origin, 4, pulse(lag=1)))
+        self.assertEqual(peer.recv(JOB.size+PAIR), JOB.pack(frame+1, 1, origin, 4)+pulse(lag=1))
         if packet is not None:
             peer.sendall(packet)
         return w
@@ -96,6 +100,35 @@ class WatchdogTests(unittest.TestCase):
             self.assertEqual(w.decide(0, WINDOW, 1, ORIGIN, GUEST), (GUEST, False))
             self.assertIsNone(w.channel)
 
+    def test_guest_move_survives_timeout_hold_and_worker_replacement(self):
+        for packet in (None, RETURN.pack(1, 0, 0), RETURN.pack(1, 1, 0)):
+            for frame, pose, origin, ok in ((1, 2, GUEST, False), (2, 1, GUEST, False),
+                                            (2, 2, ORIGIN, False), (2, 2, GUEST, True)):
+                w = self.staged(packet)
+                self.assertEqual(w.collect(1), packet is not None)
+                self.assertEqual(w.decide(0, WINDOW, 1, ORIGIN, GUEST), (GUEST, False))
+                self.assertIsNone(w.channel)
+                self.attach(w)
+                self.assertEqual(w.submit(frame, pose, origin, 1, pulse()), ok)
+
+    def test_late_launch_and_unmodeled_guest_travel(self):
+        w = self.staged()
+        self.assertEqual(w.decide(0, WINDOW+FRAME//2, 1, ORIGIN, GUEST), (GUEST, False))
+        self.attach(w)
+        self.assertFalse(w.submit(2, 2, GUEST, 4, pulse()))
+        w = self.staged()
+        self.assertEqual(w.decide(0, WINDOW, 1, ORIGIN, 0), (0, False))
+        self.assertTrue(w.aborted)
+
+    def test_settling_at_a_fraction_of_a_tick(self):
+        # The larger move settles 0.0016 ticks after exposure start.
+        for frame in (0, 2**24, 2**32-4):
+            for delta, ok in ((52022476, True), (52022477, False)):
+                w = self.staged(RETURN.pack(frame+1, 1, delta), frame=frame)
+                self.assertTrue(w.collect(frame*FRAME+1))
+                self.assertTrue(w.decide(frame, frame*FRAME+WINDOW, 1, ORIGIN, ORIGIN)[1])
+                self.assertEqual(w.submit(frame+2, 2, ORIGIN+delta, 4, pulse()), ok)
+
 
 @unittest.skipUnless(os.name == "posix" and not os.environ.get("XNE_RUNNER")
                      and shutil.which(os.environ.get("CC", "cc")), "native POSIX worker")
@@ -145,3 +178,11 @@ class WorkerTests(unittest.TestCase):
             self.stage(w, 1, pulse(lag=1))
             self.assertEqual(w.decide(1, FRAME+WINDOW, 1, ORIGIN, GUEST),
                              (ORIGIN+103*UNIT, True))
+
+    def test_restarting_after_a_move_keeps_the_pose_check(self):
+        w = PursuitWatchdog()
+        with w.worker():
+            self.stage(w, 0, pulse(lag=1))
+            self.assertEqual(w.decide(0, WINDOW, 1, ORIGIN, GUEST), (ORIGIN+103*UNIT, True))
+        with w.worker():
+            self.assertFalse(w.submit(3, 1, ORIGIN, 4, pulse()))
