@@ -426,6 +426,10 @@ Only offline work is currently authorized.
   At stop 2.5 the aligned fit recovered 227 of 320 simulated stops
   against 21 for Cap 34. Quarter-pixel drift still cost five moving
   holds in 192 trials. Keep the fit offline and the default unchanged.
+- [x] [Clear stale velocity after a silent frame loss](docs/embedded-runtime.md#silent-frame-loss-after-a-focus-move).
+  All 1,024 simulated runs matched explicit loss handling, up from 974.
+  Reversals fell from 201 to 178 while moving error rose 0.20%.
+  All 1,860 delivered ARM observations matched the native reference.
 - [ ] Bound storage and execution time for the complete tracking loop,
   including scheduling, input transfer, recovery and the independent owner.
   Actual signal access, calibration and target resources remain unknown.

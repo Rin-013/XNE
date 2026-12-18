@@ -2056,3 +2056,96 @@ rule, warning and stop. Group zero-speed controls under `fixed`.
 Pair each trial with Cap 34 on the same inputs for gains and losses.
 An empty field means the metric was unavailable. Eligibility, match
 and shortening counters are zero for rules without a blur fit.
+
+### Silent frame loss after a focus move
+
+**An omitted observation used to preserve a stale velocity estimate.**
+At `56baa9f`, both native workers moved 103 virtual units on the first
+pulse. The lens settled 1.520 periods after capture, in time for a
+short exposure ending at period two. Skipping that exposure without
+calling the tracker and delivering the next pulse at period three
+produced a 164.93-unit forecast. Explicitly reporting the missing pair
+gave a 103-unit direct correction. Both workers shared the error in
+both directions. Comparing their replies could not detect it.
+
+Since `0c06b90` the [integer controller](../runtime/pursuit.c) uses
+velocity only on the first available settled exposure. At the same
+pose that requires consecutive frames at the same position. After a
+move, use the pause model's launch delay, acceleration and settling
+time. A short exposure ending two periods later is possible when
+
+```text
+0.2 + 2 sqrt(distance / 360) + 0.25 ≤ 2 − 0.125
+distance ≤ 90 × (57 / 40)² = 182.75625 virtual units
+```
+
+The last such distance is 95,816,908 in Q19. One more Q19 unit
+requires waiting until period three. The [portable test](../tests/arm_pursuit.c)
+checks both sides in both directions. The [worker test](../tests/test_pursuit_watchdog.py)
+also checks actual simulated travel of 103 and 207 units. A later
+observation can still give a direct correction. The owner must check
+the exposure times and preserve frame numbering through missing inputs.
+The rule cannot detect stale pixels relabeled as a fresh frame.
+
+#### Transport replay
+
+Run the [paired replay](../tests/replay_pursuit_loss.py) from the
+repository root. The second command uses the private noise inputs
+from the other paired-view experiments. To reproduce the original
+failure, use this test with the earlier controller at `56baa9f`.
+It emits the rows and exits with an error if any pair differs.
+
+```sh
+.venv/bin/python -m tests.replay_pursuit_loss --seed 454000
+.venv/bin/python -m tests.replay_pursuit_loss --seed 455000 --renders third.tif fourth.tif
+```
+
+Each noise source uses 16 generated textures at two contrasts, gain
+0.125, four profiles and four ways of dropping one frame in four.
+Run each case with the missing-pair callback and again with that call
+omitted. Compare observation counts, signed proposals, lens steps and
+sampled positions. Include 256 paired full-delivery controls. The
+[aggregate counts](../evidence/xne-pursuit-loss.csv) group by noise,
+contrast, profile and drop phase. They compare the silent runs before
+and after the fix. Earlier mismatches occurred on 28 generated-noise
+and 22 rendered-noise runs, all at higher contrast. The corrected
+runs matched explicit loss on all 1,024 pairs. Full-delivery and
+explicit-loss scores were unchanged. Repeated CSVs matched byte for
+byte.
+
+| Dropped-frame trials | Before | After |
+|---|---:|---:|
+| Runs disagreeing with explicit loss | 50 | 0 |
+| Virtual moves | 1,437 | 1,401 |
+| Direction reversals | 201 | 178 |
+| Visible frames outside ±32 | 12,222 | 12,159 |
+| Moving holds over 512 scored legs | 56 | 56 |
+| Summed absolute error on those legs | 541,677 | 542,770 |
+
+Moving scores count the outbound leg once and the return leg once.
+A hold requires three consecutive samples within 32 before the stop.
+Two return holds were lost and two were gained. Six trials missed more
+visible frames and 18 missed fewer. The change restores consistent
+loss handling. Moving error increased 0.20%, so the change does not
+establish better tracking accuracy.
+
+#### ARM replay of the changed cases
+
+On the M2 Mac, the local Cortex-A7 Unicorn adapter ran all 50 formerly
+divergent trials plus eight faint controls at drop phase zero, one
+per profile and noise source. Use the same soft-float Clang settings
+as the [phase window tests](#reusing-overlapping-phase-windows).
+The Mac owner submitted only delivered pairs and used a hold at the
+current position as fallback. The native verifier ran independently.
+A separate native reference received every explicit loss notification.
+All 1,860 delivered observations agreed on count and proposal across
+the three paths. The owner accepted 259 moves. The [ARM measurements](../evidence/xne-arm-pursuit-loss.csv)
+peaked at 333,948 instructions per call and 1,800 bytes of stack.
+With one frame in four missing, these trials do not exercise a full
+six-frame retry. Keep the 700,000 simulation cutoff. The separate
+portable test passed under ARM emulation and native address and
+undefined behavior sanitizers.
+
+Only XNE ran in this experiment. A gap in real guest feedback could
+also conceal another drive or a subject change. Actual input timing,
+physical settling, guest fallback and recovery remain unverified.
