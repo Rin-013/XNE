@@ -5632,3 +5632,48 @@ CSV SHA-256 digests in command order
 - `9fb063dfe0a89ebc4d56f74b70f65d26e74c8447a91ed4f55561fbf344f95bc5`
 - `ae0e326da0bac2ecc771b6f2b2347c8e61f63ac70c94415aa8e0e8718a79beca`
 - `da43f2715bdeeae79895609d55929a9ea315515f2144a660ba1f45374cdca647`
+
+## Capture after braking
+
+A fresh view arrives too late to shorten the original forecast. Can
+it guide the *next* move sooner? Keep the full original destination
+and the entire pause. Allow an exposure during the pause only when the
+lens has stopped **before the exposure begins** and the next launch
+would come after the pause. At 210 units this permits a reading on
+frame two instead of three. At 256 the lens is still braking when the
+second exposure begins, so both methods wait for frame three. This
+assumes no residual vibration after braking. The real lens and sensor
+timing remain unknown.
+
+Run the previous generated duration sweep with six periods added as
+a fifth schedule. Test normal and dim light, each with all frames and
+with one missing in four. On the 80 normal-light returns without
+losses, early capture raised sharp frames from 154 to 210 of 512 and
+cut lens reversals from 136 to 113. It also lost one finish on dim
+stops with all frames available.
+
+Repeat on fresh texture seeds 263200–263215 and observation seeds
+263300–263315. Use 3, 5, 7 and 9 periods, speeds 32, −40, 56, −64,
+−32, 40, −56 and 64, and both directions of vertical translation.
+Each pair has one speed and loss phase. Multiple schedules reuse
+each pair, so trials are correlated. Score outbound frames on stops,
+return frames on turns and reversals over the entire trial.
+
+| Fresh trials | Sharp frames / 1,536 | Lens reversals | Finishes / 256 |
+|---|---:|---:|---:|
+| Stops, usual capture | 332 | 76 | 251 |
+| Stops, early capture | 333 | 87 | 251 |
+| Returns, usual capture | 354 | 317 | 252 |
+| Returns, early capture | 389 | 338 | 253 |
+
+**Keep early capture experimental.** Of 512 paired trials, 37 gained
+sharp frames and 13 lost them. There were 32 more reversals. Two
+trials gained a finish and one lost it. Retain seed 263309, a dim
+nine-period stop at −32 with frame loss, as a failure case.
+
+Reproduce at `21e7898` in the same Mac environment with
+`.venv/bin/python -m tools.check_xh1_moving --pause`. The local CSV
+`artifacts/moving-view/pause-final.csv` has SHA-256
+`a264ec12296dc7bbc362650851a40e4d03ac8ffa4c07d857dca3fbdaf8b5aa0a`.
+The suite passed 405 tests including four Mac window tests run
+separately. Both seed 42 benchmarks reproduced unchanged.

@@ -249,9 +249,12 @@ and recovery are open feasibility questions. There is no installable build.
   Across four other schedules, the original forecast kept 216/416
   moving frames sharp versus 142 with the extra exposure. Keep the
   original forecast and retain the look-alike and crossing tests.
-- [ ] Test whether a new observation can guide the next move sooner
-  without cutting the settling pause. Vary stop times, light and frame
-  loss together and check returning subjects as well as stops.
+- [x] [Capture after braking during the settling pause](docs/evaluation.md#capture-after-braking).
+  Earlier images gained 35 sharp return frames across 256 fresh trials
+  but added 21 reversals. Keep the usual capture timing.
+- [ ] Test whether confirming a direction change reduces these extra
+  reversals without missing the return. Retain the dim stop failure
+  with one frame lost in four as a regression case.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
