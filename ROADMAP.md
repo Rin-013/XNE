@@ -568,6 +568,10 @@ Only offline work is currently authorized.
   controls in Burst Review. Fixed [unnecessary shifts on identical inputs](docs/stacking.md#checking-for-shifts-on-identical-input).
   The two public samples passed the zero-motion check. Highlight
   compression on independently moving 2.15 captures remains untested.
+- [x] [Preview TIFF exposure and clipping](docs/burst.md#checking-tiff-exposure)
+  before export on the Mac. Both public X-H1 samples matched saved
+  TIFFs with and without highlight compression. Three cached 2.15
+  TIFFs passed the clipping check. The preview covers one frame.
 - [ ] Test exposure assistance, denoising, bracketed HDR and focus stacking on
   existing captures. Check fine detail, motion artifacts and processing cost.
 - [ ] Evaluate automated bracketing and stabilization only if the required

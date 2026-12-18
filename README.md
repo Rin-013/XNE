@@ -88,10 +88,15 @@ Choose a new filename on the Mac with about 200 MB free.
    Choose **Open burst** and open one X-H1 RAF or several from one folder.
 2. Click the frame you want. You can browse before drawing a tracking
    box or after ranking. To release a box, use **New selection**.
-3. Adjust **Exposure (EV)** in half stops if needed. For bright clouds
-   or reflections, try **Compress highlights**. The onscreen image stays
-   the camera's JPEG preview. These settings affect only the TIFF.
-4. Choose **Export frame** and save to a new file. Open the TIFF in a
+3. Click **Preview** to develop the selected frame on your Mac. Turn on
+   **Mark clipping in pink** to find areas where a color channel reaches
+   the TIFF limit. Try **Compress highlights** or lower **Exposure (EV)**
+   half a stop and compare the result.
+4. Choose **Use settings** to carry the adjustments back to Burst Review
+   or **Cancel** to discard them. The main view still shows the camera
+   JPEG. The [RAW preview](docs/burst.md#checking-tiff-exposure) shows
+   one frame, even when you plan to denoise a burst.
+5. Choose **Export frame** and save to a new file. Open the TIFF in a
    color-managed editor to see the result. Opening a new set of photos
    resets exposure to zero and turns highlight compression off.
 

@@ -56,7 +56,7 @@ Focus stacking still requires exports. The separate
 [Denoise button](stacking.md#denoise-a-raw-burst-in-16-bit-color)
 uses the full sensor data to create a 16-bit TIFF on your Mac.
 For one image, [export the selected frame](../README.md#develop-an-x-h1-raf-into-a-16-bit-tiff-on-your-mac)
-directly. Exposure and highlight settings only affect the saved copy.
+directly. Exposure and highlight settings leave ranking and crops unchanged.
 
 For review and ranking, XNE reads the [RAF header offsets documented by ExifTool](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm#L1229-L1248)
 and decodes only the declared JPEG. It leaves the sensor data untouched.
@@ -68,6 +68,46 @@ and one uncompressed. Both original SHA-256 hashes were unchanged.
 The [sample records](../evidence/hardware.json) give the sources and
 measurements. Both files report firmware 1.01. They establish compatibility
 with those files only. They lack focus labels and do not test AF on 2.15.
+
+### Checking TIFF exposure
+
+In Burst Review, select an X-H1 RAF and click **Preview**. The Mac
+develops that frame into a temporary 16-bit Display P3 TIFF. Adjust
+**Exposure (EV)** or **Compress highlights** to render again. Turn on
+**Mark clipping in pink** to locate highlights at the output limit.
+Check whether an important detail falls in the marked area. A few
+specular reflections can be fine. Zero clipping alone cannot establish
+that texture survived capture.
+
+**Use settings** copies the two adjustments to the main window for
+subsequent exports. **Cancel** or Escape leaves them alone. If you close
+the window during a render, let it finish in the background before
+starting another. The temporary file is removed after processing. Allow
+about 200 MB of temporary space. Saving an image is a separate step.
+
+The counter checks all 24 million pixels. A pixel counts once if any
+RGB channel is 65,535, regardless of alpha. Each pink mark covers a
+4 × 4 block containing at least one such pixel before window resizing.
+The display copy is reduced to 8-bit sRGB. Use the TIFF in a color-managed
+editor to assess wide-gamut color. A denoised blend can differ from
+this single-frame preview. The count describes the TIFF output only.
+
+On 2026-12-18, the two public samples above gave the following counts
+on an M2 Mac. Only the last column uses highlight compression.
+
+| Sample | −0.5 EV | 0 EV | +0.5 EV | 0 EV compressed |
+|---|---:|---:|---:|---:|
+| 2537 | 1,651,456 | 3,133,624 | 3,919,046 | 0 |
+| 2538 | 1,376,081 | 2,984,387 | 3,837,547 | 0 |
+
+The eight previews took 1.77–1.99 seconds each including Swift
+compilation and temporary file handling, excluding window drawing.
+The [Mac integration test](../tests/test_develop.py) compares both
+0 EV counts and masks with separately exported TIFFs. The desktop
+workflow also matched the second sample's saved TIFF at −0.5 EV.
+Three previously developed 2.15 TIFFs gave matching counts and masks
+against a separate full-array calculation. That check only covers
+the display and counting step. It did not rerender the 2.15 RAFs.
 
 ### Recorded focus point
 

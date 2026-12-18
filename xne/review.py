@@ -206,7 +206,7 @@ class Review:
         self.exporting = False
         self.raw = ttk.Frame(main)
         self.raw.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(10, 0))
-        ttk.Label(self.raw, text="16-bit TIFF   •   Exposure (EV)").pack(side="left")
+        ttk.Label(self.raw, text="Exposure (EV)").pack(side="left")
         self.ev = ttk.Combobox(self.raw, width=5, state="readonly",
                                values=[f"{i/2:g}" for i in range(-10, 11)])
         self.ev.set("0")
@@ -214,6 +214,8 @@ class Review:
         self.highlights = tk.BooleanVar()
         self.rolloff = ttk.Checkbutton(self.raw, text="Compress highlights", variable=self.highlights)
         self.rolloff.pack(side="left")
+        self.proof = ttk.Button(self.raw, text="Preview…", command=self.preview_raw)
+        self.proof.pack(side="left", padx=6)
         self.denoise = ttk.Button(self.raw, command=lambda: self.save_raw(burst=True))
         self.develop = ttk.Button(self.raw, command=self.save_raw)
         self.develop.pack(side="right", padx=6)
@@ -244,7 +246,7 @@ class Review:
             self.denoise.configure(text=label)
             self.develop.configure(text=f"Export frame {self.index+1}…")
             ready = not busy and not self.exporting and not self.fixing
-            for widget in (self.ev, self.rolloff, self.develop):
+            for widget in (self.ev, self.rolloff, self.proof, self.develop):
                 widget.state(["!disabled" if ready else "disabled"])
             enabled = ready and 2 <= count <= 8 and self.index not in self.excluded
             self.denoise.state(["!disabled" if enabled else "disabled"])
@@ -304,7 +306,7 @@ class Review:
             elif self.fixing:
                 message = "Click the subject center. This replaces tracking from this frame onward and keeps your exclusions."
             elif not burst:
-                message = "Export the full RAF to a new TIFF. Exposure and highlight settings do not change the camera preview."
+                message = "Choose Preview to check RAW exposure and clipping before saving a new TIFF."
             elif not reviewed and self.index:
                 message = "Export this frame or use it as the denoising reference. Select frame 1 to start tracking."
             elif not reviewed:
@@ -323,6 +325,10 @@ class Review:
             else:
                 message = "Compare the crops. Excluded frames are skipped for picks and RAW denoising. New selection clears this review."
         self.note.configure(text=message)
+
+    def preview_raw(self):
+        from .exposure_window import ExposureWindow
+        return ExposureWindow(self)
 
     def save_raw(self, *, burst=False):
         from concurrent.futures import ThreadPoolExecutor

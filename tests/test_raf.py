@@ -102,6 +102,80 @@ class RafTests(unittest.TestCase):
                 self.assertEqual(self.jpeg.read_bytes(), original)
 
     @unittest.skipUnless(os.environ.get("XNE_TEST_TK") == "1", "requires a desktop session")
+    def test_native_exposure_preview(self):
+        import tkinter as tk
+        import time
+        from threading import Event
+        from unittest.mock import patch
+        from xne.review import Review
+
+        src = self.folder/"single.RAF"
+        src.write_bytes(container(focused()))
+        root = tk.Tk()
+        self.addCleanup(root.destroy)
+        root.attributes("-alpha", 0.)
+        errors = []
+        root.report_callback_exception = lambda typ, error, tb: errors.append(error)
+        app = Review(root)
+        app.load([src])
+        root.update()
+        self.assertTrue(app.proof.winfo_ismapped())
+        before = app.image, app.point, app.box
+        image = Image.new("RGB", (60, 40))
+        mask = Image.new("L", image.size, 255)
+        proof = image, mask, 2400, 38400
+
+        def finish():
+            deadline = time.monotonic()+5
+            while app.exporting and time.monotonic() < deadline:
+                root.update()
+                time.sleep(.005)
+            root.update()
+            self.assertFalse(app.exporting)
+            self.assertEqual(errors, [])
+
+        with patch("xne.exposure_window.preview", side_effect=[proof, ValueError("bad TIFF"), proof]) as render:
+            dialog = app.preview_raw()
+            dialog.window.geometry("740x420")
+            finish()
+            self.assertIn("6.25%", dialog.note.cget("text"))
+            self.assertLessEqual(dialog.apply.master.winfo_reqwidth(), dialog.apply.master.winfo_width())
+            dialog.overlay.invoke()
+            self.assertEqual(root.tk.call(str(dialog.view.photo), "get", 0, 0), (255, 0, 128))
+            self.assertEqual(image.getpixel((0, 0)), (0, 0, 0))
+            dialog.ev.set("-0.5")
+            dialog.ev.event_generate("<<ComboboxSelected>>")
+            finish()
+            self.assertIn("bad TIFF", dialog.note.cget("text"))
+            self.assertTrue(dialog.apply.instate(["disabled"]))
+            self.assertIsNone(dialog.image)
+            dialog.rolloff.invoke()
+            finish()
+            render.assert_called_with(src, -.5, highlights=True, original=app.sources)
+            self.assertFalse(app.highlights.get())
+            dialog.apply.invoke()
+            self.assertEqual((app.ev.get(), app.highlights.get()), ("-0.5", True))
+            self.assertEqual(before, (app.image, app.point, app.box))
+
+        ready = Event()
+        with patch("xne.exposure_window.preview", side_effect=lambda *a, **k: (ready.wait(3), proof)[1]):
+            dialog = app.preview_raw()
+            dialog.window.destroy()
+            self.assertTrue(app.proof.instate(["disabled"]))
+            ready.set()
+            finish()
+            self.assertFalse(app.proof.instate(["disabled"]))
+
+        with patch("xne.exposure_window.preview", return_value=proof):
+            dialog = app.preview_raw()
+            finish()
+            src.write_bytes(b"replaced")
+            dialog.apply.invoke()
+            self.assertIn("changed", dialog.note.cget("text"))
+            self.assertTrue(dialog.apply.instate(["disabled"]))
+            dialog.window.destroy()
+
+    @unittest.skipUnless(os.environ.get("XNE_TEST_TK") == "1", "requires a desktop session")
     def test_native_focus_marker_and_tracking_box_are_independent(self):
         import tkinter as tk
         import time
