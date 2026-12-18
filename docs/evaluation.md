@@ -6129,3 +6129,83 @@ Generated and public CSV SHA-256, respectively
 
 - `463786a9a5d8af6e9e8c9f7a443155787958e7600e88c94e0c0f22d42adb3350`
 - `9035ead0e2a4bc1bc58b0b35a27d84e664a5349becc20a5bb1c2ab1530422cae`
+
+## Low-contrast retry at a settled lens
+
+At `c755aad`, compare the [strict exposure rule](#longer-exposures-between-virtual-lens-moves)
+with an optional retry after weak readings. These are Mac simulations
+of split-pupil images. The phase data, exposure control, rates and
+travel units have no X-H1 calibration. Guest firmware did not run.
+
+Keep the original single and two-frame checks. For a longer retry,
+require six consecutive pairs at one lens position and exposure duration.
+Store up to five old 48 × 64 pairs (30,720 pixel bytes). A missing or
+malformed input clears the history. A new estimate supersedes the
+old window. No velocity estimate uses the combined result.
+
+The newest pair must support the direction pattern of the older five.
+Subtract the right view from the left, remove each column mean within
+each half, then smooth the older difference template with weights
+1:2:1 along each axis. Compare the unsmoothed latest difference to
+the template interior. Require positive correlation in each half and
+a mean above 0.10. Only then try the average horizontal differences of
+all six pairs with centered four-row pooling and the 0.35 peak threshold.
+Both half estimates must agree within half a pixel. Only an error
+over 64 units can initiate this move.
+
+### Stale readings
+
+On 16 generated textures (359000–359015, contrast 8), take five
+readings at each of four positive errors and vary the sixth. Repeat
+over eight disjoint windows per texture and error. The table isolates
+the six-frame calculation, even where an earlier estimate might already
+have moved the lens. Each row has 512 windows sharing noise schedules.
+
+| Latest image | Large estimates before latest check | Accepted |
+|---|---:|---:|
+| Same scene and error | 318 | 63 |
+| Blank | 211 | 0 |
+| Opposite phase | 192 | 0 |
+| Same scene in focus | 282 | 0 |
+| Scene shifted horizontally by 20 pixels | 213 | 0 |
+
+The check rejected most genuine readings too. A matching difference
+pattern cannot establish subject identity. Natural occlusions, lateral
+motion and shared noise in the two views remain open.
+
+### Faint target results
+
+Use the same eight-period legs and three-sample hold as before. Each
+cell gives the number of runs out of 16 at contrast 8. A departure
+hold after the stop is counted from the same visible interval used
+for recovery after cover. The last column excludes runs without motion.
+
+| Noise and rule | Departure hold after stop | Recovery after cover | In tolerance at end of reversal | In tolerance there after moving |
+|---|---:|---:|---:|---:|
+| Generated, strict | 0 | 0 | 16 | 0 |
+| Generated, six | 9 | 6 | 10 | 2 |
+| Rendered, strict | 0 | 0 | 16 | 0 |
+| Rendered, six | 11 | 7 | 9 | 5 |
+
+**Keep the retry experimental.** Neither method held three samples on
+a moving leg at low contrast. Strict stayed at the initial position.
+The retry left seven rendered-noise runs outside tolerance after
+reversal. With one frame in four missing, six consecutive pairs were
+impossible and every recorded metric matched strict. The higher
+contrast also gave identical results on both full-delivery sets.
+On 48 public preview patches both rules held 32 of 96 moving legs.
+Recovery rose from 31 to 32 and reversal finishes fell from 47 to 45.
+Neither rule launched from a fully hidden exposure or moved at rest
+in these trials. One burst provided the rendered patterns.
+
+Reproduce on the same Mac environment as the preceding trial. The two
+individual TIFFs come from shots 3 and 4 of the same ISO 6400 burst.
+Keep all private inputs local.
+
+```sh
+.venv/bin/python -m unittest tests.test_xh1_faint -v
+.venv/bin/python -m tools.check_xh1_integration --faint --seed 355000
+.venv/bin/python -m tools.check_xh1_integration --faint --seed 356000 third.tif fourth.tif
+.venv/bin/python -m tools.check_xh1_integration --faint --seed 357000 --loss
+.venv/bin/python -m tools.check_xh1_integration --faint --seed 358000 --public artifacts/xh1-samples
+```

@@ -274,6 +274,10 @@ and recovery are open feasibility questions. There is no installable build.
   With rendered noise the simulated controller held 16/64 moving legs
   versus 5/64. Dropped frames cost a return hold and added reversals.
   X-H1 exposure timing and the assumed noise benefit remain unverified.
+- [x] [Test a low-contrast retry at rest](docs/evaluation.md#faint-target-results).
+  With rendered noise, 11/16 virtual targets held after stopping versus
+  zero without the retry. No faint moving legs held and seven reversal
+  runs finished out of tolerance. Keep it optional.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
