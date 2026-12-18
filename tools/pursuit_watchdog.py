@@ -53,15 +53,31 @@ def serve():
         sys.stdout.buffer.flush()
 
 
+@contextmanager
+def _process(command):
+    local, peer = socket.socketpair()
+    with local, peer:
+        local.setblocking(False)
+        child = subprocess.Popen(command, cwd=ROOT, stdin=peer, stdout=peer)
+        peer.close()
+        try:
+            yield local, child
+        finally:
+            if child.poll() is None:
+                child.kill()
+            child.wait(timeout=5)
+
+
 class PursuitWatchdog:
     """One fixed subject, one job per settled frame. All times are simulated
     ticks from frame zero. Positions are absolute Q19 virtual lens units.
-    A fault permanently retires the worker. Attach a fresh process outside
+    A fault retires both workers. Attach fresh processes outside
     the decision path. Never reset the owner's clock or frame watermark.
     """
 
     def __init__(self):
-        self.channel = self.pending = self.ready = None
+        self.channel = self.verifier = self.pending = None
+        self.replies = [None, None]
         self.frame = self.tick = -1
         self.running = self.aborted = False
         self.settled = None
@@ -69,10 +85,11 @@ class PursuitWatchdog:
 
     def _retire(self):
         # The lens keeps moving even when the process disappears.
-        self.ready = None
-        if self.channel is not None:
-            self.channel.close()
-            self.channel = None
+        self.replies = [None, None]
+        for channel in (self.channel, self.verifier):
+            if channel is not None:
+                channel.close()
+        self.channel = self.verifier = None
 
     def abort(self):
         self.aborted = True
@@ -80,24 +97,20 @@ class PursuitWatchdog:
 
     @contextmanager
     def worker(self, command=None):
-        """Start and reap outside simulated time. Never recycle a channel."""
+        """Run a primary and a private native replica outside the owner.
+        Their histories start and end together. Only the owner knows the
+        guest destination. The replica cannot detect shared model errors.
+        """
         if self.aborted or self.running or self.pending is not None:
             raise RuntimeError("Cannot start another pursuit worker")
-        command = command or [native_worker()]
-        local, peer = socket.socketpair()
-        with local, peer:
-            local.setblocking(False)
-            child = subprocess.Popen(command, cwd=ROOT, stdin=peer, stdout=peer)
-            peer.close()
-            self.channel = local
+        native = [native_worker()]
+        with _process(command or native) as (primary, child), _process(native) as (verifier, _):
+            self.channel, self.verifier = primary, verifier
             self.running = True
             try:
                 yield child
             finally:
                 self._retire()
-                if child.poll() is None:
-                    child.kill()
-                child.wait(timeout=5)
                 self.running = False
 
     def _advance(self, tick):
@@ -121,8 +134,8 @@ class PursuitWatchdog:
             return False
         self.frame = frame
         self.pending = (pose, origin, frame*FRAME+WINDOW)
-        self.ready = None
-        if (not self._advance(frame*FRAME) or self.channel is None or
+        self.replies = [None, None]
+        if (not self._advance(frame*FRAME) or self.channel is None or self.verifier is None or
                 type(pose) is not int or not 0 < pose < 2**32 or
                 type(origin) is not int or not 0 <= origin <= LIMIT or
                 type(duration) is not int or duration not in (1, 4) or
@@ -138,7 +151,8 @@ class PursuitWatchdog:
             return False
         packet = JOB.pack(frame+1, pose, origin, duration) + data
         try:
-            if self.channel.send(packet) == len(packet):
+            if (self.channel.send(packet) == len(packet) and
+                    self.verifier.send(packet) == len(packet)):
                 return True
         except OSError:
             pass
@@ -146,28 +160,52 @@ class PursuitWatchdog:
         return False
 
     def collect(self, tick):
-        """One nonblocking read before launch. Silence can be polled again."""
+        """Sample each missing reply once. A lone answer cannot authorize a move."""
         if not self._advance(tick) or self.pending is None or self.channel is None:
             return False
         _, origin, deadline = self.pending
-        if tick >= deadline or self.ready is not None:
+        if tick >= deadline or None not in self.replies:
             return False
-        try:
-            packet = self.channel.recv(RETURN.size+1)
-        except BlockingIOError:
+        for i, channel in enumerate((self.channel, self.verifier)):
+            if self.replies[i] is not None:
+                continue
+            try:
+                packet = channel.recv(RETURN.size+1)
+            except BlockingIOError:
+                continue
+            except OSError:
+                packet = b""
+            if len(packet) != RETURN.size:
+                self._retire()
+                return False
+            self.replies[i] = packet
+        if None in self.replies:
             return False
-        except OSError:
-            packet = b""
-        if len(packet) == RETURN.size:
-            sequence, used, delta = RETURN.unpack(packet)
-            if (sequence == self.frame+1 and used in (0, 1, 2, 6)
-                    and (used or not delta) and 0 <= origin+delta <= LIMIT
-                    and (not delta or 32*UNIT < abs(delta) <= MAX_STEP*UNIT)
-                    and (used == 1 or not delta or abs(delta) > 64*UNIT)):
-                self.ready = delta
-                return True
+        primary, replica = self.replies
+        sequence, used, delta = RETURN.unpack(primary)
+        if (primary == replica and sequence == self.frame+1 and used in (0, 1, 2, 6)
+                and (used or not delta) and 0 <= origin+delta <= LIMIT
+                and (not delta or 32*UNIT < abs(delta) <= MAX_STEP*UNIT)
+                and (used == 1 or not delta or abs(delta) > 64*UNIT)):
+            return True
         self._retire()
         return False
+
+    def _proposal(self):
+        primary, replica = self.replies
+        if primary is None or primary != replica:
+            return None
+        # Neither worker should send a second reply or exit between
+        # staging and launch. Sample both streams without waiting.
+        for channel in (self.channel, self.verifier):
+            try:
+                channel.recv(1)
+            except BlockingIOError:
+                continue
+            except OSError:
+                return None
+            return None
+        return RETURN.unpack(primary)[2]
 
     def decide(self, frame, tick, pose, origin, guest):
         """Return (absolute destination, substituted) once, or None before
@@ -180,8 +218,9 @@ class PursuitWatchdog:
         expected_pose, expected_origin, deadline = self.pending
         if timely and tick < deadline:
             return None
-        delta = self.ready
-        self.pending = self.ready = None
+        delta = self._proposal()
+        self.pending = None
+        self.replies = [None, None]
         if type(guest) is not int or not 0 <= guest <= LIMIT:
             self.abort()
             return None

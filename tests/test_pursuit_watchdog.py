@@ -28,21 +28,92 @@ def pulse(part=0, lag=0):
 
 
 class WatchdogTests(unittest.TestCase):
-    def attach(self, w):
-        w.channel, peer = socket.socketpair()
-        self.addCleanup(w.channel.close)
+    def connection(self):
+        local, peer = socket.socketpair()
+        self.addCleanup(local.close)
         self.addCleanup(peer.close)
-        w.channel.setblocking(False)
-        return peer
+        local.setblocking(False)
+        return local, peer
+
+    def attach(self, w):
+        w.channel, primary = self.connection()
+        w.verifier, replica = self.connection()
+        return primary, replica
 
     def staged(self, packet=None, *, origin=ORIGIN, frame=0):
         w = PursuitWatchdog()
-        peer = self.attach(w)
+        self.peers = self.attach(w)
         self.assertTrue(w.submit(frame, 1, origin, 4, pulse(lag=1)))
-        self.assertEqual(peer.recv(JOB.size+PAIR), JOB.pack(frame+1, 1, origin, 4)+pulse(lag=1))
-        if packet is not None:
-            peer.sendall(packet)
+        for peer in self.peers:
+            self.assertEqual(peer.recv(JOB.size+PAIR), JOB.pack(frame+1, 1, origin, 4)+pulse(lag=1))
+            if packet is not None:
+                peer.sendall(packet)
         return w
+
+    def test_both_arrival_orders_and_missing_replies(self):
+        packet = RETURN.pack(1, 1, 103*UNIT)
+        for side in (0, 1):
+            for delay in (-1, 0, None):
+                w = self.staged()
+                self.peers[side].sendall(packet)
+                self.assertFalse(w.collect(1))
+                if delay is not None:
+                    self.peers[1-side].sendall(packet)
+                    self.assertEqual(w.collect(WINDOW+delay), delay == -1)
+                expected = (ORIGIN+103*UNIT, True) if delay == -1 else (GUEST, False)
+                self.assertEqual(w.decide(0, WINDOW, 1, ORIGIN, GUEST), expected)
+                if delay != -1:
+                    self.assertIsNone(w.channel)
+                    self.assertIsNone(w.verifier)
+
+    def test_one_corrupt_reply_or_late_duplicate_discards_both_histories(self):
+        packet = RETURN.pack(1, 1, 103*UNIT)
+        for side in (0, 1):
+            for bad in (RETURN.pack(1, 1, 103*UNIT+1), RETURN.pack(1, 2, 103*UNIT),
+                        RETURN.pack(1, 1, -103*UNIT), packet[:-1], b""):
+                w = self.staged()
+                self.peers[1-side].sendall(packet)
+                if bad:
+                    self.peers[side].sendall(bad)
+                else:
+                    self.peers[side].close()
+                self.assertFalse(w.collect(1))
+                self.assertEqual(w.decide(0, WINDOW, 1, ORIGIN, GUEST), (GUEST, False))
+                self.assertIsNone(w.channel)
+                self.assertIsNone(w.verifier)
+            for extra in (packet, b""):
+                w = self.staged(packet)
+                self.assertTrue(w.collect(1))
+                if extra:
+                    self.peers[side].sendall(extra)
+                else:
+                    self.peers[side].close()
+                self.assertEqual(w.decide(0, WINDOW, 1, ORIGIN, GUEST), (GUEST, False))
+                self.assertIsNone(w.channel)
+                self.assertIsNone(w.verifier)
+
+    def test_each_single_bit_fault_preserves_the_guest(self):
+        # Final replies only. Prior frames are exercised in the process tests.
+        guest = ORIGIN-8*UNIT
+        for sequence, used, delta in ((1, 1, 103*UNIT), (1, 1, -103*UNIT), (1, 1, 0),
+                                      (1, 0, 0), (2, 1, 42*UNIT), (2, 1, 123353648),
+                                      (2, 2, 204*UNIT), (8, 6, 211*UNIT)):
+            packet = RETURN.pack(sequence, used, delta)
+            frame = sequence-1
+            deadline = frame*FRAME+WINDOW
+            for side in (0, 1):
+                for bit in range(8*RETURN.size):
+                    with self.subTest(packet=packet, side=side, bit=bit):
+                        w = self.staged(frame=frame)
+                        bad = bytearray(packet)
+                        bad[bit//8] ^= 1 << (bit % 8)
+                        self.peers[side].sendall(bad)
+                        self.peers[1-side].sendall(packet)
+                        self.assertFalse(w.collect(deadline-1))
+                        self.assertEqual(w.decide(frame, deadline, 1, ORIGIN, guest), (guest, False))
+                        self.assertIsNone(w.channel)
+                        self.assertIsNone(w.verifier)
+                    self.doCleanups()
 
     def test_only_a_fresh_bounded_result_can_replace_a_request(self):
         delta = 103*UNIT
@@ -169,7 +240,8 @@ class WorkerTests(unittest.TestCase):
     def stage(self, w, frame, data, *, origin=ORIGIN, late=False):
         self.assertTrue(w.submit(frame, 1, origin, 4, data))
         # Wait only to stage the control outside the simulated clock.
-        self.assertTrue(select.select([w.channel], [], [], 10)[0])
+        for channel in (w.channel, w.verifier):
+            self.assertTrue(select.select([channel], [], [], 10)[0])
         self.assertEqual(w.collect(frame*FRAME+WINDOW-int(not late)), not late)
 
     def test_discard_stalled_worker_and_recover_on_fresh_frames(self):

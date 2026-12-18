@@ -18,8 +18,10 @@ def sample(owner, frame, pair, change, *, position=ORIGIN, pose=1, stalled=False
     if not owner.submit(frame, pose, position, 4, pair):
         raise RuntimeError("Frame dispatch failed")
     sent = now()
-    if not stalled and not select.select([owner.channel], [], [], 5)[0]:
-        raise TimeoutError("Worker failed to respond")
+    if not stalled:
+        for channel in (owner.channel, owner.verifier):
+            if not select.select([channel], [], [], 5)[0]:
+                raise TimeoutError("Worker failed to respond")
     valid = owner.collect(deadline-1)
     staged = now()
     result = owner.decide(frame, deadline, pose, position, position)
@@ -62,8 +64,7 @@ def main():
     fine, faint = pulse(48), list(stream(5, 12, 8))
     command = [sys.executable, "-m", "tools.pursuit_watchdog"] if args.python else None
     start = now()
-    if not command:
-        native_worker()
+    native_worker()  # The verifier is native even with a Python primary.
     print("setup_ns", now()-start, file=sys.stderr)
     out = csv.writer(sys.stdout, lineterminator="\n")
     out.writerow(["trial", "start_ns", "fallback_ns", "reap_ns", "fresh_ns", "recovery_ns",
