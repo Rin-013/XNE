@@ -1486,3 +1486,23 @@ cmp artifacts/phase-timing.csv evidence/xne-pursuit-phase.csv
 .venv/bin/python -m tests.replay_phase --renders third.tif fourth.tif
 .venv/bin/python -m unittest tests.test_pursuit_watchdog -v
 ```
+
+### A temporary pause on contrast reads
+
+Test a read as an early warning at the original exposure timing.
+Forbid a tracking substitution until a whole fresh exposure starts
+strictly more than a quarter period (200,000 ticks) after the latest
+delivered read. This assumed interval exceeds the longest archived
+read-to-drive gap of 166,558 ticks. Preserve the guest's destination
+and the normal deadline. Only a mode or drive triggers full handoff.
+Keep observing while paused, with the same pose checks and no replay
+of an old proposal. Measure how soon a new correction qualifies if
+there is no rescan. Include a centered control and late read delivery.
+
+Repeat the previous generated and rendered-noise trials with zero
+offset. Use synthetic ordinary reads at the two first-speed rescan
+frame indices, a single read two frames into the moving leg, and a
+read every frame. Include a no-read control. Compare changes in
+three-frame holds, misses, wrong moves and reversals. Treat frequent
+read starvation as a deployment risk. These timings and the absence
+of an intervening drive are hypotheses in the ordinary controls.
