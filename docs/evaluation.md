@@ -6392,3 +6392,15 @@ still supplies the distance. On the two exploratory sets this variant
 held both stops on four rather than two faint reversal trials. Freeze
 the three-way comparison before adding 5000 to each of the five
 previous seeds. Reuse the public textures and rendered noise source.
+
+### Confirming a six-frame retry
+
+At seed 410008, a last exposure at +16 following five at +96, +128
+or +256 produced corrections of +101, +128 and +224 in native C.
+Each case reused the same final noise draw. The brightness-gradient
+check rejected all three when applied independently. Using both checks
+as requirements retained 192 of 263 correct isolated candidates on
+410000 across the two noise sources. Freeze this intersection without
+changing either threshold. Compare it with the existing rules on new
+seeds 411000 through 415000 in the same order. Keep both positive
+and negative controls and score lost holds as well as prevented moves.
