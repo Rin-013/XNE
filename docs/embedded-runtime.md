@@ -1620,3 +1620,20 @@ reversals, stopped recovery, stationary launches and lateral motion.
 Measure clearance against all 20 recorded relative read and mode times
 shifted to output two. This is a timing stress test. No recorded guest
 behavior is assumed to follow a changed move. Keep any change offline.
+
+#### Limit an existing first move
+
+The initial 434000 and 435000 tests uncovered 16 native moves already
+in progress or settling at the earliest shifted mode change. Adding
+small moves on a native hold does nothing about these. In the absence
+of a warning, higher-contrast moving holds fell from 66 with the native
+tracker to 51 with the forecast.
+
+On fresh seeds 436000 and 437000, compare all three rules with a
+fourth that only shortens an existing native move. After at least
+one centered long view (same eight-unit limit), cap a single-pair
+move from the same pose on the very next long exposure to 33 units.
+Leave holds unchanged. Check the same speed grid, warning and stop
+controls. Count how many early moves are still settling at the earliest
+shifted read and mode change. Compare matched tracking accuracy and
+overshoot as well as clearance. The rendered residual bank is reused.
