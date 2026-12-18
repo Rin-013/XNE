@@ -9,6 +9,11 @@ from .check_xh1_pupil import digitize, render
 from .check_xh1_pursuit import DISC, LAG, PAUSE_RULES, TIMES, follow, generated
 
 CASES = ("alone", "still", "stop", "turn", "cover", "twin", "early_cover", "late_twin")
+COVERS = {
+    "cover": range(8, 16), "twin": range(8, 16), "band": range(8, 16),
+    "early_cover": range(4, 16), "late_twin": range(4, 16), "late_band": range(4, 16),
+    "masked": range(9, 16), "arrival": range(4, 10),
+}
 OTHER = 864
 INITIAL = 1022
 
@@ -27,9 +32,7 @@ def offset(frame, sign):
 
 
 def hidden(case, frame):
-    if case in ("early_cover", "late_twin"):
-        return 3 < frame <= 15
-    return case in ("cover", "twin") and 7 < frame <= 15
+    return frame in COVERS.get(case, ())
 
 
 class DepthCheck:
@@ -52,6 +55,7 @@ class DepthCheck:
 
 class Selection:
     """Keep the first 64 by 48 template. Never learn from a replacement."""
+    accept = None
     def __init__(self):
         self.tracker = None
 
@@ -96,22 +100,25 @@ def scene(case, subject, other, sign, speed, duration=6):
 
     def views(frame, samples):
         dy = offset(frame, sign)
-        if hidden(case, frame):
+        covered = hidden(case, frame)
+        band = case in ("band", "masked") or (case == "late_band" and frame >= 10)
+        if covered and not band:
             twin = case == "twin" or (case == "late_twin" and frame >= 10)
             texture = subject if twin else other
             return image(texture, tuple(OTHER-x for _, x in samples), dy)
-        errors = tuple(target(case, t, speed, duration)-x for t, x in samples)
+        errors = tuple((OTHER if covered else target(case, t, speed, duration))-x for t, x in samples)
         if case == "alone":
             return image(subject, errors, dy)
         foreground = image(subject, errors)
-        result = image(other, tuple(OTHER-x for _, x in samples)).copy()
+        drift = sign*2*min(12, max(0, frame-3)) if case == "pan" else 0
+        result = image(other, tuple(OTHER-x for _, x in samples), drift).copy()
         result[:, 24+dy:72+dy] = foreground[:, 24:72]
         return result
     return views
 
 
 def trial(case, subject, other, seed, gain, *, sign=1, loss=False, speed=48, moving=None,
-          duration=6, loss_phase=None):
+          duration=6, loss_phase=None, selectors=None):
     """Same scene, optics and pixel noise across methods."""
     if loss_phase is not None and loss_phase not in range(4):
         raise ValueError("Invalid dropped frame phase")
@@ -119,10 +126,12 @@ def trial(case, subject, other, seed, gain, *, sign=1, loss=False, speed=48, mov
         loss_phase = seed % 4
     views = scene(case, subject, other, sign, speed, duration)
     methods = ("hold", "fixed", "tracked", "direct", "guard", "rejoin", "expire")
+    if selectors is not None:
+        methods = ("tracked", *selectors)
     for method in methods if moving is None else ("tracked", *moving):
         locations = {}
-        selector = Selection()
-        depth = None
+        selector = selectors[method]() if selectors and method in selectors else Selection()
+        depth = selector.accept
         if method in ("guard", "rejoin", "expire"):
             depth = DepthCheck(expire=method == "expire")
         def read(frame, samples, *, preview_only=False):
@@ -153,10 +162,10 @@ def metrics(case, rows, steps, locations, sign, speed=48, duration=6):
     # One shared outbound ramp. Only score the return for the immediate turn.
     end = 4+duration
     ramp = range(end+1, end+duration+1) if case == "turn" else range(5, end+1)
-    sharp = sum(errors[i] <= 32 for i in ramp) if case in ("stop", "turn", "alone") else ""
+    sharp = sum(errors[i] <= 32 for i in ramp) if case in ("stop", "turn", "alone", "pan", "cross") else ""
     start = end+duration if case == "turn" else end
-    if case in ("cover", "early_cover", "twin", "late_twin"):
-        start = 16
+    if case in COVERS:
+        start = COVERS[case].stop
     reacquired = next((i-start for i in range(start, len(rows)-2) if max(errors[i:i+3]) <= 32), None)
     near_other = 0 if case == "alone" else sum(abs(x-OTHER) <= 32 and abs(target(case, i, speed, duration)-OTHER) > 64
                      for i, (_, x) in enumerate(rows))
