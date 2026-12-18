@@ -6375,3 +6375,20 @@ textures from 405000 in both directions. Include a new control with
 only 16 units of error on the last exposure. Also test the same noise
 scaled from the two private renders. An added false move, lost
 recovery or increase in hunting keeps the new rule experimental.
+
+### Checking both ends of the retry
+
+The latest-only check added no moves on the stale controls, yet
+reversals at contrast 8 cost 39 more missed frames on generated noise
+and 26 more with rendered noise. Many extra moves launched after five
+or six periods with a six-frame estimate of only 65–120 units. A
+correct direction at launch did not guarantee a useful destination.
+
+Try one further restriction on extra moves. Build the same template
+from only the middle four pairs. Independently require both the oldest
+and newest pairs to pass the brightness and signed-gradient checks
+against it, at the same thresholds. The original six-frame estimate
+still supplies the distance. On the two exploratory sets this variant
+held both stops on four rather than two faint reversal trials. Freeze
+the three-way comparison before adding 5000 to each of the five
+previous seeds. Reuse the public textures and rendered noise source.
