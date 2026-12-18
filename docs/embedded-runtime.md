@@ -218,7 +218,8 @@ follows from this check.
 ### Freestanding ARM link
 
 The [link check](../tools/check_arm_link.py) compiles the five-slot fit,
-contrast fit, paired-view matcher, FocusNet kernel, observer and selector for the Cortex-A7 test
+contrast fit, paired-view matcher, predictive controller, FocusNet
+kernel, observer and selector for the Cortex-A7 test
 profile. It links all functions with no startup code or support libraries
 and rejects undefined symbols. The temporary ELF has no runnable entry
 point. The linker uses its own default layout. No X-H1 memory map,
@@ -973,3 +974,67 @@ bytes including 1,240 bytes below the caller. The full freestanding
 link passed without runtime helpers. Fine correction and forecasting
 still run on the host. Subject identity, signal availability, execution
 deadlines, memory headroom and safe recovery remain unverified on the X-H1.
+
+### Predictive tracking on ARM
+
+At `28cc547`, the [C controller](../runtime/pursuit.c) closes the
+focus loop in the settled six-frame experiment. Each proposal drives
+the virtual lens, which changes the next simulated exposure. The host
+still owns exposure timing, trajectory simulation and the release
+cutoff. There is no camera interface.
+
+Run the native comparison with a host C compiler, NumPy and Pillow.
+The command reports strict, six-frame Python and integer results on
+the same scenes. Add `--loss` to drop one exposure in four.
+
+```sh
+.venv/bin/python -m tools.check_xh1_integration --integer --seed 355000
+.venv/bin/python -m unittest discover -s tests -p test_phase.py -v
+```
+
+The fine check fits the signed brightness difference to the horizontal
+gradient separately in each half. It requires two consistent readings
+on consecutive frames at the same pose. On seeds 371000–371015 it
+matched Python on 4,500 estimates and 1,324 rejections. The velocity
+estimate uses the original target before fine correction. Combined
+readings clear velocity history.
+
+The controller represents positions in Q19 virtual units. For a target
+receding faster than 16 units per period, cap speed v at 64 and project
+to the launch time to obtain gap g. For the virtual acceleration of 360,
+the predicted distance is g + v(v + √(v² + 360g))/180, limited to
+available travel and 256 units. Simulation constants do not establish
+physical lens limits.
+
+The local Unicorn test ran the freestanding ARM build on the same
+four replay sets as the streaming experiment. A local adapter compared
+the returned observation count and signed proposal with native C at
+each call. Only the emulated result drove the next virtual exposure.
+All 26,284 calls matched and returned with the stack restored within
+the test cutoff of two million instructions per call. All 576 trial
+scores matched Python.
+
+| Input | Trials | Calls | Virtual moves | Reversals |
+|---|---:|---:|---:|---:|
+| Generated | 128 | 5,835 | 209 | 29 |
+| Local noise samples | 128 | 5,789 | 239 | 29 |
+| Dropped exposures | 128 | 5,906 | 171 | 20 |
+| Public textures | 192 | 8,754 | 324 | 43 |
+
+On 256 additional native runs at normal and low gain, seeds
+373000–373015, all 560 moves matched Python in launch time and
+direction. Endpoint differences stayed below 0.000007 virtual units.
+The [faint-target limitations](evaluation.md#faint-target-results)
+remain. For example, on the local noise samples the six-frame method
+held 65 of 256 return frames in tolerance versus 72 for strict matching.
+
+The [ARM self-test](../tests/arm_pursuit.c) uses the same `stream.h`
+as above with entry `xne_test_pursuit`. It covers fine confirmation,
+both travel directions, subject changes, missing data, travel limits and
+combined readings. It returned zero after 19,512,154 instructions.
+Observed stack depth including the test was 38,312 bytes, of which
+1,312 were below the caller. The state occupied 30,768 bytes and the
+input 6,144 bytes. Soft-float ARM code used 1,904 bytes for pursuit
+and 4,648 for phase. These are sampled resource measurements. Late
+results, interrupted state updates, stock fallback and recovery still
+need independent checks before any consideration of deployment.

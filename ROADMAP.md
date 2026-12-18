@@ -354,8 +354,12 @@ Only offline work is currently authorized.
   Check the latest signal before using five earlier rejections. The
   tracker matched Python on 26,284 observations. The test required
   34.3% fewer emulated instructions after changing the inner loop.
-- [ ] Bound storage and execution time for the complete tracking loop,
-  including fine correction, forecasting, deadlines and fallback.
+- [x] [Run predictive tracking in the ARM simulation](docs/embedded-runtime.md#predictive-tracking-on-arm).
+  The controller drove 943 virtual moves in 576 trials, preserving the
+  Python scores and the known losses after some direction changes.
+- [ ] Test the controller with late and interrupted results, independent
+  fallback and fresh observations after recovery. Bound storage and
+  execution time for the complete tracking loop.
   Actual signal access, calibration and target resources remain unknown.
 - [x] [Interrupt the ARM selector during replay](docs/embedded-runtime.md#interrupting-the-arm-selector).
   An independent Mac process kept the guest position at 254 interruption
