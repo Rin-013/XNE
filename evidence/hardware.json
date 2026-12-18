@@ -107,6 +107,12 @@
     "lens_firmware": null,
     "measurement": "30 paired 6000 x 4000 JPEGs and 1920 x 1280 RAF previews. All pairs decode and have FocusPixel coordinates within two preview pixels per axis after orientation and scaling. No EXIF SubjectDistance. RAFData 0x2550 was zero throughout. The word at 0x20e4 varied for every exposure.",
     "capture_tags": "30 single-frame AF-S exposures. 23 blur warnings and zero focus warnings.",
+    "additional_bursts": {
+      "source": "Second set of private X-H1 2.15 JPEG and RAF pairs with the same reported lens. Read locally.",
+      "measurement": "22 exposures in six consecutive sequences of two to five frames. Matching JPEG and RAF preview tags indicate AF-S, Continuous Low, 1/1000 s and f/2. Seventeen exposures report ISO 6400 and five report ISO 200.",
+      "confidence": "SequenceNumber starts at one in each group. Drive and focus modes follow ExifTool interpretation. Actual cadence, lens motion, optical lock and AF-C performance remain unmeasured.",
+      "reproduction": "docs/stacking.md#handheld-denoising"
+    },
     "interpretation_source": "https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm",
     "confidence": "Direct file measurements and third-party tag interpretation. No independent optical labels, focus bracket, AF-C run, measured lens travel or AF timing. Files and individual results remain private.",
     "reproduction": "docs/burst.md#paired-x-h1-files"

@@ -89,8 +89,10 @@ and NumPy in the project venv, run
 .venv/bin/python -m xne.stack --denoise path/to/burst/*.JPG -o cleaner.png
 ```
 
-Use a new output filename. For small shifts, add `--align` to register
-the frames and crop to the overlap. Check edges and faint motion at
+Use a new output filename. For small shifts, add `--align`. For handheld
+shots with slight camera roll, use [`--handheld`](docs/stacking.md#handheld-denoising)
+in place of `--align`. It checks alignment across the frame and at the
+center before writing a cropped result. Check edges and faint motion at
 100% for double images. See [burst denoising](docs/stacking.md#burst-denoising)
 for measurements and limits. Everything runs locally on exported photos.
 

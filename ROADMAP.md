@@ -455,7 +455,10 @@ Only offline work is currently authorized.
   Measure detail, alignment, ghosting and resource use on synthetic inputs.
 - [x] [Denoise same-focus bursts](docs/stacking.md#burst-denoising) on the Mac.
   Static error dropped on all 32 generated bursts. Faint motion and
-  fixed column noise remain limitations. Real-photo quality is unverified.
+  fixed column noise remain limitations.
+- [x] [Test handheld denoising](docs/stacking.md#handheld-denoising) on
+  six X-H1 2.15 bursts. One complete burst passed alignment. Flat areas
+  showed less high-frequency variation. Fine detail needs independent review.
 - [ ] Test exposure assistance, denoising, HDR and focus stacking on
   existing captures. Check fine detail, motion artifacts and processing cost.
 - [ ] Evaluate automated bracketing and stabilization only if the required

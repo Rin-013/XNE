@@ -229,3 +229,75 @@ matched prior outputs.
 .venv/bin/python -m tools.check_denoise > artifacts/denoise.csv
 cmp artifacts/denoise.csv evidence/burst-denoise.csv
 ```
+
+### Handheld denoising
+
+Use a sharp reference first and keep one shot per exposure. This Mac
+option takes JPEG or opaque 8-bit PNG files. Keep the same focus, exposure
+and white balance. Use it only for a mostly static scene.
+
+```sh
+.venv/bin/python -m xne.stack --denoise --handheld path/to/burst/*.JPG -o handheld.png
+```
+
+XNE estimates translation, rotation and uniform scale on a 7 × 7 grid,
+then refines the fit at higher resolution. At least six matches must
+agree across the frame. A separate grid checks alignment between these
+positions. At least 80% of its usable matches must land within 1.5
+original pixels. A full-resolution center patch must also match within
+1.5 pixels. This checks the image center even when the recorded focus
+point lies elsewhere. The result uses the common interior of all frames.
+
+If any frame fails, the command reports its position and writes no
+image. A plain wall, repeating patterns or movement can defeat the
+checks. The motion mask can still miss faint changes or preserve noise.
+Inspect off-center subjects and fine edges for smearing or doubling.
+Keep the originals. To undo the operation, discard the new PNG.
+
+#### X-H1 capture check
+
+Six private bursts contained 22 JPEG and RAF pairs from an X-H1 reporting
+2.15 with the XF90mmF2 R LM WR. The [Fujifilm tag definitions](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm)
+indicated continuous low drive and AF-S. Sequence numbers restarted at
+one for each group. This records a setting and file order. No AF-C
+response or frame rate was measured.
+
+Use the JPEGs only. Start tracking at the recorded point with a 400-pixel
+box. Select the top low-light detail score among matches, or the first
+frame if the tracker cannot start. Test every other frame against this
+reference. Five complete bursts failed alignment. In one, two frames
+passed the distributed check despite local shifts exceeding ten pixels
+near the subject. This motivated the center check. These files informed
+development and are unsuitable for independent validation.
+
+One four-shot ISO 6400 burst passed. The second shot anchored a
+5892 × 3956 PNG. The motion mask used multiple samples at 85.6% of
+output pixels, including all four samples at 63.3%. The M2 took
+5.74 seconds including PNG encoding, with peak process memory of
+1,323 MiB. The output had no EXIF and matched the source ICC profile
+field. The inputs retained their sizes and modification times.
+
+Compare the reference and result over their common crop. In 100 × 100
+tiles, measure the standard deviation of luminance minus a radius-1.2
+Gaussian blur. Group tiles by reference luminance variation after a
+radius-4 blur. The median residual fell from 3.83 to 1.75 in the
+quietest quarter and from 4.71 to 4.03 in the most textured quarter.
+This includes detail as well as noise. There is no clean reference
+for this scene or independent sharpness grade.
+
+#### Known-motion controls
+
+At `6f510bb` the [generated trials](../evidence/handheld-denoise.csv)
+used 16 five-frame bursts, seeds 418000–418015, 640 × 480 JPEGs,
+shifts up to 14 pixels per axis and rotations up to one degree. The
+median worst corner error per burst fell from 8.13 pixels with the
+original alignment to 0.19. The largest new error was 0.57. Median
+luminance RMS error against the clean first scene fell from 9.31
+to 4.64 on texture, 9.32 to 4.01 on stripes and 9.33 to 6.91 in a
+region containing both positions of a moving patch.
+
+```sh
+.venv/bin/python -m tools.check_handheld > artifacts/handheld.csv
+cmp artifacts/handheld.csv evidence/handheld-denoise.csv
+.venv/bin/python -m unittest tests.test_stack -v
+```
