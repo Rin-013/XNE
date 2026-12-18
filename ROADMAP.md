@@ -350,8 +350,12 @@ Only offline work is currently authorized.
 - [x] [Estimate virtual focus error from paired views on ARM](docs/embedded-runtime.md#paired-views-on-arm).
   The integer matcher passed the emulated tests. Mac replay preserved
   all four low-light reports. The views and lens scale are synthetic.
+- [x] [Stream low-light observations on ARM](docs/embedded-runtime.md#streaming-low-light-observations).
+  Check the latest signal before using five earlier rejections. The
+  tracker matched Python on 26,284 observations. The test required
+  34.3% fewer emulated instructions after changing the inner loop.
 - [ ] Bound storage and execution time for the complete tracking loop,
-  including the live signal check and rejection of stale observations.
+  including fine correction, forecasting, deadlines and fallback.
   Actual signal access, calibration and target resources remain unknown.
 - [x] [Interrupt the ARM selector during replay](docs/embedded-runtime.md#interrupting-the-arm-selector).
   An independent Mac process kept the guest position at 254 interruption

@@ -909,3 +909,67 @@ by the host before calling C.
 This sampled agreement preserves the existing tracking failures too.
 It establishes neither access to X-H1 paired views nor camera memory,
 timing or focus accuracy. The replay controller still runs in Python.
+
+### Streaming low-light observations
+
+At `ba1a88e` the [streaming observer](../runtime/phase.h) takes one
+settled synthetic pair at a time. It tries ordinary matching, then
+four-row pooling, then a strict check with the previous rejection.
+The last check can span a change in exposure. The six-frame retry
+requires five consecutive rejections at the same exposure, subject
+and settled lens position. The caller must identify the subject,
+advance the pose ID after any move and initialize a new session before
+frame numbers wrap. Gaps and invalid inputs break the history.
+
+Before retrying, the observer compares the latest left-minus-right
+signal with the five older pairs. It subtracts column means for each
+half independently and applies a separable 1, 2, 1 filter only to the
+older data. Both correlations must round positive and their mean must
+exceed 0.10. Scores near a rounding boundary can differ from Python.
+Combined estimates within 64 virtual units are suppressed. A combined
+result never contributes to velocity.
+
+In the [latest-frame challenge](../tests/test_xh1_faint.py) using
+seeds 359000–359015, the Mac C check agreed with Python on all 2,560
+windows. It rejected all 2,048 blank, reversed, refocused or shifted
+last frames. It also discarded 255 of 318 otherwise eligible corrections
+on unchanged scenes. This tradeoff limits recovery in low light.
+
+In the four replays above, the Mac C observer supplied the six-frame
+method's inputs to the Python controller. The strict control stayed
+in Python. Signed error, number of pairs used and rejection history
+length matched Python at all 26,284 observations. There were 12,012
+single-pair estimates, 28 two-pair estimates, 144 six-pair estimates
+and 14,100 abstentions. The four reports were unchanged, including
+the reversal losses. No six-frame retry succeeded with regular drops.
+
+For the [ARM stream test](../tests/arm_phase_stream.c), generate
+`stream.h` with `write_stream(folder)` from [test_phase.py](../tests/test_phase.py).
+Use the same soft-float build as above with entry `xne_test_stream`
+and 48 KiB of synthetic stack. The test reuses one input buffer and
+wraps the history before the final reading. Reversing just the lower
+half, skipping a frame or changing subject, pose or exposure prevented
+the six-frame result. Interrupted runs at 100 instructions failed the
+completion check. Address and undefined behavior sanitizers passed on
+the Mac. Run the host cases with
+`python -m unittest discover -s tests -p test_phase.py -v`.
+
+For a 44-pixel row the absolute dot product is bounded by 44 × 6120²,
+which fits a signed 32-bit integer. Updating 64-bit totals once per
+row per shift reduced the Unicorn test from 62,860,895 to 41,279,787
+instructions. These are counts for the same test with different
+accumulation orders. They provide no physical timing guarantee.
+
+| Sampled call | Original loop | Row accumulation |
+|---|---:|---:|
+| One pair | 789,668 | 460,541 |
+| Two pairs | 985,045 | 600,335 |
+| Six pairs | 1,544,756 | 1,101,943 |
+
+The optimized ARM phase object used 4,648 bytes of code. The tracker
+occupied 30,744 bytes including the five saved pairs. The input needed
+6,144 bytes. The test placed both on its stack and reached 38,208
+bytes including 1,240 bytes below the caller. The full freestanding
+link passed without runtime helpers. Fine correction and forecasting
+still run on the host. Subject identity, signal availability, execution
+deadlines, memory headroom and safe recovery remain unverified on the X-H1.
