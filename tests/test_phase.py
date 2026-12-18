@@ -115,7 +115,7 @@ class PhaseTests(unittest.TestCase):
             exe = folder / "phase"
             subprocess.run([cc, "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
                             "-DXNE_TEST_MAIN", "-Iruntime", "-I", folder,
-                            source, "runtime/phase.c", "-o", exe],
+                            source, "runtime/phase.c", "runtime/pursuit.c", "-o", exe],
                            cwd=ROOT, check=True)
             subprocess.run([*shlex.split(os.environ.get("XNE_RUNNER", "")), exe], check=True)
 
@@ -124,6 +124,31 @@ class PhaseTests(unittest.TestCase):
 
     def test_stream(self):
         self.compile_test("tests/arm_phase_stream.c", write_stream)
+
+    def test_pursuit(self):
+        self.compile_test("tests/arm_pursuit.c", write_stream)
+
+    def test_closed_loop(self):
+        if os.environ.get("XNE_RUNNER") or not shutil.which(os.environ.get("CC", "cc")):
+            self.skipTest("requires a native C compiler")
+        try:
+            import numpy as np
+            import PIL
+        except ImportError:
+            self.skipTest("no NumPy or Pillow")
+        from tools.check_xh1_integration import correlated, generated, trials, PROFILES, archived, drives, TIMES
+
+        seed, pair = next(generated(372000))
+        noise = correlated(seed+200)
+        noise *= 3/noise.std()
+        initial = {p: dict(archived(drives(p), {}))[TIMES.start] for p in PROFILES}
+        for image in pair:
+            for loss in (False, True):
+                results = {(m, p): scores for m, p, scores in
+                           trials(np.asarray(image, float), seed+100, noise, noise*.5,
+                                  initial, loss=loss, integer=True)}
+                for profile in PROFILES:
+                    self.assertEqual(results["integer", profile], results["six", profile])
 
     def test_stream_reference(self):
         from collections import deque

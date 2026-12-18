@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "phase.h"
+#include "phase_math.h"
 
 enum { ONE = 100000000, PIXEL = 1 << 24 };
 
@@ -9,34 +10,6 @@ static int normalize(uint64_t *p) {
     while (*p > UINT32_MAX) { *p >>= 2; --shift; }
     while (*p < (1u << 30)) { *p <<= 2; ++shift; }
     return shift;
-}
-
-static uint64_t root(uint64_t x) {
-    uint64_t r = 0;
-    for (uint64_t bit = 1ull << 62; bit; bit >>= 2) {
-        if (x >= r + bit) {
-            x -= r + bit;
-            r = (r >> 1) + bit;
-        } else r >>= 1;
-    }
-    return r;
-}
-
-/* Signed fractional division without floating point or a runtime helper.
-   The numerator magnitude is at most the denominator before rounding. */
-static int32_t fraction(int64_t num, uint64_t den, unsigned bits) {
-    uint64_t rem = num < 0 ? -num : num;
-    int32_t q = 0;
-    if (rem >= den) q = 1 << bits;
-    else {
-        for (unsigned i = 0; i < bits; ++i) {
-            rem <<= 1;
-            q <<= 1;
-            if (rem >= den) { rem -= den; ++q; }
-        }
-        if (2*rem > den || (2*rem == den && (q & 1))) ++q;
-    }
-    return num < 0 ? -q : q;
 }
 
 static int32_t correlation(int64_t xy, uint64_t xx, uint64_t yy, uint64_t minimum) {

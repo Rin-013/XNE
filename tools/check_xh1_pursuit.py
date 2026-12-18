@@ -118,12 +118,15 @@ def observe(pair, frame, position, duration, method, weak, rejected):
 
 
 def follow(initial, method, read, *, predict=True, accept=None, moving=None, capture="settled",
-           weak="never", integrate=False, anchor=False):
+           weak="never", integrate=False, anchor=False, controller=None):
     """A separate virtual lens starts at the last pre-motion position."""
     if weak not in ("never", "paired", "pooled", "six") or (weak != "never" and method != "temporal"):
         raise ValueError("Weak peaks require the temporal estimator")
     if capture != "settled" and capture not in PAUSE_RULES:
         raise ValueError("Unknown capture rule")
+    if controller is not None and (weak != "six" or not anchor or not predict or
+                                   capture != "settled" or moving is not None or accept is not None):
+        raise ValueError("External controller requires the settled six-frame experiment")
     steps, rows = [], []
     previous = check = None
     rejected = deque(maxlen=5 if weak == "six" else 1)
@@ -150,6 +153,13 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
         duration = .5 if integrate and (not last or frame-.5 >= last.ready) else .125
         midpoint = frame-duration/2
         pair = read(frame, exposure(frame, duration, position))
+        if controller is not None:
+            delta, _ = controller(frame, len(steps)+1, position, duration, pair)
+            if delta:
+                step = Step(frame+LAG, position, delta)
+                if step.ready <= (RELEASE-TIMES.start)/FRAME:
+                    steps.append(step)
+            continue
         error, used = observe(pair, frame, position, duration, method, weak, rejected)
         combined = used > 1
         if error is None or combined:
@@ -208,7 +218,7 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
 
 
 def run(texture, seed, profile, initial, method, *, gain=1., missing=None, sample=digitize,
-        weak="never", longer=None, anchor=False):
+        weak="never", longer=None, anchor=False, controller=None):
     import numpy as np
 
     cache = {}
@@ -233,7 +243,8 @@ def run(texture, seed, profile, initial, method, *, gain=1., missing=None, sampl
         # renderer knows the target, noise schedule and occlusion timing.
         sensor = longer if longer is not None and samples[0][0] < frame-.125 else sample
         return sensor(cache[errors], seed, frame, gain)
-    return follow(initial, method, read, weak=weak, integrate=longer is not None, anchor=anchor)
+    return follow(initial, method, read, weak=weak, integrate=longer is not None, anchor=anchor,
+                  controller=controller)
 
 
 def summary(rows, profile):

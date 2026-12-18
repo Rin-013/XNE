@@ -9,7 +9,7 @@ from .check_xh1_dim import (FRAME, LAG, PROFILES, RETURN, TIMES, archived, drive
 from .check_xh1_residuals import correlated, read_pair, samples
 
 
-def trials(texture, seed, noise, quieter, initial, *, loss=False, faint=False):
+def trials(texture, seed, noise, quieter, initial, *, loss=False, faint=False, integer=False):
     short = samples(noise, seed, False)
     # Four times the integration, equal output brightness, hypothetical
     # twofold improvement in signal to noise. Index the same native blocks.
@@ -23,14 +23,18 @@ def trials(texture, seed, noise, quieter, initial, *, loss=False, faint=False):
         ("both", "paired", long, True),
         ("strict", "never", long, True),
     )
-    if faint:
+    if faint or integer:
         methods = (("strict", "never", long, True), ("six", "six", long, True))
+    if integer:
+        from .integer_pursuit import IntegerPursuit
+        methods += (("integer", "six", long, True),)
     for name, weak, longer, anchor in methods:
         prefix = None
         for profile in PROFILES:
             rows, steps = run(texture, seed, profile, initial[profile], "temporal",
                               gain=.125, missing=seed % 4 if loss else None,
-                              sample=short, weak=weak, longer=longer, anchor=anchor)
+                              sample=short, weak=weak, longer=longer, anchor=anchor,
+                              controller=IntegerPursuit() if name == "integer" else None)
             if profile in ("move", "reverse"):
                 # Exposures through the start of the return leg are identical.
                 # Include decisions made on that last exposure, even if launched later.
@@ -54,7 +58,7 @@ def scenes(start, public):
                 yield start+2*index+part, "public", image.convert("L")
 
 
-def report(noise, start, loss, output, *, public=None, faint=False):
+def report(noise, start, loss, output, *, public=None, faint=False, integer=False):
     import numpy as np
 
     writer = csv.writer(output, lineterminator="\n")
@@ -66,7 +70,7 @@ def report(noise, start, loss, output, *, public=None, faint=False):
     for texture, contrast, image in scenes(start, public):
         seed = texture+100
         for method, profile, scores in trials(np.asarray(image, float), seed, noise, quieter, initial,
-                                              loss=loss, faint=faint):
+                                              loss=loss, faint=faint, integer=integer):
             writer.writerow((texture, contrast, seed % 4 if loss else "", profile, method, *scores))
 
 
@@ -77,8 +81,11 @@ if __name__ == "__main__":
     parser.add_argument("--public", type=Path, help="use textures from the two verified public X-H1 RAF previews")
     parser.add_argument("--loss", action="store_true", help="drop one exposure in four")
     parser.add_argument("--faint", action="store_true", help="compare strict matching with a six-frame retry")
+    parser.add_argument("--integer", action="store_true",
+                        help="compare strict and six-frame tracking with the native integer controller")
     args = parser.parse_args()
     if len(args.renders) not in (0, 2):
         parser.error("supply two renders or none")
     bank = read_pair(args.renders) if args.renders else correlated(args.seed+200)
-    report(bank, args.seed, args.loss, sys.stdout, public=args.public, faint=args.faint)
+    report(bank, args.seed, args.loss, sys.stdout, public=args.public, faint=args.faint,
+           integer=args.integer)
