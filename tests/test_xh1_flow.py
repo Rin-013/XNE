@@ -4,9 +4,9 @@ import shutil
 import unittest
 from unittest.mock import patch
 
-from tools.check_xh1_flow import Flow, UNIT, aim, departure
+from tools.check_xh1_flow import Flow, Preview, UNIT, aim, continuing, departure
 from tools.check_xh1_integration import FRAME, MOVE, moving_scores
-from tools.xh1_loop import MAX_STEP, UPPER
+from tools.xh1_loop import LAG, MAX_STEP, Step, UPPER
 
 try:
     import numpy as np
@@ -49,6 +49,14 @@ class FlowTests(unittest.TestCase):
         for sign in (-1, 1):
             pairs = [shifted(sign*d) for d in (0, .5, 1)]
             np.testing.assert_allclose(departure(pairs), [sign*8*UNIT, sign*4*UNIT])
+            fit = departure(pairs)
+            travel = sign*4*UNIT
+            moving = shifted(sign)
+            stopped = shifted(sign*.625)
+            self.assertTrue(continuing(pairs, fit, travel, moving))
+            self.assertFalse(continuing(pairs, fit, travel, stopped))
+            moving[:, 24:] = stopped[:, 24:]
+            self.assertFalse(continuing(pairs, fit, travel, moving))
             self.assertIsNone(departure(pairs[::-1]))
             self.assertIsNone(departure([pairs[2]]*3))
             self.assertIsNone(departure([np.roll(pairs[0], i, axis=2) for i in range(3)]))
@@ -78,6 +86,38 @@ class FlowTests(unittest.TestCase):
                 self.assertEqual(len(tracker.pairs), expected)
             fit.assert_not_called()
 
+    @unittest.skipUnless(np, "requires NumPy")
+    def test_preview_is_one_use_and_cannot_update_settled_history(self):
+        pair = np.zeros((2, 48, 64), dtype=np.uint8)
+        blank = np.random.default_rng(441).integers(12, 21, pair.shape, dtype=np.uint8)
+        for sign in (-1, 1):
+            for preview in (None, pair, blank):
+                with patch("tools.check_xh1_flow.IntegerPursuit") as worker, \
+                     patch("tools.check_xh1_flow.departure", side_effect=[None, None, (sign*96, sign*48)]):
+                    worker.return_value.return_value = (0, 0)
+                    tracker = Preview("preview")
+                    for frame in (1, 2, 3):
+                        delta, used = tracker(frame, 1, 1024, .5, pair)
+                    self.assertEqual((delta, used), (sign*128, 3))
+                    first = Step(3+LAG, 1024, delta)
+                    seen = []
+
+                    def read(frame, points):
+                        seen.append(frame)
+                        self.assertEqual(len(points), 8)
+                        for time, position in points:
+                            self.assertTrue(3.5 < time < 4)
+                            self.assertEqual(position, first.sample(time)[0])
+                        return preview
+
+                    self.assertIs(tracker.update_move(first, 4, read), first)
+                    self.assertIs(tracker.update_move(first, 4, read), first)
+                    self.assertEqual(seen, [4])
+                    self.assertEqual(tracker.decisions, [4])
+                    self.assertFalse(tracker.pairs)
+                    self.assertIsNone(tracker.history)
+                    self.assertEqual(tracker.native.call_count, 3)
+
     @unittest.skipUnless(np is not None and not os.environ.get("XNE_RUNNER") and
                          shutil.which(os.environ.get("CC", "cc")), "requires NumPy and native C")
     def test_matched_departure_and_unseen_return(self):
@@ -105,3 +145,14 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(early, stopped_early)
         self.assertEqual(moving[-2], 1)
         self.assertEqual(stopped[-2], 0)
+
+        texture = np.asarray(dict(generated(426000))[426000][1], float)
+        noise = correlated(426200)
+        noise *= 3/noise.std()
+        args = texture, 426100, noise, "preview", 60
+        early, moving = challenge(*args, preview=True)
+        other, stopped = challenge(*args, stop=True, preview=True)
+        self.assertTrue(early)
+        self.assertEqual(early, other)
+        self.assertEqual(moving[-2:], (1, 1))
+        self.assertEqual(stopped[-2:], (1, 0))

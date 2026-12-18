@@ -1,14 +1,17 @@
 """Early departure estimates for the Mac paired-view simulator only."""
 from collections import deque
 from functools import lru_cache
+from statistics import mean
 
-from .check_xh1_probe import intercept
+from .check_xh1_moving import Extension, Moving
+from .check_xh1_probe import exposure, intercept
 from .check_xh1_pupil import valid_pair
 from .check_xh1_pursuit import DISC, SEPARATION
 from .integer_pursuit import IntegerPursuit
 from .xh1_loop import LAG, MAX_STEP, Step, UPPER
 
 RULES = ("six", "direct", "arrival", "later", "midpoint")
+PREVIEW = ("direct", "midpoint", "cap", "extend", "preview")
 # The distance and velocity grid use eighths of a pixel of disparity.
 UNIT = 1/(8*DISC*SEPARATION)
 
@@ -31,16 +34,22 @@ def _grid():
     return i, j, phase, lag+limit
 
 
-def _fit(pairs):
-    """Score constant velocities by the mean of 15 normalized correlations."""
+def _spectra(pairs):
     import numpy as np
 
     # Keep the two independent halves separate. Omit the vertical DC bin
     # to reject fixed column offsets. Use both signs of vertical frequency.
-    images = np.stack(pairs).reshape(6, 2, 24, 64).astype(float)
+    images = np.stack(pairs).reshape(-1, 2, 24, 64).astype(float)
     images -= images.mean(axis=2, keepdims=True)
     z = np.fft.rfft2(images)[..., 1:21]
-    z = np.concatenate((z[:, :, 1:9], z[:, :, -8:]), axis=2)
+    return np.concatenate((z[:, :, 1:9], z[:, :, -8:]), axis=2)
+
+
+def _fit(pairs):
+    """Score constant velocities by the mean of 15 normalized correlations."""
+    import numpy as np
+
+    z = _spectra(pairs)
     i, j, phase, lookup = _grid()
     power = (abs(z)**2).sum(axis=(2, 3))
     cross = (z[i]*z[j].conj()).sum(axis=2)
@@ -54,6 +63,33 @@ def _fit(pairs):
 
     halves = np.array([peak(h) for h in scores])
     return halves, scores.max(axis=(1, 2)), peak(scores.mean(axis=0))
+
+
+def continuing(pairs, fit, travel, pair):
+    """Compare the new moving exposure to the same six prior views for both futures."""
+    import numpy as np
+
+    if len(pairs) != 3 or not valid_pair(pair) or not all(map(valid_pair, pairs)):
+        return False
+    z = _spectra((*pairs, pair))
+    z /= np.maximum(1., np.linalg.norm(z, axis=(2, 3), keepdims=True))
+    error, speed = fit
+    # Shift each half-pupil back to the same center. All exposures are
+    # half a period long. A stop at the last shutter close adds .25*speed.
+    omega = np.arange(1, 21)*(np.pi*DISC*SEPARATION/64)
+
+    def align(views, distances):
+        shift = np.outer(distances, [1, -1]).reshape(-1, 1, 1, 1)
+        return (views*np.exp(-1j*shift*omega)).mean(axis=0)
+
+    template = align(z[:6], error+speed*np.arange(-2, 1))
+
+    def score(elapsed):
+        now = align(z[6:], [error+elapsed*speed-travel])
+        return (now*template.conj()).real.sum(axis=(1, 2))
+
+    stop, moving = score(.25), score(1)
+    return bool(np.all((moving > stop) & (moving >= .12)))
 
 
 def departure(pairs):
@@ -136,15 +172,54 @@ class Flow:
         fit = departure(tuple(self.pairs))
         if fit is None:
             return 0, 0
-        distance = aim(self.rule, frame, position, *fit)
+        distance = self.forecast(frame, position, fit)
         if not distance:
             return 0, 0
         self.pairs.clear()
         self.extra += 1
         return distance, 3
 
+    def forecast(self, frame, position, fit):
+        return aim(self.rule, frame, position, *fit)
 
-def challenge(texture, seed, noise, rule, speed, *, stop=False, lateral=0):
+
+class Preview(Flow):
+    """Start short and optionally resume acceleration one period after launch."""
+    def __init__(self, rule):
+        if rule not in ("cap", "extend", "preview"):
+            raise ValueError("Unknown preview rule")
+        super().__init__("midpoint")
+        self.check = rule == "preview"
+        self.moving = Moving("short" if rule == "cap" else "always")
+        self.history = None
+        self.decisions = []
+
+    def forecast(self, frame, position, fit):
+        full = super().forecast(frame, position, fit)
+        if not full:
+            return 0
+        direct = aim("direct", frame, position, *fit)
+        first = self.moving.launch(Step(frame+LAG, position, direct),
+                                   Step(frame+LAG, position, full))
+        if self.check and self.moving.pending:
+            self.history = tuple(self.pairs), fit
+        return first.delta
+
+    def update_move(self, first, frame, read):
+        history, self.history = self.history, None
+        longer = self.moving.update(first, frame, read)
+        if self.moving.eligible > len(self.decisions):
+            self.decisions.append(frame)
+        if not self.check or longer is first:
+            return longer
+        points = exposure(frame, .5, None, first)
+        travel = mean(x-first.origin for _, x in points)
+        if history and continuing(*history, travel, read(frame, points)):
+            return longer
+        return first
+
+
+def challenge(texture, seed, noise, rule, speed, *, stop=False, lateral=0, preview=False):
     """Score the first eight samples. Only the renderer sees the trajectory."""
     import numpy as np
     from .check_xh1_pursuit import FRAME, MOVE, follow, render
@@ -152,7 +227,7 @@ def challenge(texture, seed, noise, rule, speed, *, stop=False, lateral=0):
 
     short = samples(noise, seed, False)
     long = samples(noise*.5, seed, False)
-    controller = Flow(rule)
+    controller = Flow(rule) if rule in RULES else Preview(rule)
 
     def target(frame):
         return 1024+speed*max(0, min(2 if stop else 8, frame-1))
@@ -170,41 +245,62 @@ def challenge(texture, seed, noise, rule, speed, *, stop=False, lateral=0):
     rows, steps = follow(1022, "temporal", read, weak="six", integrate=True,
                          anchor=True, controller=controller)
     errors = [abs(x-target(i)) for i, (t, x) in enumerate(rows) if MOVE < t <= MOVE+8*FRAME]
-    early = [s for s in steps if s.start <= 3+LAG]
+    # An extension decided from frame four was unknown at frame three.
+    early = [s.first if isinstance(s, Extension) and s.decision > 3+LAG else s
+             for s in steps if s.start <= 3+LAG]
     hold = int(any(max(errors[i:i+3]) <= 32 for i in range(5)))
-    return early, (len(steps), controller.extra, len(early), sum(errors), hold, errors[-1])
+    scores = (len(steps), controller.extra, len(early), sum(errors), hold, errors[-1])
+    if preview:
+        decisions = controller.decisions if isinstance(controller, Preview) else []
+        extended = [int(s.start)+1 for s in steps if isinstance(s, Extension)]
+        # Include between-frame endpoints. Overshoot is relative to the
+        # stopped subject in the direction it was travelling.
+        excess = ""
+        if stop:
+            sign = 1 if speed > 0 else -1
+            excess = round(max([0]+[sign*(s.origin+s.delta-target(3)) for s in steps]), 4)
+        scores += (len(decisions), len(extended), excess, int(max(errors[-3:]) <= 32),
+                   int(4 in decisions), int(4 in extended))
+    return early, scores
 
 
-def controls(start, output):
+def controls(start, output, *, preview=False, renders=()):
     import csv
     import numpy as np
     from .check_xh1_pursuit import generated
-    from .check_xh1_residuals import correlated
+    from .check_xh1_residuals import correlated, read_pair
 
-    noise = correlated(start+200)
+    noise = read_pair(renders) if renders else correlated(start+200)
     noise *= 3/noise.std()
     writer = csv.writer(output, lineterminator="\n")
-    writer.writerow(("seed", "rule", "speed", "stop", "lateral", "moves", "extra",
-                     "early_moves", "error", "hold", "last"))
+    header = ("seed", "rule", "speed", "stop", "lateral", "moves", "extra",
+              "early_moves", "error", "hold", "last")
+    if preview:
+        header += ("eligible", "extended", "overshoot", "final_three", "paired", "paired_extended")
+    writer.writerow(header)
     for seed, (_, faint) in generated(start):
-        for rule in RULES:
+        for rule in PREVIEW if preview else RULES:
             args = np.asarray(faint, float), seed+100, noise, rule
             for speed in (-64, -60, -52, -48, -44, -36, -32, 32, 36, 44, 48, 52, 60, 64):
-                first, moving = challenge(*args, speed)
-                second, stopped = challenge(*args, speed, stop=True)
-                if first != second:
+                first, moving = challenge(*args, speed, preview=preview)
+                second, stopped = challenge(*args, speed, stop=True, preview=preview)
+                if first != second or (preview and moving[-2] != stopped[-2]):
                     raise ValueError("Prediction anticipated an unobserved stop")
                 writer.writerow((seed, rule, speed, 0, 0, *moving))
                 writer.writerow((seed, rule, speed, 1, 0, *stopped))
             for shift in (-2, -1, 0, 1, 2):
-                _, scores = challenge(*args, 0, lateral=shift)
+                _, scores = challenge(*args, 0, lateral=shift, preview=preview)
                 writer.writerow((seed, rule, 0, 0, shift, *scores))
 
 
 if __name__ == "__main__":
     import argparse
+    from pathlib import Path
     import sys
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=421000)
-    controls(parser.parse_args().seed, sys.stdout)
+    parser.add_argument("--preview", action="store_true", help="test a moving half-period exposure")
+    parser.add_argument("--renders", type=Path, nargs=2, help="two local TIFFs for noise patterns")
+    args = parser.parse_args()
+    controls(args.seed, sys.stdout, preview=args.preview, renders=args.renders)

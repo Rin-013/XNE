@@ -170,6 +170,8 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
                                    capture != "settled" or moving is not None or accept is not None):
         raise ValueError("External controller requires the settled six-frame experiment")
     steps, rows = [], []
+    # A settled controller may also own a separate in-flight observation.
+    update = moving.update if moving is not None else getattr(controller, "update_move", None)
     previous = check = None
     rejected = deque(maxlen=5 if weak in RETRIES else 1)
     pending_turn = None
@@ -179,8 +181,8 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
         last = steps[-1] if steps else None
         position = last.sample(frame)[0] if last else initial
         rows.append((tick, round(position)))
-        if moving is not None and last and frame == int(last.start)+1:
-            revised = moving.update(last, frame, read)
+        if update is not None and last and frame == int(last.start)+1:
+            revised = update(last, frame, read)
             if revised.ready <= (RELEASE-TIMES.start)/FRAME:
                 steps[-1] = last = revised
         # Optionally expose during the pause, but only after motion ends.
