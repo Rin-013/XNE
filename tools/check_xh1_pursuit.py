@@ -22,9 +22,9 @@ PAUSE_RULES = ("early", "isolate", "confirm", "defer", "bounded")
 TIMES = range(MOVE-FRAME, RELEASE, FRAME)
 
 
-def estimate(pair, scale, *, refine, pool=False, center=False, prior=None):
+def estimate(pair, scale, *, refine, pool=False, center=False, prior=None, sensitive=False):
     """Approximate one pixel of disparity by the separation of pupil centroids."""
-    shifts = disparity(pair, refine=refine, pool=pool, center=center, prior=prior)
+    shifts = disparity(pair, refine=refine, pool=pool, center=center, prior=prior, sensitive=sensitive)
     if shifts is None or abs(shifts[0]-shifts[1]) > (.5 if refine else 1):
         return None
     return round(sum(shifts)/2 / (scale * SEPARATION))
@@ -50,8 +50,11 @@ def residual(pair, *, center=False):
     return round(float(estimates.mean()))
 
 
-def follow(initial, method, read, *, predict=True, accept=None, moving=None, capture="settled"):
+def follow(initial, method, read, *, predict=True, accept=None, moving=None, capture="settled",
+           weak="never"):
     """A separate virtual lens starts at the last pre-motion position."""
+    if weak not in ("never", "paired", "pooled") or (weak != "never" and method != "temporal"):
+        raise ValueError("Weak peaks require the temporal estimator")
     if capture != "settled" and capture not in PAUSE_RULES:
         raise ValueError("Unknown capture rule")
     steps, rows = [], []
@@ -80,7 +83,7 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
         if method in DENOISE:
             error = estimate(pair, scale, refine=True, center=center)
             if error is None:
-                error = estimate(pair, scale, refine=True, pool=True, center=center)
+                error = estimate(pair, scale, refine=True, pool=True, center=center, sensitive=weak == "pooled")
         else:
             error = estimate(pair, scale, refine=method in ("fraction", "lead", "settled"))
         combined = False
@@ -90,7 +93,8 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
                 rejected = None
                 continue
             if rejected is not None and rejected[0] == frame-1:
-                error = estimate(pair, scale, refine=True, center=True, pool=True, prior=rejected[1])
+                error = estimate(pair, scale, refine=True, center=True, pool=True, prior=rejected[1],
+                                 sensitive=weak != "never")
             if error is None or abs(error) <= 64:
                 rejected = frame, pair.copy()
                 continue
@@ -143,7 +147,8 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
     return rows, steps
 
 
-def run(texture, seed, profile, initial, method, *, gain=1., missing=None):
+def run(texture, seed, profile, initial, method, *, gain=1., missing=None, sample=digitize,
+        weak="never"):
     import numpy as np
 
     cache = {}
@@ -164,8 +169,8 @@ def run(texture, seed, profile, initial, method, *, gain=1., missing=None):
                 raise ValueError("Occlusion boundary inside exposure")
             else:
                 cache[errors] = render(texture, errors, scale=SCALES[method])
-        return digitize(cache[errors], seed, frame, gain)
-    return follow(initial, method, read)
+        return sample(cache[errors], seed, frame, gain)
+    return follow(initial, method, read, weak=weak)
 
 
 def summary(rows, profile):

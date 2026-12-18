@@ -17,7 +17,7 @@ def valid_pair(pair):
     return isinstance(pair, np.ndarray) and pair.shape == (2, 48, 64) and pair.dtype == np.uint8
 
 
-def disparity(pair, *, refine=False, pool=False, center=False, prior=None):
+def disparity(pair, *, refine=False, pool=False, center=False, prior=None, sensitive=False):
     """Require an unambiguous horizontal shift in both halves of a pair of views."""
     import numpy as np
 
@@ -47,7 +47,8 @@ def disparity(pair, *, refine=False, pool=False, center=False, prior=None):
     for row in np.array(scores).T:
         peak = int(row.argmax())
         others = [v for j, v in enumerate(row) if abs(j-peak) >= 2 or (not refine and j == 8)]
-        if peak in (0, 16) or row[peak] < .55 or row[peak]-max(others) < .12:
+        floor = .35 if sensitive and pool and center else .55
+        if peak in (0, 16) or row[peak] < floor or row[peak]-max(others) < .12:
             return None
         offset = 0
         if refine:
