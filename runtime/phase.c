@@ -83,37 +83,48 @@ static int match(const uint8_t *const views[], unsigned base, unsigned n,
                 }
             }
         }
-        for (unsigned x = 8; x < 52; ++x)
-            xx += line[0][x]*line[0][x];
+        /* Each pooled row sum fits in int32_t (44*6120^2).
+           Compute the first lag and both powers in one pass. */
+        int32_t left = 0, right = 0, dot = 0;
 #ifdef __ARM_FEATURE_SIMD32
-        /* Signed dual multiply-add consumes two adjacent samples.
-           Pack both parities of the shifted view for odd lags too. */
         int16x2_t a[22], b[59];
-        for (unsigned i = 0; i < 22; ++i) a[i] = pack(line[0]+8+2*i);
         for (unsigned i = 0; i < 59; ++i) b[i] = pack(line[1]+i);
-#endif
-        /* Each row fits in signed 32 bits (44*6120^2). Accumulate
-           locally so we only update the wide totals once per lag. */
-        for (unsigned k = 0; k < 17; ++k) {
-            int32_t dot = 0, power = 0;
-#ifdef __ARM_FEATURE_SIMD32
-            for (unsigned x = 0; x < 44; x += 22) {
-                for (unsigned j = x; j < x+22; j += 2) {
-                    dot = __smlad(a[j/2], b[j+k], dot);
-                    power = __smlad(b[j+k], b[j+k], power);
-                }
-            }
+        for (unsigned i = 0; i < 22; ++i) {
+            a[i] = pack(line[0]+8+2*i);
+            left = __smlad(a[i], a[i], left);
+            right = __smlad(b[2*i], b[2*i], right);
+            dot = __smlad(a[i], b[2*i], dot);
+        }
 #else
-            for (unsigned x = 0; x < 44; x += 4) {
-                for (unsigned j = x; j < x+4; ++j) {
-                    int b = line[1][j+k];
-                    dot += line[0][j+8]*b;
-                    power += b*b;
-                }
-            }
+        for (unsigned i = 0; i < 44; ++i) {
+            int a = line[0][i+8], b = line[1][i];
+            left += a*a;
+            right += b*b;
+            dot += a*b;
+        }
 #endif
-            xy[k] += dot;
-            yy[k] += power;
+        xx += left;
+        xy[0] += dot;
+        yy[0] += right;
+        /* Consecutive lags share 43 of 44 right-hand samples. */
+        for (unsigned k = 1; k < 17; ++k) {
+            int out = line[1][k-1], in = line[1][k+43];
+            right += in*in - out*out;
+            yy[k] += right;
+        }
+        /* Reuse each left sample for eight lags, including odd shifts. */
+        for (unsigned k = 1; k < 17; k += 8) {
+            int32_t dots[8] = {0};
+#ifdef __ARM_FEATURE_SIMD32
+            for (unsigned i = 0; i < 22; ++i)
+                for (unsigned j = 0; j < 8; ++j)
+                    dots[j] = __smlad(a[i], b[2*i+k+j], dots[j]);
+#else
+            for (unsigned i = 0; i < 44; ++i)
+                for (unsigned j = 0; j < 8; ++j)
+                    dots[j] += line[0][i+8]*line[1][i+k+j];
+#endif
+            for (unsigned j = 0; j < 8; ++j) xy[k+j] += dots[j];
         }
     }
     xx *= rows;

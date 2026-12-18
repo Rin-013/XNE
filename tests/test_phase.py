@@ -45,6 +45,15 @@ def vectors():
     yield impulse(1, 1, 1)+bytes(PAIR), 0, 0, None
     yield impulse(-1, -1)*2, 1, 0, -103
     yield impulse(1, 1)*6, 1, 1, 103
+    # A right-only feature at x=0 leaves the 44-column window at lag -7.
+    # At x=62 its four-pixel difference enters at +7, weakening the peak.
+    for lag, x, strict in ((-7, 0, -724), (7, 62, None)):
+        pair = impulse(lag, lag)
+        for row in (5, 29):
+            pair[PAIR//2+row*64+x] = 48
+        yield pair, 0, 0, strict
+        yield pair*6, 1, 0, strict
+        yield pair*6, 1, 1, 724 if lag > 0 else -724
     # An adjacent score too small to compete still shifts the fitted peak.
     # Test both signs and both sides of the peak in each matching mode.
     for side in (-1, 1):
