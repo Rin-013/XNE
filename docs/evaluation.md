@@ -6629,3 +6629,23 @@ deadline check. The control table separates signed speeds and shifts.
 .venv/bin/python -m tools.check_xh1_integration --flow --seed 425000 --loss
 .venv/bin/python -m tools.check_xh1_flow --seed 426000
 ```
+
+### Preview during a faint forecast
+
+Can a fresh view distinguish a stop from continuing motion before the
+virtual lens reaches the midpoint forecast? At the next frame plus
+the usual processing lag, even a 256-unit triangular move is already
+braking. Start with at most 32 units of lead beyond the direct estimate.
+Test keeping that cap, always extending to the original midpoint and
+extending only if a new half-period exposure favors continuation over
+a stop at the previous frame. Use the existing acceleration, dwell
+and release checks. Preserve the actual motion up to the decision.
+Compare against direct and uninterrupted midpoint on the same trials.
+
+Use 426000 for development. Reserve 427000 with generated noise and
+428000 with the local rendered differences for evaluation. Repeat
+the signed speed, sudden stop and lateral controls. Compare error
+and three-sample holds on continuing motion, overshoot and final
+three samples on stops. Report the extension rate for both futures.
+Keep the experiment off the default path if it sacrifices tracking
+or fails to distinguish the two futures.
