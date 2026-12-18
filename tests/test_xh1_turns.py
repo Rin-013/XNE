@@ -18,7 +18,7 @@ class TurnTests(unittest.TestCase):
             obs = {0: 41*sign, 1: 18*sign, 2: 93*sign}
             baseline = self.moves("settled", obs, predict=True)
             self.assertGreater(abs(self.moves("early", obs, predict=True)[1][1]), abs(baseline[1][1]))
-            for method in ("isolate", "confirm", "defer"):
+            for method in ("isolate", "confirm", "defer", "bounded"):
                 self.assertEqual(self.moves(method, obs, predict=True), baseline)
                 # A dropped image still invalidates the previous velocity.
                 self.assertEqual(self.moves(method, {0: 41*sign, 2: 93*sign}, predict=True)[1],
@@ -42,6 +42,19 @@ class TurnTests(unittest.TestCase):
             # Once reversed, the last reading asks to keep going in that direction.
             self.assertEqual(self.moves("defer", obs), [(0, 210), (4, -39), (5, -56)])
 
+    def test_pause_depth_limit_never_vetoes_the_next_settled_view(self):
+        for sign in (-1, 1):
+            first = sign*210
+            # Two elapsed frames allow a change of 2*64 plus 32.
+            self.assertEqual(self.moves("bounded", {0: first, 2: -160*sign}),
+                             [(0, first), (2, -160*sign)])
+            jump = {0: first, 2: -161*sign}
+            self.assertEqual(self.moves("bounded", jump), [(0, first)])
+            self.assertEqual(self.moves("bounded", {**jump, 3: -240*sign}, predict=True),
+                             [(0, first), (3, -240*sign)])
+            self.assertEqual(self.moves("bounded", {0: first, 2: 180*sign}),
+                             [(0, first), (2, 180*sign)])
+
     def test_dim_stop_regression(self):
         try:
             import numpy
@@ -57,5 +70,5 @@ class TurnTests(unittest.TestCase):
             self.assertTrue(all(frame % 4 != phase for frame in locations))
         self.assertEqual(results["early"], (774, [6, 8]))
         self.assertEqual(results["tracked"], (737, [6, 8, 16]))
-        for method in ("isolate", "confirm", "defer"):
+        for method in ("isolate", "confirm", "defer", "bounded"):
             self.assertEqual(results[method], results["tracked"])

@@ -18,7 +18,7 @@ ORIGINAL = tuple(SCALES)
 DENOISE = ("pooled", "centered", "temporal")
 SCALES.update(dict.fromkeys(DENOISE, DISC))
 PROFILES = ("fixed", "move", "reverse", "occluded")
-PAUSE_RULES = ("early", "isolate", "confirm", "defer")
+PAUSE_RULES = ("early", "isolate", "confirm", "defer", "bounded")
 TIMES = range(MOVE-FRAME, RELEASE, FRAME)
 
 
@@ -100,6 +100,13 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
         if accept is not None and not accept(frame, target):
             previous = check = None
             continue
+        # Do not accelerate a reversal on a depth jump during the pause.
+        # The next settled view is always eligible, even after a long gap.
+        if capture == "bounded" and in_pause and error*last.delta < 0:
+            if (combined or previous is None or
+                    abs(target-previous[1]) > 32+64*(frame-previous[0])):
+                previous = check = None
+                continue
         speed = 0 if previous is None else (target-previous[1])/(frame-previous[0])
         # A two-frame measurement never supplies velocity to a later forecast.
         if combined:
