@@ -1,5 +1,6 @@
 """Exercise the same synthetic paired views on a host or an ARM test runner."""
 import os
+from random import Random
 from pathlib import Path
 import shlex
 import shutil
@@ -82,23 +83,63 @@ def write_cases(folder, cases):
         print("};", file=out)
 
 
+def stream(seed, gain, count):
+    """Noisy four-row bands with two pixels of synthetic disparity."""
+    rng = Random(seed)
+    field = [[rng.randrange(-gain, gain+1) for _ in range(64)] for _ in range(12)]
+    for _ in range(count):
+        yield bytes(128 + field[y//4][x-lag] + rng.randrange(-48, 49)
+                    for lag in (0, 2) for y in range(48) for x in range(64))
+
+
+def write_stream(folder):
+    with (folder / "stream.h").open("w") as out:
+        for name, frames in (("bright", stream(1, 24, 3)), ("faint", stream(5, 12, 8))):
+            print(f"static const uint8_t {name}[][XNE_PAIR_BYTES] = {{", file=out)
+            for data in frames:
+                print("{", file=out)
+                for i in range(0, len(data), 64):
+                    print(",".join(map(str, data[i:i+64]))+",", file=out)
+                print("},", file=out)
+            print("};", file=out)
+
+
 class PhaseTests(unittest.TestCase):
-    def check_cases(self, cases):
+    def compile_test(self, source, prepare):
         cc = shutil.which(os.environ.get("CC", "cc"))
         if not cc:
             self.skipTest("no C compiler")
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            write_cases(folder, cases)
+            prepare(folder)
             exe = folder / "phase"
             subprocess.run([cc, "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
                             "-DXNE_TEST_MAIN", "-Iruntime", "-I", folder,
-                            "tests/arm_phase.c", "runtime/phase.c", "-o", exe],
+                            source, "runtime/phase.c", "-o", exe],
                            cwd=ROOT, check=True)
             subprocess.run([*shlex.split(os.environ.get("XNE_RUNNER", "")), exe], check=True)
 
     def test_phase(self):
-        self.check_cases(vectors())
+        self.compile_test("tests/arm_phase.c", lambda folder: write_cases(folder, vectors()))
+
+    def test_stream(self):
+        self.compile_test("tests/arm_phase_stream.c", write_stream)
+
+    def test_stream_reference(self):
+        from collections import deque
+        from tools.check_xh1_pursuit import observe
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("no NumPy")
+
+        for frames, expected in ((stream(1, 24, 3), [(None, 0), (204, 2), (209, 1)]),
+                                 (stream(5, 12, 8), [(None, 0)]*7 + [(211, 6)])):
+            history = deque(maxlen=5)
+            for i, (data, result) in enumerate(zip(frames, expected, strict=True)):
+                pair = np.frombuffer(data, dtype=np.uint8).reshape(2, 48, 64)
+                duration = .125 if i == 0 and len(expected) == 3 else .5
+                self.assertEqual(observe(pair, i, 1022, duration, "temporal", "six", history), result)
 
     def test_noisy_views(self):
         try:
@@ -106,7 +147,7 @@ class PhaseTests(unittest.TestCase):
             import PIL
         except ImportError:
             self.skipTest("no NumPy or Pillow")
-        self.check_cases(noisy_vectors())
+        self.compile_test("tests/arm_phase.c", lambda folder: write_cases(folder, noisy_vectors()))
 
     def test_reference(self):
         try:

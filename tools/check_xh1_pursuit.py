@@ -80,6 +80,43 @@ def _six_frame_estimate(pair, scale, rejected):
                         history=history, sensitive=True)
 
 
+def observe(pair, frame, position, duration, method, weak, rejected):
+    """Return signed error and the number of paired views used, before forecasting."""
+    center = method in ("centered", "temporal")
+    scale = SCALES[method]
+    if method in DENOISE:
+        error = estimate(pair, scale, refine=True, center=center)
+        if error is None:
+            error = estimate(pair, scale, refine=True, pool=True, center=center, sensitive=weak == "pooled")
+    else:
+        error = estimate(pair, scale, refine=method in ("fraction", "lead", "settled"))
+    used = 1
+    if error is None:
+        if method != "temporal" or not valid_pair(pair):
+            rejected.clear()
+            return None, 0
+        if rejected and rejected[-1][0] != frame-1:
+            rejected.clear()
+        if rejected:
+            used = 2
+            error = estimate(pair, scale, refine=True, center=True, pool=True, prior=rejected[-1][2],
+                             sensitive=weak in ("pooled", "paired"))
+        # Keep the existing two-pair check above. Only the longer retry
+        # needs six matching exposure durations at one settled position.
+        if weak == "six" and rejected and rejected[-1][1] != (position, duration):
+            rejected.clear()
+        if len(rejected) == 5 and error is None:
+            used = 6
+            error = _six_frame_estimate(pair, scale, rejected)
+        if error is None or abs(error) <= 64:
+            if error is not None:
+                rejected.clear()
+            rejected.append((frame, (position, duration), pair.copy()))
+            return None, 0
+    rejected.clear()
+    return error, used
+
+
 def follow(initial, method, read, *, predict=True, accept=None, moving=None, capture="settled",
            weak="never", integrate=False, anchor=False):
     """A separate virtual lens starts at the last pre-motion position."""
@@ -93,7 +130,6 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
     pending_turn = None
     center = method in ("centered", "temporal")
     settle = method == "settled" or method in DENOISE
-    scale = SCALES[method]
     for frame, tick in enumerate(TIMES):
         last = steps[-1] if steps else None
         position = last.sample(frame)[0] if last else initial
@@ -114,36 +150,12 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
         duration = .5 if integrate and (not last or frame-.5 >= last.ready) else .125
         midpoint = frame-duration/2
         pair = read(frame, exposure(frame, duration, position))
-        if method in DENOISE:
-            error = estimate(pair, scale, refine=True, center=center)
-            if error is None:
-                error = estimate(pair, scale, refine=True, pool=True, center=center, sensitive=weak == "pooled")
-        else:
-            error = estimate(pair, scale, refine=method in ("fraction", "lead", "settled"))
-        combined = False
-        if error is None:
+        error, used = observe(pair, frame, position, duration, method, weak, rejected)
+        combined = used > 1
+        if error is None or combined:
             previous = check = None
-            if method != "temporal" or not valid_pair(pair):
-                rejected.clear()
-                continue
-            if rejected and rejected[-1][0] != frame-1:
-                rejected.clear()
-            if rejected:
-                error = estimate(pair, scale, refine=True, center=True, pool=True, prior=rejected[-1][2],
-                                 sensitive=weak in ("pooled", "paired"))
-            # Keep the existing two-pair check above. Only the longer retry
-            # needs six matching exposure durations at one settled position.
-            if weak == "six" and rejected and rejected[-1][1] != (position, duration):
-                rejected.clear()
-            if len(rejected) == 5 and error is None:
-                error = _six_frame_estimate(pair, scale, rejected)
-            if error is None or abs(error) <= 64:
-                if error is not None:
-                    rejected.clear()
-                rejected.append((frame, (position, duration), pair.copy()))
-                continue
-            combined = True
-        rejected.clear()
+        if error is None:
+            continue
         target = position+error
         if accept is not None and not accept(frame, target):
             previous = check = None
