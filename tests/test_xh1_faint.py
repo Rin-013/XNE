@@ -1,9 +1,10 @@
 """Reject stale weak measurements in the offline paired-view controller."""
-from collections import Counter
+from collections import Counter, deque
 import unittest
 from unittest.mock import patch
 
-from tools.check_xh1_pursuit import DISC, LAG, corroborates, estimate, follow, generated, render
+from tools.check_xh1_pursuit import (DISC, LAG, RETRIES, corroborates, estimate, follow,
+                                     generated, gradient_support, observe, render)
 from tools.check_xh1_residuals import correlated, samples
 
 
@@ -41,16 +42,69 @@ class FaintTests(unittest.TestCase):
         with (patch("tools.check_xh1_pursuit.estimate", fake),
               patch("tools.check_xh1_pursuit.corroborates", return_value=True),
               patch("tools.check_xh1_pursuit.intercept") as forecast):
-            for middle, start in ((None, 8), (pair[:, :10], 8), (2*pair, 8), (pair, 5)):
-                def read(i, points):
-                    return middle if i == 2 else pair if i <= 8 else None
-                _, steps = follow(1022, "temporal", read, weak="six")
-                step, = steps
-                self.assertEqual((step.start, step.delta), (start+LAG, 128))
+            for rule in ("six", "gradient", "endpoints"):
+                for middle, start in ((None, 8), (pair[:, :10], 8), (2*pair, 8), (pair, 5)):
+                    def read(i, points):
+                        return middle if i == 2 else pair if i <= 8 else None
+                    _, steps = follow(1022, "temporal", read, weak=rule)
+                    step, = steps
+                    self.assertEqual((step.start, step.delta), (start+LAG, 128))
             for rule in ("never", "paired", "pooled"):
                 _, steps = follow(1022, "temporal", lambda i, _: pair, weak=rule)
                 self.assertFalse(steps)
             forecast.assert_not_called()
+
+    def test_confirmation_rejects_a_last_frame_already_inside_tolerance(self):
+        # The final noise draw is shared across all three histories.
+        seed = 410008
+        texture = self.np.asarray(dict(generated(410000))[seed][1], float)
+        noise = correlated(410200)
+        sample = samples(noise*(1.5/noise.std()), seed+100, False)
+        latest = sample(render(texture, [16], scale=DISC), seed, 47, .125)
+        for size, expected in ((96, 101), (128, 128), (256, 224)):
+            past = render(texture, [size], scale=DISC)
+            inputs = [sample(past, seed, i, .125) for i in range(42, 47)] + [latest]
+            for rule in RETRIES:
+                history = deque(maxlen=5)
+                readings = [observe(pair, i, 1022, .5, "temporal", rule, history)
+                            for i, pair in enumerate(inputs)]
+                self.assertEqual(readings[:5], [(None, 0)]*5)
+                self.assertEqual(readings[5], (None, 0) if rule == "confirm" else (expected, 6))
+
+    def test_retry_on_uninterrupted_faint_views(self):
+        textures = dict(generated(415000))
+        noise = correlated(415200)
+        noise *= 1.5/noise.std()
+        for seed, size, end, expected in (
+                (415000, 96, 11, (98, 98, 98, None)),
+                (415000, 96, 17, (None, 82, None, None)),
+                (415000, 96, 41, (None, 92, 92, None)),
+                (415001, 128, 29, (110, 110, 110, 110))):
+            view = render(self.np.asarray(textures[seed][1], float), [size], scale=DISC)
+            sample = samples(noise, seed+100, False)
+            for rule, value in zip(RETRIES, expected):
+                history = deque(maxlen=5)
+                for i in range(end-5, end+1):
+                    reading = observe(sample(view, seed, i, .125), i, 1022, .5, "temporal", rule, history)
+                    self.assertEqual(reading, (value, 6) if i == end and value else (None, 0))
+
+    def test_gradient_uses_both_halves_and_independent_endpoints(self):
+        np = self.np
+        texture = np.asarray(next(generated(314159))[1][0], float)
+        for error in (-192, 192):
+            pair = np.rint(render(texture, [error], scale=DISC)).astype(np.uint8)
+            history = [pair]*5
+            mixed = pair.copy()
+            mixed[:, 24:] = pair[::-1, 24:]
+            self.assertTrue(gradient_support(pair, history, error, endpoints=True))
+            for invalid in (None, pair[:, :-1], mixed, pair[::-1], np.zeros_like(pair)):
+                self.assertFalse(gradient_support(invalid, history, error))
+            for value in (None, -error, -64, 64):
+                self.assertFalse(gradient_support(pair, history, value))
+            self.assertFalse(gradient_support(pair, history[1:], error))
+            changed = [pair[::-1], *history[1:]]
+            self.assertTrue(gradient_support(pair, changed, error))
+            self.assertFalse(gradient_support(pair, changed, error, endpoints=True))
 
     def test_latest_frame_challenge(self):
         # Test the fallback by itself, including windows where a normal

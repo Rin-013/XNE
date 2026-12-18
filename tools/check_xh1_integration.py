@@ -6,10 +6,27 @@ import sys
 
 from .check_xh1_dim import (FRAME, LAG, PROFILES, RETURN, TIMES, archived, drives,
                             generated, metrics, run)
+from .check_xh1_pursuit import MOVE, RELEASE, RETRIES, track_target
 from .check_xh1_residuals import correlated, read_pair, samples
 
 
-def trials(texture, seed, noise, quieter, initial, *, loss=False, faint=False, integer=False):
+def held_stops(rows, profile):
+    """Score both stops on the same reversal trial, including a stationary lens."""
+    if profile != "reverse":
+        return "", ""
+
+    def hold(start, end):
+        ticks = range(start+8*FRAME, end, FRAME)
+        samples = [(t, x) for t, x in rows if ticks.start <= t < end]
+        if [t for t, _ in samples] != list(ticks):
+            raise ValueError("Incomplete stop")
+        errors = [abs(x-track_target(profile, t)) for t, x in samples]
+        return int(any(max(errors[i:i+3]) <= 32 for i in range(len(errors)-2)))
+
+    return hold(MOVE, RETURN), hold(RETURN, RELEASE)
+
+
+def trials(texture, seed, noise, quieter, initial, *, loss=False, faint=False, integer=False, gradient=False):
     short = samples(noise, seed, False)
     # Four times the integration, equal output brightness, hypothetical
     # twofold improvement in signal to noise. Index the same native blocks.
@@ -28,6 +45,8 @@ def trials(texture, seed, noise, quieter, initial, *, loss=False, faint=False, i
     if integer:
         from .integer_pursuit import IntegerPursuit
         methods += (("integer", "six", long, True),)
+    if gradient:
+        methods = tuple((rule, rule, long, True) for rule in RETRIES)
     for name, weak, longer, anchor in methods:
         prefix = None
         for profile in PROFILES:
@@ -43,7 +62,10 @@ def trials(texture, seed, noise, quieter, initial, *, loss=False, faint=False, i
                 if prefix is not None and early != prefix:
                     raise ValueError("Replay anticipated the return")
                 prefix = early
-            yield name, profile, metrics(rows, steps, profile)
+            scores = metrics(rows, steps, profile)
+            if gradient:
+                scores += held_stops(rows, profile)
+            yield name, profile, scores
 
 
 def scenes(start, public):
@@ -58,19 +80,62 @@ def scenes(start, public):
                 yield start+2*index+part, "public", image.convert("L")
 
 
-def report(noise, start, loss, output, *, public=None, faint=False, integer=False):
+def stale(noise, start, output):
+    """Challenge the six-pair fallback alone with a changed final view."""
+    import numpy as np
+    from .check_xh1_pursuit import DISC, corroborates, estimate, gradient_support, render
+
+    bank = noise*(1.5/noise.std())
+    counts = {}
+    for seed, (_, faint) in generated(start):
+        texture = np.asarray(faint, float)
+        sample = samples(bank, seed+100, False)
+        focus = render(texture, [0], scale=DISC)
+        for sign in (-1, 1):
+            near = render(texture, [sign*16], scale=DISC)
+            for size in (96, 128, 256, 384):
+                view = render(texture, [sign*size], scale=DISC)
+                cases = dict(same=view, blank=np.full_like(view, 128), opposite=view[::-1],
+                             focused=focus, shifted=np.roll(view, 20, axis=2), near=near)
+                for frame in range(5, 48, 6):
+                    past = [sample(view, seed, i, .125) for i in range(frame-5, frame)]
+                    for name, current in cases.items():
+                        row = counts.setdefault((sign, name), [0]*7)
+                        row[0] += 1
+                        pair = sample(current, seed, frame, .125)
+                        val = estimate(pair, DISC, refine=True, pool=True, center=True,
+                                       history=past, sensitive=True)
+                        if val is None or abs(val) <= 64:
+                            continue
+                        row[1] += 1
+                        base = corroborates(pair, past)
+                        gradient = gradient_support(pair, past, val)
+                        ends = base or gradient_support(pair, past, val, endpoints=True)
+                        row[2] += int(base)
+                        row[3] += int(base or gradient)
+                        row[4] += int(ends)
+                        row[5] += int(base and gradient)
+                        row[6] += int((gradient or ends) and sign*val < 0)
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(("sign", "case", "trials", "candidates", *RETRIES, "against_history"))
+    for key, row in counts.items():
+        writer.writerow((*key, *row))
+
+
+def report(noise, start, loss, output, *, public=None, faint=False, integer=False, gradient=False):
     import numpy as np
 
     writer = csv.writer(output, lineterminator="\n")
-    writer.writerow(("texture", "contrast", "missing", "profile", "method", "moves", "turns",
-                     "wrong", "hidden", "sharp", "held", "misses", "mae", "last", "first_three"))
+    header = ("texture", "contrast", "missing", "profile", "method", "moves", "turns",
+              "wrong", "hidden", "sharp", "held", "misses", "mae", "last", "first_three")
+    writer.writerow(header + (("out_stop", "back_stop") if gradient else ()))
     noise = noise*(3/noise.std())
     quieter = noise*.5
     initial = {p: dict(archived(drives(p), {}))[TIMES.start] for p in PROFILES}
     for texture, contrast, image in scenes(start, public):
         seed = texture+100
         for method, profile, scores in trials(np.asarray(image, float), seed, noise, quieter, initial,
-                                              loss=loss, faint=faint, integer=integer):
+                                              loss=loss, faint=faint, integer=integer, gradient=gradient):
             writer.writerow((texture, contrast, seed % 4 if loss else "", profile, method, *scores))
 
 
@@ -81,11 +146,19 @@ if __name__ == "__main__":
     parser.add_argument("--public", type=Path, help="use textures from the two verified public X-H1 RAF previews")
     parser.add_argument("--loss", action="store_true", help="drop one exposure in four")
     parser.add_argument("--faint", action="store_true", help="compare strict matching with a six-frame retry")
-    parser.add_argument("--integer", action="store_true",
-                        help="compare strict and six-frame tracking with the native integer controller")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--gradient", action="store_true", help="test additional direction evidence")
+    mode.add_argument("--stale", action="store_true", help="change the newest pair after five faint views")
+    mode.add_argument("--integer", action="store_true",
+                      help="compare strict and six-frame tracking with the native integer controller")
     args = parser.parse_args()
     if len(args.renders) not in (0, 2):
         parser.error("supply two renders or none")
+    if args.stale and (args.public or args.faint or args.loss):
+        parser.error("stale controls use generated textures and complete windows")
     bank = read_pair(args.renders) if args.renders else correlated(args.seed+200)
-    report(bank, args.seed, args.loss, sys.stdout, public=args.public, faint=args.faint,
-           integer=args.integer)
+    if args.stale:
+        stale(bank, args.seed, sys.stdout)
+    else:
+        report(bank, args.seed, args.loss, sys.stdout, public=args.public, faint=args.faint,
+               integer=args.integer, gradient=args.gradient)

@@ -6,6 +6,22 @@ from tools.check_xh1_pursuit import FRAME, LAG, RELEASE, TIMES, follow, run
 
 
 class IntegrationTests(unittest.TestCase):
+    def test_two_stop_score_does_not_credit_a_stationary_lens_for_tracking(self):
+        from tools.check_xh1_integration import held_stops
+        from tools.check_xh1_pursuit import MOVE, RETURN, track_target
+
+        idle = [(tick, 1024) for tick in TIMES]
+        self.assertEqual(held_stops(idle, "reverse"), (0, 1))
+        self.assertEqual(held_stops(idle, "fixed"), ("", ""))
+        for length in (2, 3):
+            # Only the final exposures before the turn and release are sharp.
+            rows = [(t, track_target("reverse", t)+32 if
+                     RETURN-length*FRAME <= t < RETURN or t >= TIMES[-length] else 0)
+                    for t in TIMES]
+            self.assertEqual(held_stops(rows, "reverse"), (length-2, length-2))
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            held_stops([row for row in idle if row[0] != MOVE+8*FRAME], "reverse")
+
     def test_long_exposure_never_borrows_from_travel_or_settling(self):
         observed = {}
         def read(frame, points):

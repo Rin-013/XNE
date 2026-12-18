@@ -19,6 +19,7 @@ ORIGINAL = tuple(SCALES)
 DENOISE = ("pooled", "centered", "temporal")
 SCALES.update(dict.fromkeys(DENOISE, DISC))
 PROFILES = ("fixed", "move", "reverse", "occluded")
+RETRIES = ("six", "gradient", "endpoints", "confirm")
 PAUSE_RULES = ("early", "isolate", "confirm", "defer", "bounded")
 TIMES = range(MOVE-FRAME, RELEASE, FRAME)
 
@@ -73,11 +74,52 @@ def corroborates(pair, history):
     return min(scores) > 0 and scores.mean() > .10
 
 
-def _six_frame_estimate(pair, scale, rejected):
+def gradient_support(pair, history, error, *, endpoints=False):
+    """Check a large shift against a separate brightness template."""
+    import numpy as np
+
+    if (error is None or abs(error) <= 64 or len(history) != 5 or
+            not valid_pair(pair) or not all(map(valid_pair, history))):
+        return False
+
+    def center(view):
+        halves = view.reshape(2, 24, 64)
+        return halves-halves.mean(axis=1, keepdims=True)
+
+    def correlate(a, b):
+        power = (a*a).sum((1, 2))*(b*b).sum((1, 2))
+        return (a*b).sum((1, 2))/np.sqrt(np.maximum(1, power))
+
+    # Keep the newest observation out of the template. Trim each half
+    # separately so smoothing never crosses the horizontal seam.
+    a, b = np.mean(history[1:] if endpoints else history, axis=0)
+    old = center(a+b)
+    old = old[:, :, 2:]+2*old[:, :, 1:-1]+old[:, :, :-2]
+    old = old[:, 2:]+2*old[:, 1:-1]+old[:, :-2]
+    gradient = old[:, :, 4:]-old[:, :, :-4]
+    for current in (pair, history[0]) if endpoints else (pair,):
+        left, right = current.astype(float)
+        if min(correlate(old, center(left+right)[:, 1:-1, 1:-1])) <= .10:
+            return False
+        live = center(left-right)[:, 1:-1, 3:-3]
+        scores = np.sign(error)*correlate(gradient, live)
+        if min(scores) <= 0 or scores.mean() <= .10:
+            return False
+    return True
+
+
+def _six_frame_estimate(pair, scale, rejected, rule):
     history = [r[2] for r in rejected]
-    if corroborates(pair, history):
-        return estimate(pair, scale, refine=True, center=True, pool=True,
-                        history=history, sensitive=True)
+    supported = corroborates(pair, history)
+    if not supported and rule in ("six", "confirm"):
+        return None
+    error = estimate(pair, scale, refine=True, center=True, pool=True,
+                     history=history, sensitive=True)
+    # A small estimate resets history but cannot launch a combined move.
+    if supported and (rule != "confirm" or error is None or abs(error) <= 64):
+        return error
+    if gradient_support(pair, history, error, endpoints=rule == "endpoints"):
+        return error
 
 
 def observe(pair, frame, position, duration, method, weak, rejected):
@@ -103,11 +145,11 @@ def observe(pair, frame, position, duration, method, weak, rejected):
                              sensitive=weak in ("pooled", "paired"))
         # Keep the existing two-pair check above. Only the longer retry
         # needs six matching exposure durations at one settled position.
-        if weak == "six" and rejected and rejected[-1][1] != (position, duration):
+        if weak in RETRIES and rejected and rejected[-1][1] != (position, duration):
             rejected.clear()
         if len(rejected) == 5 and error is None:
             used = 6
-            error = _six_frame_estimate(pair, scale, rejected)
+            error = _six_frame_estimate(pair, scale, rejected, weak)
         if error is None or abs(error) <= 64:
             if error is not None:
                 rejected.clear()
@@ -120,7 +162,7 @@ def observe(pair, frame, position, duration, method, weak, rejected):
 def follow(initial, method, read, *, predict=True, accept=None, moving=None, capture="settled",
            weak="never", integrate=False, anchor=False, controller=None):
     """A separate virtual lens starts at the last pre-motion position."""
-    if weak not in ("never", "paired", "pooled", "six") or (weak != "never" and method != "temporal"):
+    if weak not in ("never", "paired", "pooled", *RETRIES) or (weak != "never" and method != "temporal"):
         raise ValueError("Weak peaks require the temporal estimator")
     if capture != "settled" and capture not in PAUSE_RULES:
         raise ValueError("Unknown capture rule")
@@ -129,7 +171,7 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, cap
         raise ValueError("External controller requires the settled six-frame experiment")
     steps, rows = [], []
     previous = check = None
-    rejected = deque(maxlen=5 if weak == "six" else 1)
+    rejected = deque(maxlen=5 if weak in RETRIES else 1)
     pending_turn = None
     center = method in ("centered", "temporal")
     settle = method == "settled" or method in DENOISE
