@@ -3,7 +3,7 @@ import unittest
 
 from tools.check_xh1_probe import exposure
 from tools.check_xh1_pupil import render
-from tools.check_xh1_subject import (DepthCheck, INITIAL, LAG, Selection, TIMES, generated,
+from tools.check_xh1_subject import (DepthCheck, INITIAL, LAG, RotationSelection, Selection, TIMES, generated,
                                      hidden, metrics, offset, scene, target, trial)
 from tools.xh1_loop import Step
 
@@ -46,6 +46,25 @@ class SubjectTests(unittest.TestCase):
         self.assertIsNone(selector.locate(0, self.np.full((2, 96, 64), 16, self.np.uint8)))
         image = self.np.random.default_rng(9).integers(0, 256, (2, 96, 64), dtype=self.np.uint8)
         self.assertIsNone(selector.locate(1, image))
+
+    def test_rotating_detail_is_rendered_before_defocus_and_steers_focus(self):
+        from PIL import Image
+        from tools.check_xh1_pursuit import DISC
+        pairs = generated(262100)
+        textures = [self.np.asarray(next(pairs)[1][0], float) for _ in range(2)]
+        view = scene("stop", *textures, 1, 32, spin=4)
+        samples = exposure(10, .125, INITIAL)
+        turned = Image.fromarray(textures[0].astype("float32")).rotate(28, Image.Resampling.BILINEAR)
+        expected = render(self.np.asarray(turned, float),
+                          [target("stop", t, 32)-x for t, x in samples], scale=DISC)
+        self.np.testing.assert_array_equal(view(10, samples)[:, 48:96], expected)
+        runs = trial("stop", *textures, 262300, 1., loss=True, speed=32, spin=4,
+                     selectors={"rotate": RotationSelection})
+        results = {name: metrics("stop", rows, steps, loc, 1, 32)
+                   for name, rows, steps, loc in runs}
+        self.assertEqual(results["tracked"][-2], 0)
+        self.assertEqual(results["rotate"][-2], 1)
+        self.assertLess(results["rotate"][9], results["tracked"][9])
 
     def test_depth_jump_refusal_keeps_reference_and_caps_gap(self):
         check = DepthCheck()

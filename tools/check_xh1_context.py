@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 from .check_xh1_pursuit import DISC, estimate
-from .check_xh1_subject import COVERS, INITIAL, Selection, metrics, scenes, trial
+from .check_xh1_subject import COVERS, INITIAL, RotationSelection, Selection, metrics, scenes, trial
 
 
 def strips(pair):
@@ -91,7 +91,11 @@ def inputs(folder, holdout):
                    subject, other, gain, sign)
 
 
-def report(output, *, folder=None, holdout=False):
+class RotatingBackgroundCheck(Background):
+    rotate = True
+
+
+def report(output, *, folder=None, holdout=False, rotate=False):
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("seed", "light", "case", "speed", "method", "moves", "turns", "hidden_moves",
                      "other_frames", "sharp", "misses", "recovery", "finish", "clean", "last"))
@@ -99,8 +103,11 @@ def report(output, *, folder=None, holdout=False):
         methods = {"outer": Surround, "recent": lambda: Surround(refresh=True),
                    "plane": Background, "gap": lambda: Background(after_gap=True),
                    "retry": lambda: Background(retry=True)}
+        if rotate:
+            methods = {"rotate": RotationSelection, "plane": RotatingBackgroundCheck,
+                       "gap": lambda: RotatingBackgroundCheck(after_gap=True)}
         runs = trial(case, subject, other, seed, gain, sign=sign, loss=holdout,
-                     speed=speed, duration=duration, selectors=methods)
+                     speed=speed, duration=duration, selectors=methods, spin=4*sign if rotate else 0)
         for method, rows, steps, loc in runs:
             scores = metrics(case, rows, steps, loc, sign, speed, duration)
             (_, _, _, moves, turns, _, triggered, near, sharp, misses, recovery, finish, last) = scores
@@ -116,5 +123,6 @@ if __name__ == "__main__":
     inputs_group = parser.add_mutually_exclusive_group()
     inputs_group.add_argument("--public", type=Path)
     inputs_group.add_argument("--holdout", action="store_true")
+    parser.add_argument("--rotate", action="store_true", help="test depth checks with rotating details")
     args = parser.parse_args()
-    report(sys.stdout, folder=args.public, holdout=args.holdout)
+    report(sys.stdout, folder=args.public, holdout=args.holdout, rotate=args.rotate)

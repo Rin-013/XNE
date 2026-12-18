@@ -57,6 +57,7 @@ class DepthCheck:
 class Selection:
     """Keep the first 64 by 48 template. Never learn from a replacement."""
     accept = None
+    rotate = False
     def __init__(self):
         self.tracker = None
 
@@ -75,7 +76,7 @@ class Selection:
         preview = Image.fromarray(np.rint(gray).clip(0, 255).astype("uint8"))
         if frame == 0:
             try:
-                self.tracker = Tracker(preview, (0, 24, 64, 72))
+                self.tracker = Tracker(preview, (0, 24, 64, 72), rotate=self.rotate)
             except ValueError:
                 return None
             return 24
@@ -87,11 +88,16 @@ class Selection:
         return box[1] if box else None
 
 
-def scene(case, subject, other, sign, speed, duration=6):
+class RotationSelection(Selection):
+    rotate = True
+
+
+def scene(case, subject, other, sign, speed, duration=6, *, spin=0):
     """Compose two independently blurred depths with a hard horizontal boundary."""
     import numpy as np
 
     cache = {}
+    angles = {0: subject}
     def image(texture, errors, dy=0):
         key = id(texture), errors, dy
         if key not in cache:
@@ -101,16 +107,22 @@ def scene(case, subject, other, sign, speed, duration=6):
 
     def views(frame, samples):
         dy = offset(frame, sign)
+        angle = spin * min(7, max(0, frame-3))
+        if angle not in angles:
+            from PIL import Image
+            texture = Image.fromarray(subject.astype("float32"))
+            angles[angle] = np.asarray(texture.rotate(angle, Image.Resampling.BILINEAR), float)
+        detail = angles[angle]
         covered = hidden(case, frame)
         band = case in ("band", "masked") or (case in ("late_band", "short_band", "long_band") and frame >= 10)
         if covered and not band:
             twin = case == "twin" or (case == "late_twin" and frame >= 10)
-            texture = subject if twin else other
+            texture = detail if twin else other
             return image(texture, tuple(OTHER-x for _, x in samples), dy)
         errors = tuple((OTHER if covered else target(case, t, speed, duration))-x for t, x in samples)
         if case == "alone":
-            return image(subject, errors, dy)
-        foreground = image(subject, errors)
+            return image(detail, errors, dy)
+        foreground = image(detail, errors)
         drift = sign*2*min(12, max(0, frame-3)) if case == "pan" else 0
         result = image(other, tuple(OTHER-x for _, x in samples), drift).copy()
         result[:, 24+dy:72+dy] = foreground[:, 24:72]
@@ -119,13 +131,13 @@ def scene(case, subject, other, sign, speed, duration=6):
 
 
 def trial(case, subject, other, seed, gain, *, sign=1, loss=False, speed=48, moving=None,
-          duration=6, loss_phase=None, selectors=None):
+          duration=6, loss_phase=None, selectors=None, spin=0):
     """Same scene, optics and pixel noise across methods."""
     if loss_phase is not None and loss_phase not in range(4):
         raise ValueError("Invalid dropped frame phase")
     if loss and loss_phase is None:
         loss_phase = seed % 4
-    views = scene(case, subject, other, sign, speed, duration)
+    views = scene(case, subject, other, sign, speed, duration, spin=spin)
     methods = ("hold", "fixed", "tracked", "direct", "guard", "rejoin", "expire")
     if selectors is not None:
         methods = ("tracked", *selectors)
@@ -205,13 +217,14 @@ def scenes(folder, validation, challenge):
                 yield seed, light, case, speed, subject, other, gain, sign
 
 
-def report(folder, validation, output, *, challenge=False):
+def report(folder, validation, output, *, challenge=False, rotate=False):
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("seed", "light", "case", "method", "speed", "anchor", "located", "off_center",
                      "moves", "turns", "wrong", "hidden_moves", "other_frames", "sharp_ramp",
                      "misses", "recovery", "final_three", "last_error"))
     for seed, light, case, speed, subject, other, gain, sign in scenes(folder, validation, challenge):
-        for method, rows, steps, locations in trial(case, subject, other, seed, gain,
+        options = dict(spin=4*sign, selectors={"rotate": RotationSelection}) if rotate else {}
+        for method, rows, steps, locations in trial(case, subject, other, seed, gain, **options,
                                                     sign=sign, loss=validation, speed=speed):
             writer.writerow((seed, light, case, method, speed,
                              *metrics(case, rows, steps, locations, sign, speed)))
@@ -223,5 +236,6 @@ if __name__ == "__main__":
     inputs.add_argument("--public", type=Path)
     inputs.add_argument("--validation", action="store_true")
     inputs.add_argument("--challenge", action="store_true", help="move through the competing depth")
+    parser.add_argument("--rotate", action="store_true", help="compare tracking on a turning texture")
     args = parser.parse_args()
-    report(args.public, args.validation, sys.stdout, challenge=args.challenge)
+    report(args.public, args.validation, sys.stdout, challenge=args.challenge, rotate=args.rotate)
