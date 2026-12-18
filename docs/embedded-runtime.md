@@ -1649,3 +1649,91 @@ and 439000, with both signs of speed 64 and the same matched timing
 and stop controls. Compare the actual eight output samples including
 later corrective moves. A difference at this artificial boundary
 cannot establish a physical lens limit.
+
+#### Departure results
+
+**Keep the native default.** The [Mac replay](../tools/check_xh1_departure.py)
+at `01d7a2b` found an early motion signal. Acting on it helped when
+an ordinary read blocked the second decision. Without that interruption,
+an early move sometimes cost the tracker its best chance to focus.
+
+The [pilot](../evidence/xne-departure-pilot.csv) and
+[fresh comparison](../evidence/xne-departure.csv) use the same rules.
+Short adds a 33-unit move when the native tracker would hold. Lead also
+checks the first eligible view after settling and uses the forecast
+only for continued motion at an estimated 20 units per period or more.
+Cap only limits a move the native tracker already requested. These
+are in-process host variants. The native C worker stays unchanged.
+
+Each fresh row below covers 320 higher-contrast trials per condition.
+Moving holds require three consecutive errors within 32 on outputs
+one through seven. Sum absolute error over all eight outputs.
+The stop score requires outputs six through eight all within tolerance
+on the paired sudden stop. An overshoot counts any commanded endpoint
+more than 32 beyond that stop, including travel ending after output eight.
+
+| Rule | Warning | Moving holds | Moving error | Stop recoveries | Overshoots |
+|---|---|---:|---:|---:|---:|
+| Native | No | 73 | 125,346 | 275 | 51 |
+| Short | No | 17 | 143,091 | 281 | 2 |
+| Lead | No | 50 | 138,180 | 281 | 2 |
+| Cap | No | 73 | 128,662 | 262 | 49 |
+| Native | Yes | 29 | 175,004 | 290 | 5 |
+| Short | Yes | 30 | 150,461 | 281 | 2 |
+| Lead | Yes | 63 | 145,550 | 281 | 2 |
+| Cap | Yes | 29 | 177,292 | 277 | 3 |
+
+With the warning, Lead gained 35 moving holds and lost one. Without
+it, Lead gained 13 and lost 36. The estimator receives the same
+continuous synthetic motion through the first exposure for both
+futures. A warning vetoes only the second decision. It cannot cancel
+an earlier launch. This isolates one ordinary read, without a guest
+rescan or a measured processing delay. Neither the read schedule nor
+the future trajectory enters the forecast.
+
+Native moved early in 17 trials and Short and Lead in 220 each.
+The same 17 native moves overlapped the earliest shifted mode time
+for all three rules. Cap shortened those moves and cleared all 17.
+None of the four rules moved on any of its 320 fixed-depth controls,
+including lateral shifts. No wrong-direction launch occurred. All
+four rules missed every faint moving hold.
+
+#### Clearance and stopped subjects
+
+For the [boundary comparison](../evidence/xne-departure-boundary.csv),
+the earliest relative read was 56,343 ticks after output two. The
+maximum step from rest at 1.2 that settles by that read is
+`360 × ((1 + 56343/800000 − 0.2 − 0.25) / 2)²`, about 34.64.
+After rounding the settling time up, a 34-unit step leaves 4,633 ticks.
+A 35-unit step misses by 2,545. Comparing with the earliest event
+covers all 20 shifted offsets when the step finishes on time.
+
+Across 192 higher-contrast speed-64 starts, 42 native moves overlapped
+the earliest read and mode times. Both caps cleared them. Without
+a warning, 140 native trials held the last three outputs on a stop.
+The 33-unit cap lost 23 of those and gained one. The 34-unit cap
+kept all 140 and gained one. With the warning the counts were 188,
+166 and 189 respectively. These tests reuse the same textures at three
+starting positions. At 1026 a negative departure gives the mirrored
+one-unit miss seen at 1022 for a positive departure.
+
+**Clearance still costs tracking accuracy.** With continuous speed-64
+motion and no warning, the 34-unit cap increased total error from
+103,535 to 109,290. No rule held three moving outputs at that speed.
+The timing model omits the costs of repeating the phase and gradient
+estimates. Nothing here establishes an X-H1 deadline or a safe drive.
+
+Run each seed with its matching noise source. The pilot used the first
+three rules. Repeat the last two commands for 1024 and 1026. For the
+main tables group by contrast, rule, absolute speed, warning and stop
+across both noise sources. For the boundary table retain the speed
+sign and initial position, matching changes to native by seed.
+
+```sh
+.venv/bin/python -m tools.check_xh1_departure --seed 434000
+.venv/bin/python -m tools.check_xh1_departure --seed 435000 --renders third.tif fourth.tif
+.venv/bin/python -m tools.check_xh1_departure --seed 436000
+.venv/bin/python -m tools.check_xh1_departure --seed 437000 --renders third.tif fourth.tif
+.venv/bin/python -m tools.check_xh1_departure --seed 438000 --boundary 1022
+.venv/bin/python -m tools.check_xh1_departure --seed 439000 --boundary 1022 --renders third.tif fourth.tif
+```
