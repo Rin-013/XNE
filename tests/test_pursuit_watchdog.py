@@ -6,6 +6,7 @@ import signal
 import socket
 import subprocess
 import unittest
+from unittest.mock import patch
 
 from tests.test_phase import stream
 from tools.check_xh1_sequence import drives
@@ -221,6 +222,28 @@ class WatchdogTests(unittest.TestCase):
 @unittest.skipUnless(os.name == "posix" and not os.environ.get("XNE_RUNNER")
                      and shutil.which(os.environ.get("CC", "cc")), "native POSIX worker")
 class WorkerTests(unittest.TestCase):
+    def test_verifier_launch_failure_reaps_primary_and_allows_retry(self):
+        w = PursuitWatchdog()
+        exe = native_worker()
+        launch = subprocess.Popen
+        children = []
+
+        def fail_second(*args, **kwargs):
+            if children:
+                raise OSError("simulated verifier startup failure")
+            children.append(launch(*args, **kwargs))
+            return children[0]
+
+        with patch("tools.pursuit_watchdog.subprocess.Popen", side_effect=fail_second):
+            with self.assertRaises(OSError), w.worker([exe]):
+                self.fail("Started with only one worker")
+        self.assertIsNotNone(children[0].returncode)
+        self.assertIsNone(w.channel)
+        self.assertIsNone(w.verifier)
+        with w.worker():
+            self.stage(w, 0, pulse(lag=1))
+            self.assertEqual(w.decide(0, WINDOW, 1, ORIGIN, GUEST), (ORIGIN+103*UNIT, True))
+
     def test_worker_protocol_and_private_history(self):
         exe = native_worker()
         faint = b"".join(JOB.pack(i, 1, ORIGIN, 4)+data

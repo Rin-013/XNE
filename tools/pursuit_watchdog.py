@@ -1,6 +1,6 @@
 """Single-owner watchdog for offline settled tracking. No camera or device I/O."""
 import atexit
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from functools import lru_cache
 from math import ceil
 import os
@@ -53,19 +53,15 @@ def serve():
         sys.stdout.buffer.flush()
 
 
-@contextmanager
-def _process(command):
+def _launch(command, stop, reap):
     local, peer = socket.socketpair()
-    with local, peer:
+    stop.enter_context(local)
+    with peer:
         local.setblocking(False)
         child = subprocess.Popen(command, cwd=ROOT, stdin=peer, stdout=peer)
-        peer.close()
-        try:
-            yield local, child
-        finally:
-            if child.poll() is None:
-                child.kill()
-            child.wait(timeout=5)
+    reap.callback(child.wait, timeout=5)
+    stop.callback(child.kill)
+    return local, child
 
 
 class PursuitWatchdog:
@@ -104,7 +100,11 @@ class PursuitWatchdog:
         if self.aborted or self.running or self.pending is not None:
             raise RuntimeError("Cannot start another pursuit worker")
         native = [native_worker()]
-        with _process(command or native) as (primary, child), _process(native) as (verifier, _):
+        # Stop both children before waiting for either. Also clean up
+        # the first process if the second launch fails.
+        with ExitStack() as reap, ExitStack() as stop:
+            primary, child = _launch(command or native, stop, reap)
+            verifier, _ = _launch(native, stop, reap)
             self.channel, self.verifier = primary, verifier
             self.running = True
             try:
