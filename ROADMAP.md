@@ -366,10 +366,15 @@ Only offline work is currently authorized.
   stops. The next observation used a fresh worker. Real guest behavior
   after an interruption is still unknown.
 - [x] [Reduce timeouts in the ARM tracking simulation](docs/embedded-runtime.md#tracking-instruction-budgets).
-  At 700,000 instructions per observation, the latest matcher recovered
+  At 700,000 instructions per observation, the SIMD32 matcher recovered
   all 11 lost moves and cut timeouts from 25 to zero in 16 simulations.
   Another 32 simulations also matched the unrestricted decisions.
   Observed stack depth rose from 1,416 to 1,800 bytes.
+- [x] [Reuse overlapping phase windows](docs/embedded-runtime.md#reusing-overlapping-phase-windows).
+  Across 80 virtual tracking trials the matcher used 13.8% fewer ARM
+  instructions with identical unrestricted decisions. On 32 fresh
+  trials it cleared the 700,000 cutoff. The tighter 640,000 cutoff
+  still lost one observation and exposed regressions in tracking.
 - [x] [Measure host recovery after a tracking stall](docs/embedded-runtime.md#host-recovery-after-a-tracking-stall).
   The owner now preserves virtual motion and pose checks across worker
   replacement. A single prebuilt worker cut median Mac recovery from

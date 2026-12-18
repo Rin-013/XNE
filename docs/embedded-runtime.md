@@ -1136,6 +1136,62 @@ simulated tick before launch. Counts exclude the Mac owner, process
 startup, IPC and cleanup. They cannot establish worst-case execution
 time, available camera memory, stock AF-C fallback or hardware recovery.
 
+### Reusing overlapping phase windows
+
+At `26963b5` the [phase matcher](../runtime/phase.c) computes the
+right-hand sum of squares once per row, then removes one sample and
+adds one for each shift. Each 44-sample window shares 43 values with
+its neighbor. A six-frame, four-row sum can produce a difference of
+6,120. The row power and absolute dot product fit in signed 32 bits
+at 44 × 6,120². The totals across rows still use 64 bits. Groups of
+eight lags reuse the left sample without changing score thresholds,
+peak interpolation or rounding.
+
+The [trial records](../evidence/xne-arm-phase-windows.csv) use the
+same Cortex-A7 Unicorn setup and simulated lens as the preceding
+budget tests. Keep the 48 previous trials and add 32 with texture seeds
+399000–399003 and noise seed 399200, after choosing the loop layout.
+Use the two contrast levels, gain 0.125, all four motion profiles and
+full frame delivery. The 640,000 cutoff tests a tighter budget. The
+700,000 rows repeat the earlier cutoff on the fresh scenes only.
+
+| Trials | Build | Instructions allowed | Calls | Timeouts | Moves | Reversals | Missed frames |
+|---|---|---:|---:|---:|---:|---:|---:|
+| All 80 | `dd24dc0` | 2,000,000 | 3,612 | 0 | 152 | 20 | 784 |
+| All 80 | `26963b5` | 2,000,000 | 3,612 | 0 | 152 | 20 | 784 |
+| All 80 | `dd24dc0` | 640,000 | 3,695 | 82 | 103 | 15 | 914 |
+| All 80 | `26963b5` | 640,000 | 3,612 | 1 | 152 | 20 | 785 |
+| Fresh 32 | `dd24dc0` | 700,000 | 1,458 | 1 | 52 | 7 | 381 |
+| Fresh 32 | `26963b5` | 700,000 | 1,458 | 0 | 52 | 7 | 380 |
+
+At 2,000,000 instructions the two builds returned the same observation
+counts and proposals on every call. Total instructions fell 13.8% from
+1,278,794,882 to 1,102,814,039. The observed maximum fell from 751,627
+to 688,527. Phase code fell from 6,780 to 6,496 bytes and peak observed
+adapter stack depth from 1,800 to 1,792 bytes. The ARM build used Apple
+Clang 21 with `-O2 -mcpu=cortex-a7 -mfloat-abi=soft -mno-unaligned-access`.
+The watchdog kept the fallback at all 49 repeated instruction stops.
+
+The remaining timeout at 640,000 came on observation 20 of the occluded
+trial with seed 399003 and contrast 32. Normally the tracker abstains
+and keeps history. A timeout discards that history, delaying the next
+256-unit proposal by one period and adding a missed frame. At 700,000
+the new build preserved all unrestricted replies on the fresh trials.
+
+**Keep the simulation budget at 700,000.** At 640,000 the new build
+missed fewer frames in nine trials and more in nine. On the fresh 32
+alone, misses rose from 367 to 381. Sometimes a timeout prevented a
+harmful move. These counts measure a simulated compute limit and leave
+the tracking errors under unrestricted execution unchanged. No physical
+deadline or improvement over stock autofocus has been established.
+
+Run `python -m unittest tests.test_phase -v` for the portable checks.
+The new edge cases place an extra feature just outside or inside the
+window near opposite ends of the search. Both the ARM and native tests
+matched the Python reference. An additional 12,000 native comparisons
+with the previous kernel (seed 398900) matched, as did all 576 native
+tracking trials in the [predictive replay](#predictive-tracking-on-arm).
+
 ### Host recovery after a tracking stall
 
 The first recovery tests missed a moving fallback. At `fa7a53c`, after
