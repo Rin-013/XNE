@@ -6209,3 +6209,42 @@ Keep all private inputs local.
 .venv/bin/python -m tools.check_xh1_integration --faint --seed 357000 --loss
 .venv/bin/python -m tools.check_xh1_integration --faint --seed 358000 --public artifacts/xh1-samples
 ```
+
+## Observation before an AF-C rescan
+
+Replay all 20 [pre-rescan windows](../evidence/xh1-af-response.csv).
+Keep every recorded request unchanged. Ask whether the integer tracker
+could identify an already focused subject before the recorded mode
+change. Do not use the later drive as the deadline. An advisory result
+must arrive strictly before mode. Compare total delivery and processing
+delays of one eighth and one fifth of a simulated period, measured from
+the end of the latest exposure. A late result counts as no advice.
+
+At each position start a fresh tracker. Generate two trailing half-period
+exposures one period apart ending at the final contrast frame. Require
+both exposures to start after the recorded position reply. These are
+hypothetical paired views. Only the final contrast output was observed.
+Use the disc geometry and eight midpoint samples per exposure. Keep the
+target, contrast score and future movements out of the estimator.
+
+Compare four nested tests for evidence of focus.
+
+1. The latest observation uses one pair and proposes zero correction.
+2. Also require a valid centered gradient estimate within ±32 units.
+3. Tighten that gradient limit to ±16 to allow for uncertainty.
+4. Require the ±16 check on both consecutive observations.
+
+Score against the ±32 tolerance at the mode tick. Count correct and
+false indications separately. Include rejected observations in the
+denominator. Stress each rule at constant errors of ±32, ±33, ±48 and
+±64, and with a blank subject. Also switch from zero error to ±48
+between exposures. Use the same noise for both signs. A false indication
+in any control rules out using that check to suppress a rescan.
+
+Use 16 generated textures at both contrasts from seed 384000, then
+48 public X-H1 preview patches from seed 385000. Repeat generated
+textures from 386000 with noise patterns from the two local ISO 6400
+renders. Test gain 1 and 0.125, matching the noise bank to RMS 3
+before the hypothetical twofold reduction for longer exposures.
+These repeated windows and patches are paired simulator tests. They
+are not independent physical measurements.
