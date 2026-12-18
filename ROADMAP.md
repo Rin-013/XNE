@@ -278,6 +278,10 @@ and recovery are open feasibility questions. There is no installable build.
   With rendered noise, 11/16 virtual targets held after stopping versus
   zero without the retry. No faint moving legs held and seven reversal
   runs finished out of tolerance. Keep it optional.
+- [x] [Check paired-view advice before 20 archived AF-C rescans](docs/evaluation.md#rescan-observation-results).
+  Two consistent readings reduced false focus indications during simulated
+  departures from 494 to 20 in 896 trials. Late motion still fooled the
+  check. Preserve every guest request.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

@@ -6267,3 +6267,71 @@ subject at ±22 against an identical pair of exposures followed by
 outward motion at 64 units per period. Only the latter exceeds tolerance
 by the mode tick. Public patches and the source noise bank from local
 renders are reused. Only the generated scenes and noise draws change.
+
+### Rescan observation results
+
+**Keep the guest rescan.** A zero correction sometimes means that the
+tracker is waiting for confirmation. On the original bright generated
+controls it proposed zero after all 64 jumps of 48 units. Checking two
+signed residuals helped when motion began during the exposure. Even
+the strictest rule still flagged some moving subjects as near focus.
+
+The [per-source counts](../evidence/xh1-af-rescan-advice.csv) at
+`f06125f` group the eight in-tolerance windows as near and the other
+twelve as far. Those windows are unusually easy to separate. Errors
+were 2 or 10 units in the near group and at least 130 in the far group.
+All 20 windows fit a 100,000-tick delay. Only four fit 160,000 ticks,
+including just one near window. The contrast read and later drive
+timestamps do not establish the availability of paired images.
+
+The entries below count indications on the final seeds across both
+light levels and all three sources. Within tolerance, more indications
+mean higher coverage. Outside tolerance, each indication is a mistake.
+The stable column adds the 8-unit change limit to repeat.
+
+| Condition | Trials | Zero | Gradient | Margin | Repeat | Stable |
+|---|---:|---:|---:|---:|---:|---:|
+| Near, 100,000 ticks | 1,792 | 1,327 | 1,326 | 1,326 | 1,318 | 1,314 |
+| Near, 160,000 ticks | 1,792 | 165 | 165 | 165 | 165 | 165 |
+| Far, 100,000 ticks | 2,688 | 0 | 0 | 0 | 0 | 0 |
+| Static, 32 units | 448 | 116 | 95 | 1 | 0 | 0 |
+| Static, 33 units | 448 | 93 | 78 | 1 | 0 | 0 |
+| Jump to 48 units | 448 | 275 | 3 | 0 | 0 | 0 |
+| Departure to 37 units | 448 | 332 | 331 | 323 | 322 | 15 |
+| Departure to 43 units | 448 | 332 | 332 | 172 | 172 | 5 |
+| Still at 22 units | 448 | 330 | 330 | 13 | 2 | 2 |
+| Late motion to 33 units | 448 | 330 | 330 | 13 | 2 | 2 |
+
+The stable check reduced departure errors from 494 to 20 out of 896
+trials at a cost of four correct indications on the near windows.
+It missed every static 32-unit case. Its two correct indications on
+the still subjects became two false indications on the indistinguishable
+late departures. It never indicated focus on a blank patch. The
+measurements cannot establish a safe way to omit a scan, or what the
+firmware would do afterward.
+
+The [stateless C diagnostic](../runtime/pursuit.c) evaluates one pair
+without a position or a target. It returns a signed residual only when
+the gradient is within ±16 and the strict phase estimate is within ±32.
+The host checks both results and the deadline. On the final inputs, a
+soft-float Cortex-A7 Unicorn test returned the same acceptance and
+signed value as native C on all 17,472 calls. Of these, 4,182 returned
+a residual. The test image used 5,752 code bytes with unused functions
+removed. Observed stack depth peaked at 1,688 bytes. Median, p95 and
+maximum instructions per call were 57,663, 307,747 and 406,706.
+These counts exclude rendering, image delivery, timing checks and
+the host comparison. They cannot be converted into guest ticks or a
+physical X-H1 deadline.
+
+Run the following on the Mac. Omit `--validation` for the base inputs
+or replace it with `--motion` for exploratory inputs. The stable column
+on those earlier sets is retrospective. Each command prints separate
+windows and signs. Sum by gain, delay and absolute error group for the
+table. Keep the two local renders private.
+
+```sh
+.venv/bin/python -m unittest tests.test_xh1_rescan tests.test_phase -v
+.venv/bin/python -m tools.check_xh1_rescan --validation
+.venv/bin/python -m tools.check_xh1_rescan --validation --public artifacts/xh1-samples
+.venv/bin/python -m tools.check_xh1_rescan --validation --renders third.tif fourth.tif
+```
