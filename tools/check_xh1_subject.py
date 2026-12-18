@@ -6,7 +6,7 @@ import sys
 
 from .check_xh1_bracket import textures
 from .check_xh1_pupil import digitize, render
-from .check_xh1_pursuit import DISC, LAG, TIMES, follow, generated
+from .check_xh1_pursuit import DISC, LAG, PAUSE_RULES, TIMES, follow, generated
 
 CASES = ("alone", "still", "stop", "turn", "cover", "twin", "early_cover", "late_twin")
 OTHER = 864
@@ -110,8 +110,13 @@ def scene(case, subject, other, sign, speed, duration=6):
     return views
 
 
-def trial(case, subject, other, seed, gain, *, sign=1, loss=False, speed=48, moving=None, duration=6):
+def trial(case, subject, other, seed, gain, *, sign=1, loss=False, speed=48, moving=None,
+          duration=6, loss_phase=None):
     """Same scene, optics and pixel noise across methods."""
+    if loss_phase is not None and loss_phase not in range(4):
+        raise ValueError("Invalid dropped frame phase")
+    if loss and loss_phase is None:
+        loss_phase = seed % 4
     views = scene(case, subject, other, sign, speed, duration)
     methods = ("hold", "fixed", "tracked", "direct", "guard", "rejoin", "expire")
     for method in methods if moving is None else ("tracked", *moving):
@@ -121,7 +126,7 @@ def trial(case, subject, other, seed, gain, *, sign=1, loss=False, speed=48, mov
         if method in ("guard", "rejoin", "expire"):
             depth = DepthCheck(expire=method == "expire")
         def read(frame, samples, *, preview_only=False):
-            if loss and frame and frame % 4 == seed % 4:
+            if frame and frame % 4 == loss_phase:
                 return None
             pair = digitize(views(frame, samples), seed, frame, gain)
             y = 24 if method == "fixed" else selector.locate(frame, pair, preview_only=preview_only)
@@ -137,7 +142,7 @@ def trial(case, subject, other, seed, gain, *, sign=1, loss=False, speed=48, mov
         else:
             rows, steps = follow(INITIAL, "temporal", read, predict=method != "direct",
                                  accept=depth, moving=moving.get(method) if moving else None,
-                                 early=method == "early")
+                                 capture=method if method in PAUSE_RULES else "settled")
         yield method, rows, steps, locations
 
 

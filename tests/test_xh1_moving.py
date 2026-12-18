@@ -17,7 +17,7 @@ class MovingTests(unittest.TestCase):
                 seen.append((frame, samples))
                 return distance if frame == 0 else 50 if len(seen) == 2 else None
             with patch("tools.check_xh1_pursuit.estimate", side_effect=lambda pair, *a, **kw: pair):
-                _, steps = follow(1024, "lead", read, predict=False, early=early)
+                _, steps = follow(1024, "lead", read, predict=False, capture="early" if early else "settled")
             first, second = steps
             frame, samples = seen[1]
             self.assertEqual(frame, next_frame)

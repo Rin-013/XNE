@@ -18,6 +18,7 @@ ORIGINAL = tuple(SCALES)
 DENOISE = ("pooled", "centered", "temporal")
 SCALES.update(dict.fromkeys(DENOISE, DISC))
 PROFILES = ("fixed", "move", "reverse", "occluded")
+PAUSE_RULES = ("early", "isolate", "confirm", "defer")
 TIMES = range(MOVE-FRAME, RELEASE, FRAME)
 
 
@@ -49,10 +50,13 @@ def residual(pair, *, center=False):
     return round(float(estimates.mean()))
 
 
-def follow(initial, method, read, *, predict=True, accept=None, moving=None, early=False):
+def follow(initial, method, read, *, predict=True, accept=None, moving=None, capture="settled"):
     """A separate virtual lens starts at the last pre-motion position."""
+    if capture != "settled" and capture not in PAUSE_RULES:
+        raise ValueError("Unknown capture rule")
     steps, rows = [], []
     previous = check = rejected = None
+    pending_turn = None
     center = method in ("centered", "temporal")
     settle = method == "settled" or method in DENOISE
     scale = SCALES[method]
@@ -66,8 +70,9 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, ear
                 steps[-1] = last = revised
         # Optionally expose during the pause, but only after motion ends.
         # Even then the new launch must wait until the full pause has elapsed.
-        if last and (frame-.125 < last.ready-(PROFILE.pause if early else 0)
-                     or frame+LAG < last.ready):
+        in_pause = last is not None and frame-.125 < last.ready
+        if in_pause and (capture == "settled" or frame-.125 < last.ready-PROFILE.pause
+                         or frame+LAG < last.ready):
             continue
         if tick+FRAME >= RELEASE:
             continue
@@ -97,7 +102,11 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, ear
             continue
         speed = 0 if previous is None else (target-previous[1])/(frame-previous[0])
         # A two-frame measurement never supplies velocity to a later forecast.
-        previous = None if combined else (frame, target)
+        if combined:
+            previous = None
+        # An extra reading inside tolerance can distort the next velocity.
+        elif not (in_pause and capture != "early" and abs(error) <= 32):
+            previous = frame, target
         if settle:
             prior, check = check, None
             if abs(error) <= 32:
@@ -110,6 +119,14 @@ def follow(initial, method, read, *, predict=True, accept=None, moving=None, ear
         delta = max(-MAX_STEP, -position, min(MAX_STEP, UPPER-position, error))
         if abs(delta) <= 32:
             continue
+        if last and delta*last.delta < 0 and abs(delta) <= 64:
+            if capture == "defer" and in_pause:
+                continue
+            # A gradient correction already has two consecutive observations.
+            if capture == "confirm" and abs(target-position) > 32 and pending_turn != frame-1:
+                pending_turn = frame
+                continue
+        pending_turn = None
         step = Step(frame+LAG, position, delta)
         direct = step
         if predict and (method == "lead" or (settle and not combined and abs(target-position) > 32)):
