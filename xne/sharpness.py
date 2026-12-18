@@ -72,18 +72,25 @@ def rank(paths, box=None, *, low_light=False):
     return sorted(rows, key=lambda row: row[0], reverse=True)
 
 
-def track_frames(paths, box, *, low_light=False, reacquire=False):
-    """Yield each match or miss in capture order, before ranking."""
+def _track_frame(image, box, tracker, *, low_light, reacquire):
+    """Update one tracker using the current oriented image."""
     from .tracking import Tracker
 
+    if tracker is None:
+        region = _region(image, box)
+        tracker = Tracker(image, region, reacquire=reacquire)
+    else:
+        region = tracker.locate(image)
+    score = None if region is None else _measure(image.crop(region), low_light)[0]
+    return tracker, score, region
+
+
+def track_frames(paths, box, *, low_light=False, reacquire=False):
+    """Yield each match or miss in capture order, before ranking."""
     tracker = None
     for path, image in _frames(paths):
-        if tracker is None:
-            region = _region(image, box)
-            tracker = Tracker(image, region, reacquire=reacquire)
-        else:
-            region = tracker.locate(image)
-        score = None if region is None else _measure(image.crop(region), low_light)[0]
+        tracker, score, region = _track_frame(image, box, tracker, low_light=low_light,
+                                             reacquire=reacquire)
         yield score, path, region
 
 

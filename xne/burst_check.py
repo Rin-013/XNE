@@ -5,7 +5,7 @@ import json
 from time import perf_counter
 
 from .photos import is_raf
-from .sharpness import _measure, regions, track_frames
+from .sharpness import _frames, _measure, _region, _track_frame, regions, track_frames
 
 METHODS = ("fixed", "track", "wider")
 
@@ -93,19 +93,33 @@ def compare(paths, labels, *, low_light=False, original=None):
     if is_raf(paths[0]):
         report["source"] = "raf_preview"
     total = len(paths)*len(METHODS)
-    for index, name in enumerate(METHODS):
-        frames = predictions(paths, labels[0].box, name, low_light)
-        rows = []
-        elapsed = 0.
-        for i in range(len(paths)):
-            start = perf_counter()
-            value, _, box = next(frames)
-            elapsed += perf_counter()-start
-            rows.append((value, box))
-            yield index*len(paths)+i+1, total
-        frames.close()
-        result = score(labels, rows)
-        result["ms_per_file"] = round(1000*elapsed/len(paths), 3)
+    anchor = labels[0].box
+    frames = _frames(paths)
+    rows = {name: [] for name in METHODS}
+    trackers = {}
+    elapsed = Counter()
+    for i in range(len(paths)):
+        start = perf_counter()
+        _, image = next(frames)
+        load = perf_counter()-start
+        try:
+            for index, name in enumerate(METHODS):
+                start = perf_counter()
+                if name == "fixed":
+                    box = _region(image, anchor)
+                    value = _measure(image.crop(box), low_light)[0]
+                else:
+                    trackers[name], value, box = _track_frame(
+                        image, anchor, trackers.get(name), low_light=low_light, reacquire=name == "wider")
+                # Each method's standalone cost includes the same shared decode.
+                elapsed[name] += load + (perf_counter()-start)
+                rows[name].append((value, box))
+                yield i*len(METHODS)+index+1, total
+        finally:
+            image.close()
+    for name in METHODS:
+        result = score(labels, rows[name])
+        result["ms_per_file"] = round(1000*elapsed[name]/len(paths), 3)
         report["methods"][name] = result
     if snapshot(paths) != before:
         raise ValueError("The burst changed during comparison. Reopen the images.")

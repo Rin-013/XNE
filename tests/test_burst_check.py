@@ -23,6 +23,42 @@ def finish(steps):
 
 @unittest.skipUnless(Image, "optional Pillow and NumPy")
 class BurstCheckTests(unittest.TestCase):
+    def test_shared_images_match_three_independent_runs(self):
+        from unittest.mock import patch
+        from tools.check_tracking import generate
+        from xne.burst_check import Label, compare, predictions, score
+        from xne.photos import read_frame
+        with TemporaryDirectory() as folder:
+            data = generate(Path(folder), 264001, "gap")
+            labels = [Label("soft", box) if box else Label("absent")
+                      for box, _, _ in data.values()]
+            for low_light in (False, True):
+                with patch("xne.sharpness.read_frame", wraps=read_frame) as read:
+                    _, report = finish(compare(data, labels, low_light=low_light))
+                    self.assertEqual([call.args[0] for call in read.call_args_list], list(data))
+                for name, actual in report["methods"].items():
+                    separate = predictions(data, labels[0].box, name, low_light)
+                    expected = score(labels, [(value, box) for value, _, box in separate])
+                    self.assertGreater(actual.pop("ms_per_file"), 0)
+                    self.assertEqual(actual, expected)
+
+    def test_cancellation_closes_current_image_without_decoding_the_rest(self):
+        from unittest.mock import patch
+        from tools.check_tracking import generate
+        from xne.burst_check import Label, compare
+        from xne.photos import read_frame
+        with TemporaryDirectory() as folder:
+            data = generate(Path(folder), 264002, "move")
+            labels = [Label("soft", box) for box, _, _ in data.values()]
+            image = read_frame(next(iter(data)))
+            with patch("xne.sharpness.read_frame", return_value=image) as read:
+                job = compare(data, labels)
+                self.assertEqual(next(job), (1, 3*len(data)))
+                job.close()
+                self.assertEqual(read.call_count, 1)
+                with self.assertRaises(ValueError):
+                    image.getpixel((0, 0))
+
     def test_template_and_unknown_winner(self):
         from xne.burst_check import Label, score
         box = (0, 0, 7, 10)
