@@ -1506,3 +1506,87 @@ read every frame. Include a no-read control. Compare changes in
 three-frame holds, misses, wrong moves and reversals. Treat frequent
 read starvation as a deployment risk. These timings and the absence
 of an intervening drive are hypotheses in the ordinary controls.
+
+#### Read pause results
+
+**Leave this warning opt-in.** At `eb36740` the Mac owner discards a
+pending correction when it receives a contrast read before or at the
+launch tick. The deadline never moves. Valid observations can still
+contribute to the native workers' history at the same pose. Each new
+read restarts the pause. A guest move, worker failure or actual
+handoff still retires both histories. The pause cannot stop motion
+that has already started.
+
+In the [timing replay](../evidence/xne-pursuit-reads.csv), immediate
+mode changes canceled 16 staged moves. The warning held the other
+four at their original deadlines until the mode arrived. With only
+the drive and the warning available, all 20 held until the drive.
+A warning delay of 99,464 ticks still covered all 20 in both cases.
+One tick more lost four, including all the late modes. At 100,000
+ticks, seven launched early without a mode signal. Stop the replay
+at the first substituted move. These limits only describe the archive.
+
+With both mode and drive omitted, all 20 timely warnings suppressed the
++42 proposal. The next identical pulse held and the second confirmed
++42 again. A centered next view held, and a strong opposite view moved
+the other way in the native unit test. No guest position confirmation
+was fabricated to resume after an ordinary read.
+
+#### Cost of ordinary reads
+
+The [motion comparison](../evidence/xne-pursuit-reads-motion.csv) uses
+the previous 256 trials per schedule and unchanged output times. The
+no-read control matched every prior zero-offset score. The pair uses
+the two read times from `move_1` across every profile, at output indices
+22 and 42 from zero. Other schedules deliver reads 60,536 ticks after
+the selected output. The outbound and return schedules each supply
+one read two periods after the respective leg begins. Both schedules
+also run on the stationary and hidden controls. All ordinary branches
+are synthetic. None establishes how often the guest reads contrast.
+
+| Ordinary reads | Moves | Moving holds / 128 | Holds lost / gained | Later misses | Reversals |
+|---|---:|---:|---:|---:|---:|
+| None | 460 | 29 | 0 / 0 | 2,607 | 62 |
+| Pair | 456 | 29 | 0 / 0 | 2,659 | 63 |
+| Outbound | 490 | 8 | 25 / 4 | 2,658 | 79 |
+| Return | 455 | 20 | 9 / 0 | 2,651 | 67 |
+| Every frame | 0 | 0 | 29 / 0 | 5,120 | 0 |
+
+The pair retained the same 29 moving holds but added misses in 22
+trials, 19 of them on the occlusion profile. Every-frame reads stopped
+all tracking. No schedule produced a wrong-direction move, a launch
+on a partly or fully hidden exposure, or a move on a fixed scene.
+No faint moving target held for three frames.
+
+The outbound warning lost all 19 outbound holds. Each first launch
+shifted from 2.2 to 3.2 periods after departure at position 1022.
+With this timing, even a perfect forecast cannot recover a three-frame
+hold before the eighth output under the current [travel model](../tools/xh1_loop.py).
+
+- Output four needs at least 161.5 units of travel including rounding.
+  At acceleration 360, the most possible in 0.8 periods is 115.2.
+  The only remaining three-output window is five through seven.
+- Output five needs 209.5 units. Starting another step at 4.2 would
+  require the first step to settle before the shortest exposure at
+  3.875. That caps the first step at `360 × ((3.875 − 3.2 − 0.25) / 2)²`,
+  or 16.26 units rounded up. Even adding 115.2 cannot reach output five.
+- A first step reaching 209.5 units cannot settle by 4.875, so the
+  next launch is no earlier than 6.2. Output six needs 257.5 units,
+  beyond the 256-unit cap on the first step.
+
+Earlier reliable motion evidence or a more specific guest warning
+would address this case. Increasing the forecast distance after a
+missed launch cannot. The motion limits and signal latencies are
+unverified on the X-H1.
+
+Reproduce with the same local noise pair and seeds as the offset test.
+Sum metrics by contrast, profile and schedule across both noise sources.
+Compare misses and holds against the same seed and profile without reads.
+
+```sh
+.venv/bin/python -m tests.replay_phase --reads > artifacts/read-timing.csv
+cmp artifacts/read-timing.csv evidence/xne-pursuit-reads.csv
+.venv/bin/python -m tests.replay_phase --motion --ordinary
+.venv/bin/python -m tests.replay_phase --renders third.tif fourth.tif --ordinary
+.venv/bin/python -m unittest tests.test_pursuit_watchdog -v
+```

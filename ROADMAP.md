@@ -408,6 +408,10 @@ Only offline work is currently authorized.
   20 simulated corrections without a rescan. Three-frame holds on
   higher-contrast moving targets fell from 29 of 64 to four and zero.
   Keep the original timing.
+- [x] [Pause briefly on a contrast read](docs/embedded-runtime.md#read-pause-results).
+  Timely warnings covered all 20 simulated rescans. Without a scan the
+  repeated correction resumed after two fresh views. A read on every
+  frame stopped all tracking, so leave this warning off by default.
 - [ ] Bound storage and execution time for the complete tracking loop,
   including scheduling, input transfer, recovery and the independent owner.
   Actual signal access, calibration and target resources remain unknown.
