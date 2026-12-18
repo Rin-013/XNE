@@ -349,6 +349,45 @@ CSV without timing had SHA-256
 .venv/bin/python -m tools.check_tracking --validation --large
 ```
 
+## Matching a turning detail
+
+In [Burst Review](#visual-burst-review), select **Match rotated details**
+before ranking if the subject tilts within the frame. Check the crop
+against the original, especially if another subject looks similar.
+Choose **New selection** and clear the option to return to ordinary
+tracking. Files stay unchanged. The command-line equivalent is
+
+```sh
+.venv/bin/python -m xne.sharpness path/to/burst/*.JPG --track --rotate --box 800 480 1120 800
+```
+
+The search adds copies of the initial grayscale template rotated by
+±12° and ±24°. Each rotated score loses 0.05 before competing with
+the upright score. All orientations share the same peak and ambiguity
+checks. The box stays axis-aligned with its original dimensions.
+This cannot identify a face, handle every change in size or infer
+how a subject looks from a different viewpoint.
+
+On [404 generated bursts](../evidence/burst-turns.csv), the original
+three methods reproduced their earlier results. On the 40 turning
+bursts, Track located 128 of 280 frames after the anchor and picked
+31 sharp winners. Turns located all 280 and picked 40 sharp winners.
+Both picked the parallel copy 36 times in 40 bursts. In a separate
+generated test with 24 turning subjects, first-frame returns after
+two hidden frames improved from 1 to 24. When an identical replacement
+continued the turn, false matches rose from 24 to 142 in 144 frames.
+Keep the option off when identity is uncertain. See also the
+[virtual lens results](evaluation.md#turning-details-in-virtual-autofocus).
+
+At `d9fcfd2`, the first set used seeds 214000–214039 and 216000–216003.
+The separate textured JPEG check used seeds 385300–385323 with
+96 × 80 boxes and turns up to ±32°. Reproduce the first set with
+
+```sh
+.venv/bin/python -m tools.check_burst_labels --rotate > artifacts/burst-turns.csv
+cmp artifacts/burst-turns.csv evidence/burst-turns.csv
+```
+
 ## Checking a steady path
 
 If you expect smooth motion and have an evenly spaced sequence, try
@@ -646,7 +685,9 @@ picks. The app cannot tell if someone previously viewed the same files.
 Each method sees the first box and the same photos in the same order.
 Fixed always scores that box. Track and Wider start independent trackers
 with ordinary and expanded search respectively. The main window's
-Wider search switch has no effect on this comparison. Later human
+Wider search switch has no effect on this comparison. Enabling
+**Match rotated details** adds **Turns** and **Wide turns**, using
+the same two search radii with rotated templates. Later human
 locations, exclusions and grades never guide the predictions.
 A file identity, size or modification time change detected between
 loading, labeling and scoring invalidates the check.

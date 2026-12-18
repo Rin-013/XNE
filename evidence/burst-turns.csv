@@ -1,0 +1,56 @@
+size,mode,method,bursts,visible,matched,missed,off_target,absent,false_matches,first_picked,picked_sharp,picked_soft,picked_off_target,picked_false_match
+large,gap,fixed,4,12,0,0,12,16,16,0,0,0,4,0
+large,gap,track,4,12,4,8,0,16,0,1,4,0,0,0
+large,gap,turns,4,12,4,8,0,16,0,1,4,0,0,0
+large,gap,wide turns,4,12,12,0,0,16,0,0,4,0,0,0
+large,gap,wider,4,12,12,0,0,16,0,0,4,0,0,0
+small,copies,fixed,40,120,0,0,120,160,160,12,10,2,15,13
+small,copies,track,40,120,40,39,41,160,3,17,31,0,9,0
+small,copies,turns,40,120,40,39,41,160,3,17,31,0,9,0
+small,copies,wide turns,40,120,79,39,2,160,3,14,40,0,0,0
+small,copies,wider,40,120,79,39,2,160,3,14,40,0,0,0
+small,gap,fixed,40,120,0,0,120,160,160,13,11,2,15,12
+small,gap,track,40,120,40,78,2,160,3,23,34,6,0,0
+small,gap,turns,40,120,40,78,2,160,3,23,34,6,0,0
+small,gap,wide turns,40,120,118,0,2,160,3,10,40,0,0,0
+small,gap,wider,40,120,118,0,2,160,3,10,40,0,0,0
+small,hidden,fixed,40,200,0,0,200,80,80,6,4,2,24,10
+small,hidden,track,40,200,197,0,3,80,1,5,40,0,0,0
+small,hidden,turns,40,200,197,0,3,80,1,5,40,0,0,0
+small,hidden,wide turns,40,200,197,0,3,80,1,5,40,0,0,0
+small,hidden,wider,40,200,197,0,3,80,1,5,40,0,0,0
+small,move,fixed,40,280,0,0,280,0,0,6,4,2,34,0
+small,move,track,40,280,280,0,0,0,0,2,40,0,0,0
+small,move,turns,40,280,280,0,0,0,0,2,40,0,0,0
+small,move,wide turns,40,280,280,0,0,0,0,2,40,0,0,0
+small,move,wider,40,280,280,0,0,0,0,2,40,0,0,0
+small,parallel,fixed,40,200,0,0,200,80,80,6,4,2,24,10
+small,parallel,track,40,200,200,0,0,80,80,0,4,0,0,36
+small,parallel,turns,40,200,200,0,0,80,80,0,4,0,0,36
+small,parallel,wide turns,40,200,200,0,0,80,80,0,4,0,0,36
+small,parallel,wider,40,200,200,0,0,80,80,0,4,0,0,36
+small,replacement,fixed,40,40,0,0,40,240,240,13,11,2,9,18
+small,replacement,track,40,40,40,0,0,240,5,23,34,6,0,0
+small,replacement,turns,40,40,40,0,0,240,5,23,34,6,0,0
+small,replacement,wide turns,40,40,40,0,0,240,83,10,19,0,0,21
+small,replacement,wider,40,40,40,0,0,240,83,10,19,0,0,21
+small,reverse,fixed,40,280,0,0,280,0,0,6,4,2,34,0
+small,reverse,track,40,280,200,80,0,0,0,5,38,2,0,0
+small,reverse,turns,40,280,200,80,0,0,0,5,38,2,0,0
+small,reverse,wide turns,40,280,200,80,0,0,0,5,38,2,0,0
+small,reverse,wider,40,280,200,80,0,0,0,5,38,2,0,0
+small,still,fixed,40,280,280,0,0,0,0,2,40,0,0,0
+small,still,track,40,280,280,0,0,0,0,2,40,0,0,0
+small,still,turns,40,280,280,0,0,0,0,2,40,0,0,0
+small,still,wide turns,40,280,280,0,0,0,0,2,40,0,0,0
+small,still,wider,40,280,280,0,0,0,0,2,40,0,0,0
+small,turn,fixed,40,280,0,0,280,0,0,7,4,3,33,0
+small,turn,track,40,280,128,148,4,0,0,9,31,9,0,0
+small,turn,turns,40,280,280,0,0,0,0,0,40,0,0,0
+small,turn,wide turns,40,280,280,0,0,0,0,0,40,0,0,0
+small,turn,wider,40,280,128,148,4,0,0,9,31,9,0,0
+small,twin,fixed,40,200,0,0,200,80,80,5,3,2,21,14
+small,twin,track,40,200,200,0,0,80,0,5,40,0,0,0
+small,twin,turns,40,200,200,0,0,80,0,5,40,0,0,0
+small,twin,wide turns,40,200,200,0,0,80,0,5,40,0,0,0
+small,twin,wider,40,200,200,0,0,80,0,5,40,0,0,0

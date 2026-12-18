@@ -5893,3 +5893,59 @@ CSV SHA-256 digests in command order
 - `3e91d31f9d7f52ba876b09f26440c487c661862970ce67c33223b8a90f52be47`
 - `b9592d9f527c15e4ede7c850df220e5f64cea4680e5f5d7018bbcae7fef639ac`
 - `93556c9a5ac01411cb12283942fd78e0b7b0b23ab8147930adf09592a00b7d62`
+
+## Turning details in virtual autofocus
+
+At `83f104a` the [virtual focus test](../tools/check_xh1_subject.py)
+rotates the subject texture by 4° per frame from frame 4 through 10,
+then holds it at ±28°. Rotation precedes blur and translation. A twin
+shows the same turning detail at the other depth. Compare ordinary
+tracking with [rotated templates](burst.md#matching-a-turning-detail).
+Only the renderer and scorer know the angle. Normal and dim trials
+share textures. The public set uses 24 pairs of crops from two X-H1
+previews. The generated set uses 16 textures and drops one in four
+observations after the anchor. These are Mac simulations with
+synthesized pupil images and virtual lens timing.
+
+A finish requires all three final frames within 32 virtual units.
+Pairs show ordinary / rotation matching. Reversal means the subject
+returns to its starting depth. It can finish even with no lens motion.
+
+| Texture source | Stop finishes | Reversal finishes | Finishes after cover | Moves triggered by a twin |
+|---|---:|---:|---:|---:|
+| Generated, 32 trials per case | 0 / 31 | 18 / 31 | 0 / 32 | 0 / 37 |
+| Public, 48 trials per case | 0 / 31 | 24 / 46 | 0 / 30 | 4 / 54 |
+
+On public stop trials, sharp frames during motion rose from 41 to
+85 out of 288. Lens reversals rose from zero to 24. There were no
+moves in either stationary control. A finish alone conceals wrong
+moves during cover. Some trials had multiple launches from a twin.
+
+Repeat the [surrounding depth checks](#reacquiring-a-subject-behind-a-look-alike)
+with rotation matching enabled. Compare a twin in the subject band
+with a real subject arriving at the background depth after cover.
+The two sets use different motion schedules. The generated check
+also drops frames. Count clean recoveries as defined above.
+
+| Texture source and case | Rotation alone | With Plane | With Gap |
+|---|---:|---:|---:|
+| Generated band, out of 32 | 5 | 11 | 11 |
+| Generated arrival, out of 32 | 31 | 31 | 14 |
+| Public band, out of 48 | 2 | 18 | 18 |
+| Public arrival, out of 48 | 31 | 31 | 14 |
+| Public late band, out of 48 | 0 | 0 | 16 |
+
+Plane helped on a brief replacement but missed the late one.
+Gap blocked some genuine returns. Keep both checks experimental.
+These trials do not establish faster stock AF, camera timing or a
+safe way to control a physical lens.
+
+Reproduce on the Mac with the two hash-checked public RAFs. Omit
+the public commands for a generated-only run.
+
+```sh
+.venv/bin/python -m tools.check_xh1_subject --rotate --validation
+.venv/bin/python -m tools.check_xh1_subject --rotate --public artifacts/xh1-samples
+.venv/bin/python -m tools.check_xh1_context --rotate --holdout
+.venv/bin/python -m tools.check_xh1_context --rotate --public artifacts/xh1-samples
+```

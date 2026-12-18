@@ -401,6 +401,11 @@ Only offline work is currently authorized.
 
 - [ ] Improve subject selection and reacquisition for people, eyes,
   animals and birds. Measure missed subjects and unwanted switches.
+- [x] [Follow a turning detail](docs/burst.md#matching-a-turning-detail)
+  in exported bursts and [test virtual focus](docs/evaluation.md#turning-details-in-virtual-autofocus).
+  Rotation matching found 40 sharp picks versus 31 on 40 generated
+  bursts. It also triggered more moves toward simulated look-alikes.
+  Keep it optional on the Mac.
 - [x] [Score sustained detail in numbered bursts](docs/burst.md) on the Mac.
   Test noise and missing frames with synthetic exports. Real performance
   and a calibrated optical threshold remain open.

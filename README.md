@@ -44,6 +44,11 @@ Even at **100% crop** you see preview pixels. Use full-size exports
 for fine focus decisions. Check the filename order, drag a box around a
 distinctive detail in the first frame and choose **Rank burst**.
 
+If the detail tilts as it moves, enable
+[**Match rotated details**](docs/burst.md#matching-a-turning-detail)
+before ranking. This can also follow a turning look-alike. Leave it
+off for crowded scenes and check the suggested crop.
+
 For X-H1 RAFs, try [**Start at RAF point**](docs/burst.md#recorded-focus-point)
 instead of drawing the first box. Check the blue box before ranking.
 **Show RAF point** marks each file’s recorded location in amber.
