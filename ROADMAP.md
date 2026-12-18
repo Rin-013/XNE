@@ -536,6 +536,10 @@ Only offline work is currently authorized.
   clipped by default tracked a darker rendering of the same exposure.
   See [Mac RAW export](README.md#develop-an-x-h1-raf-into-a-16-bit-tiff-on-your-mac).
   Check the look on 2.15 files separately.
+- [x] Export one RAF or denoise a group with exposure and highlight
+  controls in Burst Review. Fixed [unnecessary shifts on identical inputs](docs/stacking.md#checking-for-shifts-on-identical-input).
+  The two public samples passed the zero-motion check. Highlight
+  compression on independently moving 2.15 captures remains untested.
 - [ ] Test exposure assistance, denoising, bracketed HDR and focus stacking on
   existing captures. Check fine detail, motion artifacts and processing cost.
 - [ ] Evaluate automated bracketing and stabilization only if the required

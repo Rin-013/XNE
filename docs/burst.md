@@ -55,6 +55,8 @@ resizing or sharpening. Check your finalists with full-resolution exports.
 Focus stacking still requires exports. The separate
 [Denoise button](stacking.md#denoise-a-raw-burst-in-16-bit-color)
 uses the full sensor data to create a 16-bit TIFF on your Mac.
+For one image, [export the selected frame](../README.md#develop-an-x-h1-raf-into-a-16-bit-tiff-on-your-mac)
+directly. Exposure and highlight settings only affect the saved copy.
 
 For review and ranking, XNE reads the [RAF header offsets documented by ExifTool](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/FujiFilm.pm#L1229-L1248)
 and decodes only the declared JPEG. It leaves the sensor data untouched.
@@ -587,6 +589,11 @@ the configured Mac, or run `.venv/bin/python -m xne.review`. The
 launcher uses this checkout's venv. It needs Python with Tk, Pillow
 and NumPy. Close the review window to exit. There is no connection
 to a camera, background service, upload or automatic file export.
+
+One X-H1 RAF can be opened on its own for **Export frame**. When
+browsing several RAFs before ranking, return to the first row before
+drawing the tracking box. To change rows once the box is drawn, rank
+the burst or choose **New selection** to clear it.
 
 1. Choose **Open burst** and select at least two local X-H1 RAFs or
    JPEG/PNG exports from the same folder. Use equal dimensions after

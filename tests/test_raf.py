@@ -115,7 +115,43 @@ class RafTests(unittest.TestCase):
         self.addCleanup(root.destroy)
         root.attributes("-alpha", 0.)
         app = Review(root)
+        root.geometry("920x620")
+        app.load([paths[0]])
+        root.update()
+        self.assertTrue(app.develop.winfo_ismapped())
+        self.assertFalse(app.denoise.winfo_ismapped())
+        self.assertTrue(all(w.instate(["disabled"]) for w in
+                            (app.run, app.check, app.bracket, app.use_point)))
+        app.ev.set("-1")
+        app.rolloff.invoke()
         app.load(paths)
+        root.update()
+        self.assertEqual(app.ev.get(), "0")
+        self.assertFalse(app.highlights.get())
+        self.assertGreaterEqual(app.raw.winfo_width(), app.raw.winfo_reqwidth())
+        self.assertGreater(app.list.winfo_height(), 50)
+        app.list.selection_set("1")
+        root.update()
+        self.assertEqual(app.index, 1)
+        self.assertTrue(app.use_point.instate(["disabled"]))
+        self.assertIn("frame 2", app.develop.cget("text"))
+        app.ev.set("-0.5")
+        app.rolloff.invoke()
+        dest = self.folder/"single.tif"
+        with (patch("tkinter.filedialog.asksaveasfilename", side_effect=["", str(dest)]),
+              patch("xne.raw_burst.develop", return_value=None) as export):
+            app.develop.invoke()
+            export.assert_not_called()
+            app.develop.invoke()
+            deadline = time.monotonic()+5
+            while app.exporting and time.monotonic() < deadline:
+                root.update()
+                time.sleep(.005)
+            self.assertFalse(app.exporting)
+            self.assertIn("single.tif", app.note.cget("text"))
+            export.assert_called_once_with(paths[1], dest, original=(app.sources[1],),
+                                           ev=-.5, highlights=True)
+        app.list.selection_set("0")
         root.update()
         self.assertFalse(app.view.find_withtag("raf_point"))
         app.marker.invoke()
@@ -123,6 +159,9 @@ class RafTests(unittest.TestCase):
         self.assertTrue(app.view.find_withtag("raf_point"))
         app.use_point.invoke()
         self.assertEqual(app.box, (106, 31, 234, 159))
+        app.list.selection_set("1")
+        root.update()
+        self.assertEqual(app.index, 0)
         app.run.invoke()
         deadline = time.monotonic()+10
         while app.job and time.monotonic() < deadline:
@@ -139,8 +178,11 @@ class RafTests(unittest.TestCase):
         self.assertAlmostEqual(x+7, left+300.5*w/320)
         self.assertAlmostEqual(y+7, top+20.5*h/240)
         self.assertTrue(app.denoise.winfo_ismapped())
+        from xne.review import Match
+        app.matches[2] = Match(None, None, True, False)
         app.show(2)
         app.exclude.invoke()
+        self.assertIn(2, app.excluded)
         self.assertTrue(app.denoise.instate(["disabled"]))
         app.show(1)
         self.assertIn("2 RAFs using frame 2", app.denoise.cget("text"))
@@ -158,7 +200,8 @@ class RafTests(unittest.TestCase):
                 self.assertFalse(app.exporting)
                 self.assertTrue(app.choose.instate(["!disabled"]))
                 self.assertIn(expected, app.note.cget("text"))
-                save.assert_called_with([paths[1], paths[0]], dest, original=(app.sources[1], app.sources[0]))
+                save.assert_called_with([paths[1], paths[0]], dest, original=(app.sources[1], app.sources[0]),
+                                        ev=-.5, highlights=True)
         app.detail.invoke()
         self.assertFalse(app.view.find_withtag("raf_point"))
         app.detail.invoke()
@@ -175,6 +218,7 @@ class RafTests(unittest.TestCase):
         root.update()
         self.assertTrue(app.marker.winfo_ismapped())
         self.assertFalse(app.denoise.winfo_ismapped())
+        self.assertFalse(app.raw.winfo_ismapped())
         self.assertEqual(app.use_point.cget("text"), "Start at JPEG point")
         app.use_point.invoke()
         self.assertEqual(app.box, (31, 85, 159, 213))

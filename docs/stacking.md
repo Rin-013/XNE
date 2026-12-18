@@ -312,12 +312,19 @@ macOS X-H1 RAW decoder. Choose a new filename on the Mac's internal
 drive and leave at least 500 MB free for the images.
 
 In [Burst Review](../XNE%20Burst%20Review.command), open the RAFs and
-choose **Denoise**. Before ranking, frame one is the reference. After
-ranking, click the frame to keep for moving detail. Explicitly exclude
-unwanted frames, including any missed by the tracker. Check the count
+click the frame to keep for moving detail. You can select any row before
+drawing a box or after ranking. To track the subject, select frame one
+and draw the box. After ranking, explicitly exclude unwanted frames,
+including any missed by the tracker. Choose **Denoise**. Check the count
 and reference number on the button before saving. The export uses the
 full image regardless of the selected box. Keep the drive connected
 until the completion message appears.
+
+**Export frame** develops only the selected RAF, even if excluded from
+the burst. **Exposure (EV)** and **Compress highlights** affect both
+buttons. They leave the preview and ranking unchanged. Each RAF gets
+the same settings before alignment, motion detection and averaging.
+Compressing highlights can change local contrast and which areas merge.
 
 To use the same processor in Terminal, list the reference first.
 
@@ -326,6 +333,7 @@ To use the same processor in Terminal, list the reference first.
 ```
 
 Add `--ev -0.5` to lower exposure by half a stop in every development.
+Add `--highlights` for [highlight compression](../README.md#develop-an-x-h1-raf-into-a-16-bit-tiff-on-your-mac).
 XNE checks shutter speed, aperture, ISO and focal length from the
 embedded previews. It cannot verify matching focus or white balance.
 The [native developer](../tools/develop.swift) renders each RAW separately.
@@ -371,3 +379,20 @@ Run `.venv/bin/python -m unittest tests.test_raw_burst -v` for generated
 controls, including seed 618 with known translation and movement.
 The controls check sub-byte precision, borders, color motion and
 errors against clean detail. The private photos stay local.
+
+#### Checking for shifts on identical input
+
+The Mac reviewer's two export paths were checked using public X-H1
+samples 2537 and 2538, each paired with an exact copy. With −0.5 EV and
+highlight compression, subpixel alignment moved already matching detail.
+Sampling every fourth pixel along each axis gave 99th percentile absolute
+channel differences of 239 and 197 in 16-bit codes versus a single export.
+The matcher now skips peak interpolation at a perfect correlation.
+All 6000 × 4000 pixels matched the corresponding single export in each
+test. The three alignment transforms from the private 2.15 burst and the
+[16 generated motion results](../evidence/handheld-denoise.csv) were unchanged.
+
+These copies test alignment and rendering only. They cannot demonstrate a
+noise benefit. The [native RAW test](../tests/test_develop.py) repeats the
+comparison at zero EV with highlight compression. Use the
+[public sample setup](../README.md#develop-an-x-h1-raf-into-a-16-bit-tiff-on-your-mac).

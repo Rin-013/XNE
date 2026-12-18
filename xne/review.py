@@ -204,10 +204,21 @@ class Review:
                                      command=self.controls)
         self.turns.grid(row=7, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self.exporting = False
-        self.denoise = ttk.Button(side, command=self.save_burst)
-        self.denoise.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        self.raw = ttk.Frame(main)
+        self.raw.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+        ttk.Label(self.raw, text="16-bit TIFF   •   Exposure (EV)").pack(side="left")
+        self.ev = ttk.Combobox(self.raw, width=5, state="readonly",
+                               values=[f"{i/2:g}" for i in range(-10, 11)])
+        self.ev.set("0")
+        self.ev.pack(side="left", padx=(6, 14))
+        self.highlights = tk.BooleanVar()
+        self.rolloff = ttk.Checkbutton(self.raw, text="Compress highlights", variable=self.highlights)
+        self.rolloff.pack(side="left")
+        self.denoise = ttk.Button(self.raw, command=lambda: self.save_raw(burst=True))
+        self.develop = ttk.Button(self.raw, command=self.save_raw)
+        self.develop.pack(side="right", padx=6)
         self.note = ttk.Label(main, text="", wraplength=870)
-        self.note.grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        self.note.grid(row=3, column=0, columnspan=2, sticky="w", pady=(10, 0))
         root.bind("<Escape>", lambda event: self.cancel())
         self.controls()
         self.draw()
@@ -216,20 +227,29 @@ class Review:
         busy, reviewed = self.job is not None, bool(self.matches)
         can_edit = reviewed and not busy and not self.fixing
         raf = self.paths and is_raf(self.paths[0])
+        burst = len(self.paths) > 1
+        anchor = burst and self.index == 0 and not reviewed and not busy
         if raf:
-            self.denoise.grid()
+            self.raw.grid()
+            if burst:
+                self.denoise.pack(side="right", before=self.develop)
+            else:
+                self.denoise.pack_forget()
             count = len(self.paths)-len(self.excluded)
             label = f"Denoise {count} RAFs using frame {self.index+1}…"
             if not 2 <= count <= 8:
                 label = "Keep 2–8 RAFs to denoise"
             elif self.index in self.excluded:
                 label = "Choose an included reference"
-            self.denoise.configure(text="Developing RAW burst…" if self.exporting else label)
-            enabled = (not busy and not self.exporting and not self.fixing
-                       and 2 <= count <= 8 and self.index not in self.excluded)
+            self.denoise.configure(text=label)
+            self.develop.configure(text=f"Export frame {self.index+1}…")
+            ready = not busy and not self.exporting and not self.fixing
+            for widget in (self.ev, self.rolloff, self.develop):
+                widget.state(["!disabled" if ready else "disabled"])
+            enabled = ready and 2 <= count <= 8 and self.index not in self.excluded
             self.denoise.state(["!disabled" if enabled else "disabled"])
         else:
-            self.denoise.grid_remove()
+            self.raw.grid_remove()
         for widget in (self.marker, self.use_point):
             if raf or self.point is not None:
                 widget.grid()
@@ -262,15 +282,15 @@ class Review:
             (self.choose, not busy and not self.exporting),
             (self.bracket, not busy and not reviewed and self.box is not None and len(self.paths) >= 3),
             (self.marker, not busy and self.point is not None and not self.zoom),
-            (self.use_point, not busy and not reviewed and self.point is not None),
-            (self.check, not busy and not self.revealed and self.box is not None), (self.new, not busy and bool(self.paths)),
-            (self.dark, not reviewed and not busy), (self.search, not reviewed and not busy),
-            (self.turns, not reviewed and not busy),
-            (self.run, busy or (not reviewed and self.box is not None)),
+            (self.use_point, anchor and self.point is not None),
+            (self.check, anchor and not self.revealed and self.box is not None),
+            (self.new, not busy and burst),
+            (self.dark, anchor), (self.search, anchor), (self.turns, anchor),
+            (self.run, busy or (anchor and self.box is not None)),
             (self.best, can_edit and suggested(self.matches, self.excluded) is not None),
             (self.recent, can_edit and recent is not None and recent != self.index),
             (self.detail, can_edit and self.box is not None),
-            (self.exclude, can_edit and self.matches[self.index].box is not None),
+            (self.exclude, can_edit and (raf or self.matches[self.index].box is not None)),
             (self.fix, reviewed and not busy and self.index > 0),
         ):
             widget.state(["!disabled" if enabled else "disabled"])
@@ -280,9 +300,13 @@ class Review:
         self.exclude.configure(text="Restore" if self.index in self.excluded else "Exclude")
         if not message:
             if not self.paths:
-                message = "Open one burst of X-H1 RAF previews or JPEG/PNG exports. Originals stay untouched."
+                message = "Open one X-H1 RAF or a burst of RAFs or JPEG/PNG exports. Originals stay untouched."
             elif self.fixing:
                 message = "Click the subject center. This replaces tracking from this frame onward and keeps your exclusions."
+            elif not burst:
+                message = "Export the full RAF to a new TIFF. Exposure and highlight settings do not change the camera preview."
+            elif not reviewed and self.index:
+                message = "Export this frame or use it as the denoising reference. Select frame 1 to start tracking."
             elif not reviewed:
                 if self.breaks:
                     message = "Check numbering in the list. Select one burst and one copy of each shot. Drag a box around your subject."
@@ -300,25 +324,30 @@ class Review:
                 message = "Compare the crops. Excluded frames are skipped for picks and RAW denoising. New selection clears this review."
         self.note.configure(text=message)
 
-    def save_burst(self):
+    def save_raw(self, *, burst=False):
         from concurrent.futures import ThreadPoolExecutor
         from tkinter import filedialog
-        from .raw_burst import denoise
+        from .raw_burst import denoise, develop
 
-        indices = [self.index] + [i for i in range(len(self.paths))
-                                  if i != self.index and i not in self.excluded]
+        indices = [self.index]
+        if burst:
+            indices.extend(i for i in range(len(self.paths)) if i != self.index and i not in self.excluded)
         paths = [self.paths[i] for i in indices]
         original = tuple(self.sources[i] for i in indices)
+        ev, highlights = float(self.ev.get()), self.highlights.get()
+        suffix = "-denoised.tif" if burst else "-developed.tif"
         name = filedialog.asksaveasfilename(
-            parent=self.root, title="Save denoised 16-bit TIFF on your Mac",
-            initialdir=str(Path.home()/"Pictures"), initialfile=paths[0].stem+"-denoised.tif",
+            parent=self.root, title="Save a new 16-bit TIFF on your Mac",
+            initialdir=str(Path.home()/"Pictures"), initialfile=paths[0].stem+suffix,
             defaultextension=".tif", filetypes=[("TIFF", "*.tif *.tiff")])
         if not name:
             return
         self.exporting = True
-        self.controls(f"Combining {len(paths)} full-resolution RAFs with frame {self.index+1} as reference.")
+        self.controls(f"Combining {len(paths)} full-resolution RAFs with frame {self.index+1} as reference."
+                      if burst else f"Developing frame {self.index+1} from full-resolution RAW data…")
         worker = ThreadPoolExecutor(max_workers=1)
-        result = worker.submit(denoise, paths, Path(name), original=original)
+        result = worker.submit(denoise if burst else develop, paths if burst else paths[0],
+                               Path(name), ev=ev, highlights=highlights, original=original)
         worker.shutdown(wait=False)
 
         def poll():
@@ -329,16 +358,18 @@ class Review:
             try:
                 coverage = result.result()
             except (ValueError, OSError) as error:
-                self.controls(f"Could not denoise this burst. {error}")
+                self.controls(f"Could not export the TIFF. {error}")
             else:
-                self.controls(f"Saved {Path(name).name} in 16-bit Display P3. "
-                              f"Multiple frames contributed to {coverage:.1%} of pixels.")
+                message = f"Saved {Path(name).name} in 16-bit Display P3."
+                if burst:
+                    message += f" Multiple frames contributed to {coverage:.1%} of pixels."
+                self.controls(message)
 
         poll()
 
     def open(self):
         from tkinter import filedialog
-        paths = filedialog.askopenfilenames(parent=self.root, title="Choose one numbered burst",
+        paths = filedialog.askopenfilenames(parent=self.root, title="Choose one X-H1 RAF or a numbered burst",
                                             filetypes=[("Photos", "*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG *.RAF *.raf"),
                                                        ("X-H1 RAF previews", "*.RAF *.raf")])
         if paths:
@@ -346,7 +377,8 @@ class Review:
 
     def load(self, paths):
         try:
-            paths = ordered(paths)
+            if len(paths) != 1 or not is_raf(paths[0]):
+                paths = ordered(paths)
             sources = snapshot(paths)
             image, point = review_frame(paths[0])
         except (OSError, ValueError) as error:
@@ -359,6 +391,8 @@ class Review:
             title += f"  •  RAF previews  {image.width} × {image.height}"
         self.root.title(title)
         self.sources = sources
+        self.ev.set("0")
+        self.highlights.set(False)
         self.revealed = False
         self.reset(image, point)
 
@@ -391,7 +425,7 @@ class Review:
                 self.view.create_oval(x-7, y-7, x+7, y+7, outline=color, width=width, tags="raf_point")
 
     def select_point(self):
-        if self.point is None or self.matches or self.job:
+        if self.point is None or self.matches or self.job or self.index or len(self.paths) < 2:
             return
         # Cover the same fraction on a 4000 px JPEG as on a 1280 px RAF preview.
         short = min(self.image.size)
@@ -432,7 +466,7 @@ class Review:
             canvas.create_text(77, 66, fill="white", text="No match")
 
     def press(self, event):
-        if self.job or not self.paths:
+        if self.job or len(self.paths) < 2 or (not self.matches and self.index):
             return
         left, top, w, h = self.display
         if not (left <= event.x < left+w and top <= event.y < top+h):
@@ -502,7 +536,8 @@ class Review:
     def refresh(self):
         self.detours = detours(self.matches) if self.matches else set()
         best = suggested(self.matches, self.excluded)
-        self.caption.configure(text=f"{len(self.paths)} frames  •  Filename order" if not self.matches
+        self.caption.configure(text="Single RAF" if len(self.paths) == 1
+                               else f"{len(self.paths)} frames  •  Filename order" if not self.matches
                                else "No eligible pick" if best is None else f"Suggested pick  •  Frame {best+1}")
         self.list.delete(*self.list.get_children())
         for i, path in enumerate(self.paths):
@@ -530,7 +565,8 @@ class Review:
     def select(self, event):
         keys = self.list.selection()
         if keys and int(keys[0]) != self.index:
-            if self.matches and not self.job and not self.fixing:
+            browse = is_raf(self.paths[0]) and self.box is None and self.drag is None
+            if (self.matches or browse) and not self.job and not self.fixing:
                 self.show(int(keys[0]))
             else:
                 self.highlight()
@@ -545,7 +581,7 @@ class Review:
             self.controls(str(error))
             return
         self.image, self.point = image, point
-        self.index, self.box = index, self.matches[index].box
+        self.index, self.box = index, self.matches[index].box if self.matches else None
         self.highlight()
         self.draw()
         self.crop(1, self.box)

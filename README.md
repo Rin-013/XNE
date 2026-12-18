@@ -84,6 +84,19 @@ Keep the RAF as your original. For a full-resolution, wide-gamut
 editing copy, use macOS with Swift and the system X-H1 RAW decoder.
 Choose a new filename on the Mac with about 200 MB free.
 
+1. Double-click [XNE Burst Review.command](XNE%20Burst%20Review.command).
+   Choose **Open burst** and open one X-H1 RAF or several from one folder.
+2. Click the frame you want. You can browse before drawing a tracking
+   box or after ranking. To release a box, use **New selection**.
+3. Adjust **Exposure (EV)** in half stops if needed. For bright clouds
+   or reflections, try **Compress highlights**. The onscreen image stays
+   the camera's JPEG preview. These settings affect only the TIFF.
+4. Choose **Export frame** and save to a new file. Open the TIFF in a
+   color-managed editor to see the result. Opening a new set of photos
+   resets exposure to zero and turns highlight compression off.
+
+To develop one RAF from Terminal instead, run
+
 ```sh
 swift tools/develop.swift source.RAF edit.tif
 ```
@@ -126,9 +139,9 @@ XNE_PUBLIC_RAF=artifacts/xh1-samples .venv/bin/python -m unittest tests.test_dev
 ### Reduce noise in a burst on your Mac
 
 For two to eight **X-H1 RAFs**, open them in [Burst Review](XNE%20Burst%20Review.command).
-Choose **Denoise** to use frame one as the reference. To choose another,
-rank the burst first and click its row. Use **Exclude** for shots you
-want to leave out. Save to a new TIFF on your Mac. See the
+Select a sharp reference before drawing a box or after ranking.
+After ranking, use **Exclude** for shots you want to leave out.
+Choose **Denoise** and save to a new TIFF on your Mac. See the
 [RAW workflow](docs/stacking.md#denoise-a-raw-burst-in-16-bit-color)
 for requirements and limitations.
 
