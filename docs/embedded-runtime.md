@@ -1766,3 +1766,22 @@ a stop at output one or 2.5. Check initial clearance, moving holds,
 errors, stop recovery and overshoot. Keep timing unchanged without a
 trigger. Require causal decisions, with no foreknowledge of the stop.
 A loss on abrupt stops keeps the new rule experimental.
+
+#### Recovery after a canceled move
+
+In the initial 440000 and 441000 trials with a warning, a stop at
+output 2.5 produced overshoot beyond 32 in 308 of 320 higher-contrast
+native runs. A fresh short view led to only 21 new moves during
+continued motion. Before adding more exposures, test how much of the
+failure comes from continuing to predict across a canceled move.
+
+Use independent textures from 442000 and 443000. Keep the previous
+speed grid, noise sources, gains, scores, fixed and lateral controls.
+Compare unchanged native tracking with the 34-unit cap and three
+alternatives on top of the cap. After a veto of a nonzero move,
+either start fresh with no native history or limit the forecast on
+the next single-pair move to 16 or 32 units beyond the measured phase.
+Only shorten travel. Limit once, on the next frame at the same pose.
+Do not change the schedule or add an exposure. Include no-warning
+controls. Retain the moving errors and lost holds beside the stop
+results, even if a shorter move eliminates overshoot.
