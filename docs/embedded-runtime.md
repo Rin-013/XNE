@@ -1378,3 +1378,28 @@ positions, exposure overlap and manual abort.
 cmp artifacts/replay-rescan.csv evidence/xne-pursuit-rescan.csv
 .venv/bin/python -m unittest tests.test_pursuit_watchdog tests.test_xh1_response -v
 ```
+
+### Moving the tracking exposure within a frame
+
+Test the existing one-fifth-period processing window with a constant
+exposure offset of zero, one sixteenth or one eighth of a period.
+The offsets are 0, 50,000 and 100,000 virtual ticks. Keep the original
+guest timestamps and scoring grid. Recompute the trailing exposure,
+decision and settling times. Never extend a deadline on an old image.
+Independent timing of a second image stream is a simulation assumption.
+
+Compare rescan mode delivery with delays of 0, 25,000 and 50,000 ticks
+and a missing mode with only the drive visible. Stop each branch at
+its first changed decision. Pair the same 20 starts with a synthetic
+alternative where the read is followed by neither mode nor drive.
+Count retained corrections and conflicts. Use fresh native workers,
+the previous two-pulse control and the same assumed 50,000-tick reply.
+
+Separately compare ordinary tracking with no intervening guest scan.
+Use generated textures and noise from seed 432000 and repeat with
+seed 433000 and local rendered differences. Include fixed, moving,
+reversing and occluded scenes at both contrasts. Score the same
+original output ticks for every offset. Count moving error, holds
+ending before the stop, later misses and reversals. Test mixed
+exposures across occlusion boundaries. Keep sampling changes off
+by default. There is no ordinary-read control from a camera.
