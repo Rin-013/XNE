@@ -101,6 +101,46 @@ def develop(path, output, ev=0., *, highlights=False, original=None):
     _export([path], output, ev, highlights, original)
 
 
+def _proof(pixels, profile):
+    """Count full-scale TIFF pixels before reducing the display copy to sRGB."""
+    from io import BytesIO
+    from PIL import ImageCms
+
+    h, w = pixels.shape[:2]
+    small = np.empty((h//4, w//4, 3), dtype=np.uint8)
+    mask = np.empty(small.shape[:2], dtype=np.uint8)
+    count = 0
+    for y in range(0, h, 128):
+        rows = slice(y//4, y//4+32)
+        tile = pixels[y:y+128]
+        # Ignore opaque alpha. A pixel hitting several limits counts once.
+        clipped = tile[:, :, 0] == 65535
+        for c in (1, 2):
+            clipped |= tile[:, :, c] == 65535
+        count += np.count_nonzero(clipped)
+        mask[rows] = 255*clipped.reshape(-1, 4, w//4, 4).any(axis=(1, 3))
+        # Average 4x4 blocks before rounding to the 8-bit display copy.
+        vertical = tile[::4].astype(np.uint32)
+        for offset in (1, 2, 3):
+            vertical += tile[offset::4]
+        total = vertical[:, ::4]+vertical[:, 1::4]+vertical[:, 2::4]+vertical[:, 3::4]
+        small[rows] = (total[:, :, :3]+8*257)//(16*257)
+    try:
+        rgb = ImageCms.profileToProfile(Image.fromarray(small), BytesIO(profile),
+                                        ImageCms.createProfile("sRGB"))
+    except ImageCms.PyCMSError as error:
+        raise ValueError("Cannot convert the TIFF color profile for preview.") from error
+    return rgb, Image.fromarray(mask), int(count), w*h
+
+
+def preview(path, ev=0., *, highlights=False, original=None):
+    """Use the export path for one frame and retain only a small display copy."""
+    with TemporaryDirectory() as tmp:
+        result = Path(tmp)/"preview.tif"
+        develop(path, result, ev, highlights=highlights, original=original)
+        return _proof(*_pixels(result))
+
+
 def _export(paths, output, ev, highlights, original):
     if any(p.suffix.lower() != ".raf" for p in paths):
         raise ValueError("choose X-H1 RAF files")

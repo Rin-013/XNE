@@ -18,7 +18,7 @@ class DevelopTests(unittest.TestCase):
     def check_highlights(self, tool, src, mapped, icc):
         import numpy as np
         from PIL import Image
-        from xne.raw_burst import denoise, develop, _pixels, snapshot
+        from xne.raw_burst import denoise, develop, _pixels, preview, snapshot
 
         output = tool.parent/(src.stem+"-highlights.tif")
         darker = tool.parent/(src.stem+"-darker.tif")
@@ -28,6 +28,14 @@ class DevelopTests(unittest.TestCase):
         reference, _ = _pixels(darker)
         self.assertEqual(profile, icc)
         self.assertEqual(rolled.shape, mapped.shape)
+        for highlights, saved in ((False, mapped), (True, rolled)):
+            image, mask, count, total = preview(src, highlights=highlights, original=snapshot([src]))
+            self.assertEqual((image.mode, image.size), ("RGB", (1500, 1000)))
+            self.assertEqual(total, 24000000)
+            full = saved[:, :, :3].max(axis=2) == 65535
+            self.assertEqual(count, np.count_nonzero(full))
+            np.testing.assert_array_equal(np.asarray(mask) > 0,
+                                          full.reshape(1000, 4, 1500, 4).any(axis=(1, 3)))
         with Image.open(output) as im:
             self.assertFalse(set(im.tag_v2) & {270, 271, 272, 305, 306, 315, 700, 34665, 34853, 37500})
 

@@ -12,6 +12,53 @@ except ImportError:
 
 @unittest.skipUnless(np, "requires NumPy and Pillow")
 class RawBurstTests(unittest.TestCase):
+    def test_preview_clipping_before_downsampling_and_color_conversion(self):
+        from PIL import ImageCms
+        from xne.raw_burst import _proof
+
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        for h, w, dtype in ((132, 84, ">u2"), (84, 132, "<u2")):
+            rgba = np.full((h, w, 4), 65534, dtype=dtype)
+            rgba[:, :, 3] = 65535
+            rgba[0, 3, 0] = rgba[1, 0, 1] = rgba[4, 4, 2] = 65535
+            rgba[-1, -1] = 65535
+            rgba[:4, 8:12, :3] = (0, 32768, 257)
+            image, mask, count, total = _proof(rgba, profile)
+            self.assertEqual((count, total), (4, w*h))
+            self.assertEqual(image.size, (w//4, h//4))
+            self.assertEqual(image.getpixel((2, 0)), (0, 128, 1))
+            self.assertEqual(image.getpixel((1, 0)), (255, 255, 255))
+            hits = np.argwhere(np.asarray(mask) == 255).tolist()
+            self.assertEqual(hits, [[0, 0], [1, 1], [h//4-1, w//4-1]])
+        rgba = np.random.default_rng(712).integers(0, 65536, (132, 80, 4), dtype=np.uint16)
+        image, *_ = _proof(rgba, profile)
+        mean = rgba.reshape(33, 4, 20, 4, 4).mean(axis=(1, 3))
+        np.testing.assert_array_equal(np.asarray(image), np.floor(mean[:, :, :3]/257+.5))
+        with self.assertRaisesRegex(ValueError, "color profile"):
+            _proof(rgba, b"broken")
+
+    def test_temporary_preview_removed_even_on_failure(self):
+        from xne.raw_burst import preview, snapshot
+
+        with TemporaryDirectory() as tmp:
+            src = Path(tmp)/"original.RAF"
+            src.write_bytes(b"original")
+            before = snapshot([src])
+
+            def write(path, output, ev, **kwargs):
+                self.assertEqual((path, ev, kwargs), (src, -1, dict(highlights=True, original=before)))
+                output.write_bytes(b"render")
+
+            with (patch("xne.raw_burst.develop", side_effect=write) as render,
+                  patch("xne.raw_burst._pixels", return_value=(None, None)),
+                  patch("xne.raw_burst._proof", side_effect=["ready", ValueError("invalid")])):
+                self.assertEqual(preview(src, -1, highlights=True, original=before), "ready")
+                with self.assertRaisesRegex(ValueError, "invalid"):
+                    preview(src, -1, highlights=True, original=before)
+                for call in render.call_args_list:
+                    self.assertFalse(call.args[1].parent.exists())
+            self.assertEqual(before, snapshot([src]))
+
     def test_single_export_snapshot_and_publication(self):
         from xne.raw_burst import develop, denoise, snapshot
         from subprocess import CompletedProcess
