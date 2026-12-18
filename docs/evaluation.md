@@ -5778,3 +5778,118 @@ CSV SHA-256 digests in command order
 - `0600a5cb86f4a2bb211a22693da4661b95abfbe1108ab45d891286017573f0d2`
 - `4a21a53ed075fa27cf6218cd87944f35da822d1de6334f0ff172a621bfbbe126`
 - `5685700a5dc0f9055232c55834bcd4571a4d92b6aea1ad1e6f6712a110dd96ac`
+
+## Reacquiring a subject behind a look-alike
+
+The [previous replacement](#look-alike-control) filled the entire
+image. A controller could reject it simply because the surrounding
+pixels changed. Test a harder replacement that fills only the
+selected 64 × 48 band, keeping the original background. Also move
+the background by two pixels per frame for 12 frames while the real
+subject stays visible. These are simulated paired views on the Mac.
+Public RAFs provide texture only. No actual phase measurements or
+camera firmware participate.
+
+A **clean recovery** requires zero launches from hidden exposures
+and three consecutive frames within 32 units after the subject
+returns, with the last three frames also in tolerance. A move
+already underway at the start of cover can finish. A stationary
+lens fails all the covered scenes. Report finishes separately to
+distinguish a later recovery from avoiding the replacement.
+
+Compare the usual settled tracker with five checks. Only the
+renderer and scorer know the true depth and cover schedule.
+
+- **Outer** compares the top and bottom 24 rows with frame zero.
+  Average both pupil views and reduce each strip to 4 × 4 pixel
+  block means. Require normalized correlation of at least 0.65 in
+  one strip before updating the tracker. **Recent** refreshes the
+  reference after a successful appearance match.
+- **Plane** estimates the initial background depth from disparity
+  in the two outer strips. If that estimate fails, keep ordinary
+  tracking. Reject a measured subject depth within 64 units of
+  this background only when the subject jumped more than
+  32 + 64 × min(elapsed periods, 3) since the last accepted reading.
+  This checks the focus decision after matching the detail. It
+  cannot undo a change in the appearance track.
+- **Gap** reduces the jump threshold to 96 after more than three
+  periods without an accepted depth. This can hold indefinitely.
+  **Retry** lets the next valid observation through once three
+  periods have elapsed since the first rejection. An accepted
+  reading clears the timer. A timeout alone cannot initiate a move.
+
+### What the surrounding pixels reveal
+
+Public textures, 24 pairs from two images, normal and dim light.
+The look-alike occupies frames 8–15 at depth 864. Both replacements
+show the same pixels in the subject band at a given lens position.
+
+| Check | Clean recoveries, full image / 48 | Clean recoveries, band only / 48 | Band finishes / 48 | Moving background finishes / 48 |
+|---|---:|---:|---:|---:|
+| Tracked | 3 | 3 | 29 | 35 |
+| Outer | 28 | 2 | 22 | 6 |
+| Recent | 28 | 2 | 22 | 11 |
+| Plane | 21 | 21 | 33 | 35 |
+
+Plane reduced launches during band replacement from 64 to 28.
+On 16 new generated texture pairs at both light levels with one
+frame lost in four, clean recoveries rose from 7 to 14 of 32.
+Both methods finished 29. Outer finished zero of 32 trials with
+a moving background. A match to a fixed scene is unreliable when
+the camera or background moves.
+
+### When the images are identical
+
+Move the real subject at −40 per period from frame 4. When it goes
+through 864 to 784, Plane and ordinary tracking both finish 36/48
+public trials with 77/288 sharp moving frames. Both finish all 32
+generated trials with losses. When it stops at 864 instead, its
+image is indistinguishable from a replacement at 864 covering a
+subject that kept moving behind it from frame 9 through 15.
+
+A second test covers the scene with a different texture on frames
+4–9. At frame 10, either the subject returns at depth 864 or a
+look-alike appears at 864 against the same background. The images
+and decisions must match until the replacement leaves. Tests compare
+the pixels and every launch over the common history. Waiting longer
+protects against some replacements at the cost of real acquisitions.
+
+| Public textures | Real return finishes / 48 | Median delay in frames among recoveries | Clean with 2 frames of replacement | Clean with 6 | Clean with 10 |
+|---|---:|---:|---:|---:|---:|
+| Tracked | 36 | 2 | 0 | 0 | 0 |
+| Plane | 36 | 2 | 0 | 0 | 0 |
+| Gap | 18 | 2 | 15 | 15 | 15 |
+| Retry | 36 | 4 | 15 | 0 | 0 |
+
+On the generated trials with losses, Retry restored all 32 genuine
+finishes versus 15 with Gap. It raised clean recoveries on two-frame
+replacements from 4 to 20 versus Tracked. Neither had a clean
+recovery on six or ten frames. **Keep the checks experimental.**
+The early DepthCheck variants and Plane can keep rejecting a genuine
+subject. A timeout limits that failure but cannot establish identity.
+
+Reproduce at `993bb0c` on Darwin 27.2 arm64 with Python 3.13.7,
+NumPy 2.5.5 and Pillow 13.0.0. Generated development textures start
+at seed 262000 with observations at 262200. Public observations start
+at 262400. The second generated set uses 263800 and 263900, speeds
+40, −48, 56, −64, −40, 48, −56 and 64, and drops one frame in four
+after initialization. The tests at −40 override those speeds. Cases
+share noise and textures. The second set informed Retry after the
+initial comparison. Local reports stay in `artifacts/context`.
+All 320 shared baseline rows matched the prior subject reports.
+The suite passed 417 tests including four Mac window tests run
+separately. Both seed 42 benchmarks over 40 episodes reproduced
+unchanged.
+
+```sh
+.venv/bin/python -m unittest tests.test_xh1_context -v
+.venv/bin/python -m tools.check_xh1_context
+.venv/bin/python -m tools.check_xh1_context --public artifacts/xh1-samples
+.venv/bin/python -m tools.check_xh1_context --holdout
+```
+
+CSV SHA-256 digests in command order
+
+- `3e91d31f9d7f52ba876b09f26440c487c661862970ce67c33223b8a90f52be47`
+- `b9592d9f527c15e4ede7c850df220e5f64cea4680e5f5d7018bbcae7fef639ac`
+- `93556c9a5ac01411cb12283942fd78e0b7b0b23ab8147930adf09592a00b7d62`

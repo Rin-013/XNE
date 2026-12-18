@@ -257,9 +257,15 @@ and recovery are open feasibility questions. There is no installable build.
   the dim stop and gained 41 sharp frames on 640 new trials. Confirming
   every small reversal reduced turns but lost nine previous finishes.
   Keep usual timing while look-alikes can still trigger movement.
-- [ ] Test whether a subject hidden by a look-alike can be reacquired
-  without first chasing the replacement. Include genuine depth crossings
-  and indistinguishable views as controls. Report unavoidable ambiguity.
+- [x] [Check recovery behind a look-alike](docs/evaluation.md#reacquiring-a-subject-behind-a-look-alike).
+  Estimating background depth raised clean recoveries from 3 to 21
+  of 48 public-texture trials on a partial replacement. Genuine returns
+  and delayed replacements can have identical observations. A timeout
+  restored real returns in simulation but missed longer replacements.
+- [ ] Compare the selected subject across independent X-H1 bursts with
+  and without cover. Label the intended detail and visible sharpness
+  before reviewing automatic picks. Keep these separate from simulated
+  paired views and from measurements of lens commands.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
