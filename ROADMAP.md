@@ -398,6 +398,11 @@ Only offline work is currently authorized.
   A separate Mac process caught all 768 single-bit ARM reply errors.
   Median recovery with verification took 4.57 ms. Both processes share
   the same model and inputs, so they can agree on a wrong decision.
+- [x] [Yield to a guest rescan before a tracking move](docs/embedded-runtime.md#giving-a-guest-rescan-priority).
+  Recorded mode changes canceled 16 of 20 staged corrections in the
+  Mac replay. Four launched too soon. Yielding at the contrast read
+  canceled all 20, but may also suppress useful tracking. All nine
+  paired runs resumed after a fresh position reply in the stall test.
 - [ ] Bound storage and execution time for the complete tracking loop,
   including scheduling, input transfer, recovery and the independent owner.
   Actual signal access, calibration and target resources remain unknown.

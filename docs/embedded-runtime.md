@@ -1306,3 +1306,75 @@ its own process resources. Both paths use the same C algorithm. Shared
 input faults, common implementation errors and errors in the owner
 remain possible. This is an offline check of an uncommitted decision.
 Guest behavior after an interrupted drive still needs verification.
+
+### Giving a guest rescan priority
+
+**Waiting for the lens drive was too late in every recorded window.**
+The [X-H1 2.15 emulator archive](xh1-startup-analysis.md#feedback-before-the-next-rescan)
+contains 20 post-approach windows across 11 runs. A simulated tracking
+decision 160,000 ticks after the frame lands before all 20 drives to
+2048, but after 16 changes to rescan mode. At `6dded10`, polling the
+tracker at those mode ticks left a staged 42-unit move eligible in all
+16 cases. The manual abort would have ended prediction for the session.
+
+At `ec4a02e` the offline owner can yield to an external guest event.
+Dispatch `yield_to_guest` before any tracking decision at the same tick.
+It discards the pending job and closes both channels without waiting.
+The canceled deadline then produces no decision. The rescan belongs
+to the guest throughout. Its 770–1,034 units of travel exceed the
+256-unit tracking model. Never feed that command through the short-step
+fallback. If a previously committed move is still underway, the owner
+latches an abort. This cannot undo a launched move.
+
+The owner refuses new tracking work until the old workers have exited
+and `confirm_guest` receives a later command, its end tick and a matching
+position reply on a new pose. The next exposure must start strictly
+after that reply. Nine runs supplied a second approach. Five returned
+to the same numeric position. All nine resumed with fresh workers in
+each trial, including after a suspended primary. The first observation
+at the new pose held in all 36 restarts.
+
+#### Replay results
+
+The [paired replay](../tests/replay_rescan.py) uses the
+[archived timing and positions](../evidence/xh1-af-response.csv) and
+[guest destinations](../evidence/xh1-af-observer.json). It supplies
+two generated half-period exposures ending a period apart. A split
+pulse of 48 followed by another produces a +42 correction. A centered
+pulse holds. Two independent native processes must agree. Replies are
+staged at an assumed 50,000 ticks from exposure end. The stall condition
+suspends the primary before the second dispatch. The fallback stays
+at the current position until the guest takes over.
+
+| Trigger and input | Canceled before launch | Held at deadline | Launched before trigger |
+|---|---:|---:|---:|
+| Rescan mode, ready correction | 16 | 0 | 4 |
+| Rescan mode, centered | 16 | 4 | 0 |
+| Rescan mode, stalled primary | 16 | 4 | 0 |
+| Contrast read, ready correction | 20 | 0 | 0 |
+
+In the [individual results](../evidence/xne-pursuit-rescan.csv), negative
+offsets mean the event preceded the tracking deadline. In the four
+divergent cases, the mode tick was 13,093 ticks after launch. The
+replay stops at launch. Later archived values in the table describe
+only the unchanged run. No response to a substituted move was observed.
+
+The earlier contrast read allows 99,464–103,657 ticks for delivery.
+Adding 100,000 ticks of delivery delay would leave only 13 timely
+reads. A delay of 25,000 ticks would make all mode changes too late.
+These counts compare each timestamp plus delay to the deadline with
+ties favoring the guest. The archive only covers reads followed by
+rescans. An ordinary read could unnecessarily stop tracking and keep
+it suspended indefinitely without a new confirmed drive. Leave this
+trigger experimental. There is no verified event source or latency
+bound on the physical camera.
+
+Reproduce the deterministic controls on a POSIX host with a C compiler.
+The tests also cover partial replies, ties, stale poses, unconfirmed
+positions, exposure overlap and manual abort.
+
+```sh
+.venv/bin/python -m tests.replay_rescan > artifacts/replay-rescan.csv
+cmp artifacts/replay-rescan.csv evidence/xne-pursuit-rescan.csv
+.venv/bin/python -m unittest tests.test_pursuit_watchdog tests.test_xh1_response -v
+```
