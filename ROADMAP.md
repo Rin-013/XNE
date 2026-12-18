@@ -292,6 +292,11 @@ and recovery are open feasibility questions. There is no installable build.
   by 17% against the simulated six-frame retry. It added ten reversals.
   Separate controls at the same speed held zero of 32 legs. Sudden
   stops favored direct corrections. Keep forecasting experimental.
+- [x] [Recheck a faint subject during lens travel](docs/evaluation.md#moving-preview-results).
+  Extending a short move on fresh evidence finished in focus on 103
+  of 448 simulated stops versus 112 for the short move alone. Moving
+  holds rose from one to four, still below 24 for the uninterrupted
+  midpoint forecast. Leave the preview off by default.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 

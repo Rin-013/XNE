@@ -6649,3 +6649,57 @@ and three-sample holds on continuing motion, overshoot and final
 three samples on stops. Report the extension rate for both futures.
 Keep the experiment off the default path if it sacrifices tracking
 or fails to distinguish the two futures.
+
+#### Moving preview results
+
+**Keep the preview experimental.** On the [two reserved sets](../evidence/xh1-af-flow-preview.csv),
+the preview recovered some moving accuracy compared with the cap alone,
+but lost nine final holds after stops. The cap itself explains most of the
+improvement over the uninterrupted midpoint on stops. Even always extending
+lost nine moving holds compared with the uninterrupted forecast.
+
+| Method | Moving holds / 448 | Moving error | Final stop holds / 448 | Stop error | Total overshoot |
+|---|---:|---:|---:|---:|---:|
+| Direct | 0 | 649,027 | 163 | 227,434 | 991 |
+| Midpoint | 24 | 546,006 | 10 | 300,231 | 18,362 |
+| Cap | 1 | 615,902 | 112 | 238,027 | 5,221 |
+| Always extend | 15 | 548,499 | 10 | 299,549 | 18,362 |
+| Preview | 4 | 593,782 | 103 | 240,543 | 5,779 |
+
+A preview covers eight samples of the actual capped trajectory in the
+half-period ending one frame after the original shutter close. Compensate
+for mean lens travel. Compare the two new views with the six prior views
+aligned by the original velocity fit. Require each half of the image to
+favor continuation and reach 0.12 normalized correlation. At decision
+time, 0.2 periods after the new shutter close, resume acceleration from
+the current braking state or keep the cap. Missing views preserve the cap.
+Only the three-frame supplement can request this check. The native
+controller never consumes a moving exposure.
+
+Across 139 eligible matched launches at frame three, 45 extended only
+when motion continued, ten extended in both futures and 84 in neither.
+These paired decisions isolate the first new exposure after the surprise
+stop. Later opportunities may differ between runs. All 160 fixed or
+lateral controls per method stayed still. No method kept the final three
+samples sharp on continuing motion. Trials reuse texture and noise across
+speeds and directions. They are simulations on the Mac. Neither access to
+these views nor this exposure and travel schedule is verified on an X-H1.
+
+Reproduce at `61296e0` with the same local TIFFs in order as above.
+
+```sh
+.venv/bin/python -m unittest tests.test_xh1_flow tests.test_xh1_moving -v
+.venv/bin/python -m tools.check_xh1_flow --preview --seed 427000
+.venv/bin/python -m tools.check_xh1_flow --preview --seed 428000 --renders third.tif fourth.tif
+```
+
+Group by noise source, rule and case (speed zero, continuing, stopped)
+and sum the numeric metrics. Each trial uses the previous eight-sample
+error and moving hold definitions. Final holds require all last three
+errors within 32 units. Overshoot sums the worst positive excursion per
+stop in the original direction, counting all commanded endpoints through
+settling. Eligibility includes commands whose preview would fall beyond
+the last available frame. The paired columns count only decisions due
+from frame four. Rendered differences come from the same private burst
+as before, applied to new generated textures. They provide no ground
+truth about the physical lens.
