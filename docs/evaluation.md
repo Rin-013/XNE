@@ -6536,3 +6536,96 @@ through 426000 in the same order. Test both signs and include speeds
 speed 48 and compare sudden stops against aiming directly at the
 estimated position. Do not adopt a rule on the strength of matching
 one speed or schedule.
+
+### Three-frame motion results
+
+**Keep the forecast on the Mac and opt-in.** At `5cd92f4` the midpoint
+aim held four of 64 faint moving legs. Three were outbound, one was a
+return. All four holds ended before the subject stopped. Performance
+depended on speed and noise. Sudden stops favored direct corrections.
+
+The [motion replay](../evidence/xh1-af-flow.csv) covers 576 trials per
+rule. Below, sum the move and reverse rows at contrast 8 with full
+delivery, seeds 422000 and 423000. Outbound samples count once in
+move and return samples once in reverse. Moving error is the sum of
+absolute position errors over 512 samples. The later miss count uses
+the original visible interval beginning 16 periods after departure.
+Turns count actual travel reversals in both runs. Both stops requires
+a hold at each destination during the same reversal run.
+
+| Aim | Sharp samples | Moving holds | Moving error | Later misses | Turns | Both stops / 32 |
+|---|---:|---:|---:|---:|---:|---:|
+| Six | 19 | 0 | 100,183 | 1,320 | 20 | 5 |
+| Direct | 25 | 0 | 88,415 | 1,343 | 25 | 4 |
+| Arrival | 40 | 0 | 80,752 | 1,365 | 26 | 5 |
+| Later | 53 | 0 | 80,720 | 1,372 | 31 | 3 |
+| Midpoint | 49 | 4 | 83,137 | 1,338 | 30 | 4 |
+
+Midpoint reduced moving error by 17.0% versus six and 6.0% versus
+direct. It added ten reversals and 18 later misses versus six. At
+422007, the first 210.7-unit move produced consecutive errors of 31,
+17 and 31, then 79 and 127. The return leg missed every sample.
+The [test](../tests/test_xh1_flow.py) preserves that distinction.
+A short hold is insufficient evidence of continuous tracking.
+
+No method launched on a fully hidden exposure or at rest. At contrast
+32 the extra rule never triggered. On public textures, six and midpoint
+both held 32 of 96 legs including the stop sample. Midpoint added three
+turns and lost one return recovery. The missing-frame run had no extra
+midpoint proposals. These are simulated views of generated textures
+and reused public preview patches. One private burst supplied noise
+patterns, with the same assumed benefit from longer exposures.
+
+#### Surprise stops and lateral motion
+
+The [independent speed controls](../evidence/xh1-af-flow-speeds.csv)
+use 16 more faint textures, both directions and seven speeds. They
+reuse each initial sequence for continued motion and a sudden stop
+at the second period. Every proposal through that exposure matched
+between the two futures. Error sums cover the same eight samples.
+The hold check excludes the eighth sample and on stop trials can
+include the last moving sample.
+
+| Aim | Continuing holds / 224 | Continuing error | Stop holds / 224 | Stop error |
+|---|---:|---:|---:|---:|
+| Six | 0 | 379,537 | 0 | 159,314 |
+| Direct | 0 | 328,026 | 75 | 118,561 |
+| Arrival | 8 | 284,399 | 12 | 144,458 |
+| Later | 4 | 273,113 | 2 | 157,460 |
+| Midpoint | 7 | 278,267 | 7 | 150,898 |
+
+All seven continuing midpoint holds occurred at speeds 32 or 36.
+None of the 32 controls at speed 48 repeated the earlier gain.
+Equal lateral shifts of zero, one or two pixels per period, in
+either direction, produced zero launches across 80 controls per rule.
+The lateral test wraps the image between exposures. It omits motion
+blur, mixed depths and subject changes.
+
+#### Cost and reproduction
+
+The [host estimator](../tools/check_xh1_flow.py) evaluates 637 motion
+hypotheses using normalized cross correlations for the 15 possible
+pairs of six views. Its cached NumPy arrays use 123,080 bytes and
+three retained exposure pairs use 18,432 more, excluding temporary
+arrays, object overhead and the native controller. On the arm64 Mac,
+50 warm passes over the first three half-period exposures ending at
+departure plus two periods for textures 422000–422015 returned 200
+estimates and 600 abstentions. Median estimate time was 0.526 ms and
+p95 was 0.539 ms. Median abstention time was 0.055 ms. Timings cover
+`departure` alone. There is no demonstrated target budget, access to
+paired images, stock-camera comparison or effect on guest behavior.
+
+Run with the same Python environment as the other paired-view tests.
+Use the two private TIFFs locally in capture order. Sum metrics by
+source, contrast, profile and rule. Pair by texture within each group.
+The summary's proposals count is extra proposals before the release
+deadline check. The control table separates signed speeds and shifts.
+
+```sh
+.venv/bin/python -m unittest tests.test_xh1_flow -v
+.venv/bin/python -m tools.check_xh1_integration --flow --seed 422000
+.venv/bin/python -m tools.check_xh1_integration --flow --seed 423000 third.tif fourth.tif
+.venv/bin/python -m tools.check_xh1_integration --flow --seed 424000 --public artifacts/xh1-samples
+.venv/bin/python -m tools.check_xh1_integration --flow --seed 425000 --loss
+.venv/bin/python -m tools.check_xh1_flow --seed 426000
+```

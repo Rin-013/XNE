@@ -287,6 +287,11 @@ and recovery are open feasibility questions. There is no installable build.
   missed frames from 2,228 to 2,124 in low-contrast simulations. Two
   stale readings still passed and no moving leg held focus. Keep the
   alternative checks on the Mac.
+- [x] [Estimate motion after three faint exposures](docs/evaluation.md#three-frame-motion-results).
+  A midpoint forecast held 4 of 64 moving legs and cut moving error
+  by 17% against the simulated six-frame retry. It added ten reversals.
+  Separate controls at the same speed held zero of 32 legs. Sudden
+  stops favored direct corrections. Keep forecasting experimental.
 - [ ] Resolve repeated AF-C hunting and test real sensor noise. Repeat the
   tracking measurements with a calibrated lens and sensor model.
 
