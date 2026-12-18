@@ -218,7 +218,7 @@ follows from this check.
 ### Freestanding ARM link
 
 The [link check](../tools/check_arm_link.py) compiles the five-slot fit,
-contrast fit, FocusNet kernel, observer and selector for the Cortex-A7 test
+contrast fit, paired-view matcher, FocusNet kernel, observer and selector for the Cortex-A7 test
 profile. It links all functions with no startup code or support libraries
 and rejects undefined symbols. The temporary ELF has no runnable entry
 point. The linker uses its own default layout. No X-H1 memory map,
@@ -857,3 +857,55 @@ delayed disc candidate. The 512-instruction budget covers only
 selection, which took 127 instructions on the changed requests.
 These counts give no physical timing guarantee. See the
 [paired approach results](evaluation.md#centering-results).
+
+### Paired views on ARM
+
+At `7c739b3`, the [integer matcher](../runtime/phase.c) estimates signed
+virtual focus error from one, two or six synthetic pairs. Each pair
+uses 6,144 bytes of caller storage. Six require 36,864 bytes. The
+matcher streams rows and keeps no state between calls. The host checks
+exposure continuity and corroborates the live signal before the
+six-frame retry. Target identity and freshness remain the caller's
+responsibility. The matcher cannot request a lens move.
+
+For each half, the matcher centers horizontal differences by column,
+correlates 17 shifts, then refines a unique interior peak. Scores
+use units of 10⁻⁸ so that the inclusive 0.12 margin is representable.
+The initial binary rounding rejected one exact margin case. Increasing
+shift precision from 20 to 24 fractional bits also fixed two one-unit
+errors in the generated sweep. The conversion of 99/10240 pixels per
+unit comes from the simulated pupil geometry.
+
+Run `python -m unittest discover -s tests -p test_phase.py -v` for
+the [C self-test](../tests/arm_phase.c) and Python comparison. NumPy
+and Pillow enable the noisy cases. For the isolated ARM test,
+[generate](../tests/test_phase.py) `phase_cases.h` with
+`write_cases(folder, [*vectors(), *noisy_vectors()])`. Link the
+self-test first with `runtime/phase.c`, using entry `xne_test_phase`
+in the synthetic [ARM setup](#arm-execution-check).
+
+Apple clang 21 at `-O2 -ffreestanding -mno-unaligned-access` with
+the Cortex-A7 soft-float profile produced 2,792 bytes of matcher
+code without external symbols. Unicorn returned zero with the stack
+restored after 14,264,429 instructions for 22 cases plus argument
+checks. Maximum observed stack depth including the caller was 1,168
+bytes. An interrupted run at 100 instructions failed the completion
+check. Eight additional examples from low-light replay also passed.
+The Mac address and undefined behavior sanitizer runs passed.
+
+The Mac C build agreed with Python on 5,811 signed estimates and
+3,981 rejections across seeds 360000–360015. Running the C matcher
+in place of the centered estimate in the [faint-target experiment](../tools/check_xh1_integration.py)
+preserved every report byte for byte. Missing images were rejected
+by the host before calling C.
+
+| Replay | Seed | Trials | C calls |
+|---|---:|---:|---:|
+| Generated | 355000 | 256 | 25,311 |
+| Local noise samples | 356000 | 256 | 25,100 |
+| Dropped exposures | 357000 | 256 | 17,302 |
+| Public textures | 358000 | 384 | 33,069 |
+
+This sampled agreement preserves the existing tracking failures too.
+It establishes neither access to X-H1 paired views nor camera memory,
+timing or focus accuracy. The replay controller still runs in Python.

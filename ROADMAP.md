@@ -337,7 +337,7 @@ Only offline work is currently authorized.
 - [x] [Suspend the fit process during host replay](docs/embedded-runtime.md#isolating-the-contrast-fit).
   The guest kept all 20 recorded requests during a stall. Discard late
   replies and keep the final decision local to the guest path.
-- [x] [Link all four observation modules without runtime libraries](docs/embedded-runtime.md#freestanding-arm-link).
+- [x] [Link the observation modules without runtime libraries](docs/embedded-runtime.md#freestanding-arm-link).
   The Cortex-A7 test build links without a division helper. Host tests
   verified integer predictions. Camera execution remains unverified.
 - [x] [Run the observer and selector together under ARM emulation](docs/embedded-runtime.md#arm-execution-check).
@@ -347,6 +347,12 @@ Only offline work is currently authorized.
   Two of 20 archived requests changed in observation-only replay. All
   180 fault cases retained the original position. A reversal after the
   final reading can still make a timely proposal wrong.
+- [x] [Estimate virtual focus error from paired views on ARM](docs/embedded-runtime.md#paired-views-on-arm).
+  The integer matcher passed the emulated tests. Mac replay preserved
+  all four low-light reports. The views and lens scale are synthetic.
+- [ ] Bound storage and execution time for the complete tracking loop,
+  including the live signal check and rejection of stale observations.
+  Actual signal access, calibration and target resources remain unknown.
 - [x] [Interrupt the ARM selector during replay](docs/embedded-runtime.md#interrupting-the-arm-selector).
   An independent Mac process kept the guest position at 254 interruption
   points and during two process suspensions. The replay assumes a
