@@ -27,7 +27,10 @@ void xne_pursuit_init(xne_pursuit *t);
    settled position in Q19 virtual units. Returns the observation count
    and writes a signed Q19 proposal (zero means hold). On rejection,
    returns zero without writing delta. The caller owns exposure timing,
-   deadlines, acceptance, fallback and the virtual motion model. */
+   deadlines, acceptance and fallback. For prediction across poses the
+   controller assumes the pause profile and a short exposure whenever
+   the long exposure would overlap settling. Count every period in
+   frame, including periods with no delivered image. */
 unsigned xne_pursue(xne_pursuit *t, uint32_t frame, uint32_t subject,
                     unsigned pose, int32_t position, unsigned duration,
                     const uint8_t *pair, unsigned bytes, int32_t *delta);

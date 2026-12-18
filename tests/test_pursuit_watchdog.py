@@ -348,6 +348,32 @@ class WatchdogTests(unittest.TestCase):
 @unittest.skipUnless(os.name == "posix" and not os.environ.get("XNE_RUNNER")
                      and shutil.which(os.environ.get("CC", "cc")), "native POSIX worker")
 class WorkerTests(unittest.TestCase):
+    def test_silent_loss_after_a_short_move_clears_velocity(self):
+        for sign in (-1, 1):
+            for lag, frame, expect_lead in ((1, 2, True), (1, 3, False),
+                                            (2, 3, True), (2, 4, False)):
+                with self.subTest(sign=sign, lag=lag, frame=frame):
+                    w = PursuitWatchdog()
+                    with w.worker():
+                        self.stage(w, 0, pulse(lag=sign*lag))
+                        dest, changed = w.decide(0, WINDOW, 1, ORIGIN, ORIGIN)
+                        self.assertTrue(changed)
+                        first = (w.settled + FRAME//8 + FRAME-1)//FRAME
+                        self.assertEqual(frame == first, expect_lead)
+                        tick = frame*FRAME
+                        duration = 4 if tick-FRAME//2 >= w.settled else 1
+                        self.assertTrue(w.submit(frame, 2, dest, duration, pulse(lag=sign)))
+                        for channel in (w.channel, w.verifier):
+                            self.assertTrue(select.select([channel], [], [], 5)[0])
+                        self.assertTrue(w.collect(tick+WINDOW-1))
+                        target, changed = w.decide(frame, tick+WINDOW, 2, dest, dest)
+                        self.assertTrue(changed)
+                        distance = sign*(target-dest)
+                        if expect_lead:
+                            self.assertGreater(distance, 103*UNIT)
+                        else:
+                            self.assertEqual(distance, 103*UNIT)
+
     def test_read_veto_drops_the_proposal_and_uses_the_next_view(self):
         for fresh in (pulse(), pulse(lag=-1), pulse(48)):
             w = PursuitWatchdog()

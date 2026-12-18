@@ -76,10 +76,21 @@ unsigned xne_pursue(xne_pursuit *t, uint32_t frame, uint32_t subject,
     int16_t error;
     unsigned used = xne_phase_observe(&t->phase, frame, subject, pose, duration,
                                       pair, bytes, &error);
-    /* One move can skip at most two exposures in the pause profile.
-       Keep no velocity across missing observations or combined readings. */
-    int prior = used == 1 && subject == t->subject && gap <= 3 &&
-                (pose != t->pose || (gap == 1 && position == t->position));
+    /* Keep velocity only through the first available settled exposure.
+       A silent drop must have the same effect as an explicit lost pair. */
+    int prior = used == 1 && subject == t->subject;
+    if (prior && pose != t->pose) {
+        int32_t travel = position - t->position;
+        if (travel < 0) travel = -travel;
+        /* Pause profile: a short exposure ending two periods later fits
+           if .2 + 2*sqrt(travel/360) + .25 <= 2 - .125. Floor the
+           inclusive cutoff 90*(57/40)^2 in Q19 at compile time. */
+        const int32_t cutoff = (90LL*57*57*XNE_UNIT)/(40*40);
+        prior = travel > 32*XNE_UNIT && travel <= 256*XNE_UNIT &&
+                gap == (travel <= cutoff ? 2u : 3u);
+    } else {
+        prior = prior && gap == 1 && position == t->position;
+    }
     int check = prior && pose == t->pose ? t->check : 0;
     t->check = 0;
     t->subject = used == 1 ? subject : 0;

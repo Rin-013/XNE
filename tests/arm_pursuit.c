@@ -52,6 +52,17 @@ int xne_test_pursuit(void) {
         if (!xne_pursue(&t, 10, 3, 4, pos+delta, 4, pair, n, &delta) ||
             sign*delta < 106767391 || sign*delta > 106767395) return 7;
 
+        /* At gap three, the last Q19 step that allowed a short exposure
+           one frame earlier must give a direct correction. One unit
+           farther, the same skipped frame was still settling. */
+        for (int i = 0; i < 2; ++i) {
+            xne_pursuit_init(&t);
+            int32_t next = pos + sign*(95816908+i);
+            if (xne_pursue(&t, 1, 1, 1, pos, 4, pair, n, &delta) != 1 ||
+                xne_pursue(&t, 4, 1, 2, next, 4, pair, n, &delta) != 1) return 19;
+            if (i ? sign*delta <= 103*XNE_UNIT : sign*delta != 103*XNE_UNIT) return 20;
+        }
+
         xne_pursuit_init(&t);
         pulse(pair, 0, 0, sign);
         if (!xne_pursue(&t, 1, 1, 1, pos, 1, pair, n, &delta) || delta) return 8;
