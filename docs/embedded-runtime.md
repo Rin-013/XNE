@@ -1076,7 +1076,7 @@ projected 235.28 units. Starting fresh correctly returned 103.
 ### Tracking instruction budgets
 
 The [per-trial measurements](../evidence/xne-arm-pursuit-budgets.csv)
-cover two generated textures (355000 and 355001), both contrast levels
+compare builds on two generated textures (355000 and 355001), both contrast levels
 and all four motion profiles from the six-frame experiment. Use the
 same noise bank seeded with 355200, gain 0.125 and full frame delivery.
 Each row is a closed-loop run. Timeouts hold the current virtual position.
@@ -1086,12 +1086,15 @@ further opportunity to recover.
 
 | Build | Instructions allowed per call | Calls | Timeouts | Moves | Missed frames |
 |---|---:|---:|---:|---:|---:|
-| Original | 2,000,000 | 720 | 0 | 32 | 142 |
-| Optimized | 2,000,000 | 720 | 0 | 32 | 142 |
-| Original | 1,000,000 | 738 | 14 | 21 | 183 |
-| Optimized | 1,000,000 | 720 | 0 | 32 | 142 |
-| Original | 700,000 | 738 | 62 | 21 | 186 |
-| Optimized | 700,000 | 738 | 25 | 21 | 183 |
+| `84fb98f` | 2,000,000 | 720 | 0 | 32 | 142 |
+| `bc5f5ca` | 2,000,000 | 720 | 0 | 32 | 142 |
+| `dd24dc0` | 2,000,000 | 720 | 0 | 32 | 142 |
+| `84fb98f` | 1,000,000 | 738 | 14 | 21 | 183 |
+| `bc5f5ca` | 1,000,000 | 720 | 0 | 32 | 142 |
+| `dd24dc0` | 1,000,000 | 720 | 0 | 32 | 142 |
+| `84fb98f` | 700,000 | 738 | 62 | 21 | 186 |
+| `bc5f5ca` | 700,000 | 738 | 25 | 21 | 183 |
+| `dd24dc0` | 700,000 | 720 | 0 | 32 | 142 |
 
 At `bc5f5ca` the matcher summed each pooled pixel once before computing
 horizontal differences and processed the correlation in groups of four.
@@ -1102,6 +1105,31 @@ Across the same 720 unrestricted calls, instructions fell 16.9% from
 1,416 bytes. The controller state and input sizes were unchanged.
 The four native replay reports covering 576 trials matched the previous
 build byte for byte.
+
+At `dd24dc0` the simulated Cortex-A7 used signed dual multiply-add
+for adjacent samples. The scalar path remains available when the
+compiler does not advertise ARM SIMD32. Both paths skip normalization
+of weak competitors. The smaller power bounds the geometric mean from
+below, so the skipped positive scores are at most 0.20 or 0.40 before
+rounding. A distant competitor must exceed 0.23 or 0.43 to disqualify
+an otherwise valid peak. The 0.03 gap exceeds the rounding error from
+normalizing powers to at least 2^30, taking the integer square root
+and rounding to Q29 and decimal units. Both immediate neighbors still
+receive full signed scores for interpolation.
+
+The same 720 calls used 252,296,248 instructions, down 33.3% from
+`bc5f5ca`. The largest call used 683,786. Phase code grew to 6,780
+bytes and observed stack depth reached 1,800 bytes. Each completed ARM
+reply matched the prior native kernel. The 49 interruption checks and
+576 native replay trials also passed. Reducing the cutoff to 700,000
+now preserves the unrestricted decisions, including 142 missed frames.
+
+After freezing the kernel, a second run used four fresh textures
+(379000–379003) and noise seed 379200. The last 64 rows of the CSV
+cover these 32 trials at two cutoffs. At both 2,000,000 and 700,000,
+the same 1,434 calls completed with 68 moves, 262 missed frames and
+a peak of 685,617 instructions. The two budgets produced identical
+call traces. These generated trials do not measure real lens response.
 
 These cutoffs are experimental. Successful replies were staged one
 simulated tick before launch. Counts exclude the Mac owner, process
