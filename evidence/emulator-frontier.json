@@ -1,0 +1,149 @@
+{
+  "schema": "xne.emulator.frontier.v1",
+  "upstream": {
+    "repo": "https://github.com/justjake/fujimod",
+    "revision": "f10731754c03ee7ddfe2aa751c7b8d1907c86b92"
+  },
+  "body": "xh1",
+  "firmware": "2.15",
+  "observed_upstream": {
+    "body_catalog": true,
+    "physical_controls_catalog": true,
+    "generated_bulk_and_ui_analysis": true,
+    "firmware_identity_record": false,
+    "application_startup_record": false,
+    "run_configuration": false
+  },
+  "local": {
+    "upstream_build": true,
+    "update_sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0",
+    "rom_sha256": null,
+    "first_instruction": {
+      "pc": "0x57980",
+      "core": 0,
+      "budget": 1,
+      "fresh_runs": 2,
+      "model": "strict scoped XPP FujiMod board",
+      "evidence": "xh1-scoped-board-entry.json"
+    },
+    "first_display": null,
+    "rec": null,
+    "first_frontier": "body xh1 has no firmware 2.15; the catalog has none",
+    "explicit_boot_exit_code": 1,
+    "native_architecture": "arm64",
+    "firmware_parser_tests": {
+      "unit_passed": 14,
+      "cli_passed": 2
+    },
+    "catalog_plans_tests": {
+      "passed": 3,
+      "failed": 0,
+      "filtered_out": 17
+    },
+    "identity_only_experiment": {
+      "catalog_record": {
+        "$schema": "https://fujimod.com/schemas/firmware.schema.json",
+        "schema": 1,
+        "id": "xh1-215",
+        "body_id": "xh1",
+        "version": "2.15",
+        "update": {
+          "size": 54407600,
+          "sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0"
+        }
+      },
+      "checkout": "artifacts/fujimod-identity-test",
+      "execution_policy": "exact",
+      "instruction_limit": 1,
+      "wall_seconds": 1,
+      "exit_code": 1,
+      "stderr": "fujimod-emulator: camera open stopped after boot ROM: catalog: firmware xh1-215 declares no start",
+      "first_instruction": null
+    },
+    "loader_declaration_experiment": {
+      "exit_code": 1,
+      "stderr": "fujimod-emulator: camera open stopped after boot ROM: catalog: body xh1 has unknown installed DRAM capacity and firmware xh1-215 declares no DRAM address space",
+      "guest_execution": false
+    },
+    "modeled_extent_experiment": {
+      "exit_code": 1,
+      "stderr": "fujimod-emulator: camera open stopped after boot ROM: firmware xh1-215 starts from an application startup plan, which the catalog does not hold yet; name one in application_plan",
+      "guest_execution": false,
+      "exclusive_lower_bound_bytes": 51232768
+    },
+    "plan_shape_experiment": {
+      "exit_code": 1,
+      "stderr": "fujimod-emulator: X-Processor Pro startup plan core count differs from the selected SoC",
+      "guest_execution": false
+    },
+    "soc_core_count_shape_experiment": {
+      "exit_code": 1,
+      "stderr": "fujimod-emulator: X-Processor Pro assembly requires hardware inputs",
+      "guest_execution": false,
+      "fixture_register_lists": 2
+    },
+    "cpu_only_experiment": {
+      "runtime": "Unicorn Cortex-A7 model, single core",
+      "entry_pc": "0x57980",
+      "post_first_instruction_pc": "0x57984",
+      "one_instruction_repeated": 2,
+      "initial_cpsr": "0xd3, synthetic ARM SVC",
+      "other_registers": "Unicorn defaults; genuine handoff values unknown",
+      "image_only_fault": {
+        "pc": "0x49004",
+        "sp": "0x89800",
+        "write_address": "0x897dc",
+        "fetch_events_including_fault": 67
+      },
+      "synthetic_stack_page": "0x89000 through 0x89fff, read/write, zero initialized",
+      "stack_variant_instruction_budget": 1000000,
+      "emulator_watchdog_us": 1000000,
+      "stack_variant_fault": {
+        "pc": "0x5889c",
+        "sp": "0x897d8",
+        "write_address": "0x10c000",
+        "fetch_events_including_fault": 194708,
+        "identical_fresh_runs": 2
+      },
+      "receipt_sha256": "1090587c1bd212d2bc479a21daa66d24724895d6e9d0d6835abca53dde5cebef",
+      "scope": "Verified firmware bytes in a CPU-only mapping. No XPP board, complete loader handoff, display or REC.",
+      "translation_table_variant": {
+        "mapped_range": "[0x10c000, 0x110000)",
+        "basis": "Firmware clears this range and later installs its base in TTBR0.",
+        "fault_pc": "0x588b8",
+        "fault_write_address": "0x7f710",
+        "fetch_events_including_fault": 211095
+      },
+      "globals_variant": {
+        "additional_synthetic_range": "[0x7f000, 0x80000)",
+        "fault_pc": "0x58964",
+        "write_protected_address": "0x5bac8",
+        "fetch_events_including_fault": 325604,
+        "identical_fresh_runs": 2
+      },
+      "writable_startup_page_variant": {
+        "range": "[0x5b000, 0x5c000)",
+        "basis": "Store of value 2 to 0x5bac8 followed by nearby polling for value 2. One mixed code/data guest page is writable in this fixture.",
+        "fault_pc": "0x4920c",
+        "fault_read_address": "0x1000",
+        "fetch_events_including_fault": 325724,
+        "cause": "The instruction accesses CPU configuration base (CBAR) plus 0x1000. The naked Unicorn core returns zero for CBAR.",
+        "upstream_modeled_distributor_address": "0xffff1000",
+        "identical_fresh_runs": 2,
+        "receipt_sha256": "3d392fa27dab510bf51b2bde66cf4403f07cbc261972d7af3ff767b01cbebe83"
+      }
+    },
+    "empty_board_fixture": {
+      "exit_code": 1,
+      "stderr": "fujimod-emulator: catalog: catalog/bodies/xh1/body.json: missing field `dram_basis` at line 22 column 15",
+      "guest_execution": false
+    },
+    "board_dram_basis_fixture": {
+      "exit_code": 1,
+      "stderr": "fujimod-emulator: GPIO map and body input must be declared together",
+      "guest_execution": false
+    },
+    "scoped_board_instruction_limit_verified": 10000000
+  },
+  "note": "The original pinned catalog refused X-H1 before execution. A separate strict, exact FujiMod XPP fixture executed the image-declared entry twice and reached a ten-million-instruction ceiling with synthetic reset state and partial mappings. Later local fixture runs reached live view and an AF-S attempt. See xh1-lens-drives.json for the paired 950M runs. No proprietary bytes are tracked."
+}

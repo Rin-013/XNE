@@ -1,0 +1,102 @@
+{
+  "base_commit": "bfcfd58",
+  "host": "Darwin 27.2.0 arm64, Python 3.13.7",
+  "seed": null,
+  "instructions_per_run": 950000000,
+  "fixture_sha256": {
+    "xh1-lens-signed-fixture.patch": "50cdc30abe6c15438681b939f14df882713fd437d2b3252ef07414f565b2cf10"
+  },
+  "runs": {
+    "normal": {
+      "per_core_instructions": [
+        542988640,
+        407011360
+      ],
+      "end_tick": 3058966099,
+      "contrast_sample_count": 33,
+      "signed_inputs": [
+        -1076,
+        -1076,
+        -1076,
+        -1076,
+        -1117,
+        -1117,
+        -1159,
+        -1159
+      ],
+      "zero_returns": 8,
+      "code_4_stores": 8,
+      "signed_comparison_hits": 0,
+      "observed_phase_messages": 0,
+      "destinations": [
+        0,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014
+      ],
+      "tracking": {
+        "initial_position": 1014,
+        "visible_frames": 27,
+        "mean_absolute_error": 441.04,
+        "missed_frames": 27,
+        "first_three_in_tolerance_ticks": null,
+        "reversals": 4,
+        "release_position": 1510,
+        "release_error": 102
+      }
+    },
+    "dim": {
+      "per_core_instructions": [
+        543912246,
+        406087754
+      ],
+      "end_tick": 3062038446,
+      "contrast_sample_count": 33,
+      "signed_inputs": [
+        -1076,
+        -1076,
+        -1076,
+        -1076,
+        -1117,
+        -1117,
+        -1159,
+        -1159
+      ],
+      "zero_returns": 8,
+      "code_4_stores": 8,
+      "signed_comparison_hits": 0,
+      "observed_phase_messages": 0,
+      "destinations": [
+        0,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014
+      ],
+      "tracking": {
+        "initial_position": 1014,
+        "visible_frames": 27,
+        "mean_absolute_error": 440.7,
+        "missed_frames": 27,
+        "first_three_in_tolerance_ticks": null,
+        "reversals": 4,
+        "release_position": 1511,
+        "release_error": 103
+      }
+    }
+  },
+  "firmware": "X-H1 2.15",
+  "upstream": "f10731754c03ee7ddfe2aa751c7b8d1907c86b92",
+  "bus": "strict",
+  "scope": "Local replay measurements, synthetic profile 17, delayed motion. No hardware measurements.",
+  "reference": "xh1-af-profile-cap.json"
+}

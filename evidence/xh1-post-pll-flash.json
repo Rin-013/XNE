@@ -1,0 +1,125 @@
+{
+  "schema": "xne.xh1.post-pll-flash.v1",
+  "base_fixture": "xh1-scoped-board-entry.json",
+  "instruction_limit_for_frontier_runs": 8000000,
+  "post_pll_trace": {
+    "instructions_by_core": [
+      1677734,
+      1322266
+    ],
+    "waiting": [
+      true,
+      false
+    ],
+    "first_frame": null,
+    "sha256": "929763f71ccfd1153da34b5d340551530885035f5ef07ac3f1014cd344106f23"
+  },
+  "flash_to_dat_bias": 628,
+  "stages": {
+    "without_flash": {
+      "repeated_runs": 1,
+      "stderr": "fujimod-emulator: unmodeled MMIO write4 at 0xfff1402c, CPU0 PC=0x5ab54 value=0x1: unowned MMIO"
+    },
+    "update_backing": {
+      "repeated_runs": 2,
+      "stderr": "fujimod-emulator: no physical bus memory at 0x3268000, request ends at 0x3268040"
+    },
+    "expanded_extent": {
+      "repeated_runs": 2,
+      "stderr": "fujimod-emulator: no physical bus memory at 0x3269000, request ends at 0x3269040"
+    }
+  },
+  "fixture_catalog": {
+    "bodies/xh1/body.json": {
+      "$schema": "https://fujimod.com/schemas/body.schema.json",
+      "schema": 1,
+      "id": "xh1",
+      "soc_id": "xpp",
+      "storage_slots": [
+        {
+          "id": "sd_card",
+          "label": "1",
+          "basis": "X-H1 specifications: two SD card slots (UHS-II)."
+        },
+        {
+          "id": "sd_card_2",
+          "label": "2",
+          "basis": "X-H1 specifications: two SD card slots (UHS-II)."
+        }
+      ],
+      "hardware": {
+        "reset_inputs": {
+          "execution_scope": "Synthetic assembly fixture. Hardware and NOR backing are unverified.",
+          "pll_input": {
+            "running": [
+              0
+            ],
+            "basis": "Synthetic loader power state. X-H1 2.15 callback sets control bit 26 and waits for status bit 1 at 0xfff0b06c. The pinned clock model links that bit to PLL index 0 and holds it at reset."
+          },
+          "flash_aperture": {
+            "contents": "registered-update",
+            "basis": "Scoped fixture: first unowned X-H1 MMIO is at the XPP flash controller; aperture bytes are inverted DAT from descriptor-derived offset 0x274. Erased uncovered bytes are a model assumption."
+          }
+        },
+        "board": {
+          "dram_basis": "Synthetic assembly fixture using the firmware overlay lower bound; installed DRAM unknown.",
+          "block_overrides": [
+            {
+              "block_id": "gpio",
+              "device": {
+                "model": "unmodeled_bus_drain",
+                "basis": "Scoped startup fixture. XPP assembler omits this window; no reset values supplied."
+              }
+            },
+            {
+              "block_id": "adc",
+              "device": {
+                "model": "unmodeled_bus_drain",
+                "basis": "Scoped startup fixture. XPP assembler omits this window; no reset values supplied."
+              }
+            },
+            {
+              "block_id": "sd0",
+              "device": {
+                "model": "unmodeled_bus_drain",
+                "basis": "Scoped startup fixture. XPP assembler omits this window; no reset values supplied."
+              }
+            },
+            {
+              "block_id": "usb",
+              "device": {
+                "model": "unmodeled_bus_drain",
+                "basis": "Scoped startup fixture. XPP assembler omits this window; no reset values supplied."
+              }
+            },
+            {
+              "block_id": "dram-controller",
+              "device": {
+                "model": "unmodeled_bus_drain",
+                "basis": "Scoped startup fixture. XPP assembler omits this window; no reset values supplied."
+              }
+            }
+          ]
+        }
+      }
+    },
+    "firmware/xh1/2.15/firmware.json": {
+      "$schema": "https://fujimod.com/schemas/firmware.schema.json",
+      "schema": 1,
+      "id": "xh1-215",
+      "body_id": "xh1",
+      "version": "2.15",
+      "update": {
+        "size": 54407600,
+        "sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0"
+      },
+      "start": {
+        "kind": "loader"
+      },
+      "dram_address_space": {
+        "limit_bytes": 52858880,
+        "basis": "Scoped virtual extent: overlay descriptors and observed 64-byte physical bus request at 0x3268000, rounded to the next page. Installed DRAM unknown."
+      }
+    }
+  }
+}

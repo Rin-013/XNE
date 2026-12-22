@@ -1,0 +1,70 @@
+{
+  "reference": "xh1-lens-drives.json",
+  "local_fixture": "xh1-lens-travel-fixture.patch",
+  "fixture_sha256": "6850b3d0533cfe0284a221dde934e0b1aa58a60bc1aa1e92923e1f71cb04bd49",
+  "instructions_per_run": 950000000,
+  "seed": null,
+  "warning_mask_sha256": "8a82f8d1279cfd564698306e95b130736b2d4f3732800420235b7297605fcf12",
+  "runs": {
+    "near": {
+      "flags": "--travel near",
+      "drive_0x56_data": [
+        "0x0",
+        "0x400",
+        "0x0"
+      ],
+      "position_replies": [
+        1024,
+        1024,
+        256
+      ],
+      "target_renders": 322,
+      "peak_crop_stddev": 79.1,
+      "warning_frame_count": 12,
+      "final_png_sha256": "9a1dfcaebba5e0e4d2b02647e87ed08dd6408e5a2a7f7f4cc59ceca9d41fa72e"
+    },
+    "far": {
+      "flags": "--travel far",
+      "drive_0x56_data": [
+        "0x0",
+        "0x800",
+        "0x0"
+      ],
+      "position_replies": [
+        2048,
+        2048,
+        1280
+      ],
+      "target_renders": 322,
+      "peak_crop_stddev": 58.35,
+      "warning_frame_count": 12,
+      "final_png_sha256": "8a693ce88dbff9e1d0f63e278bc1a4823e2ad1a15bd412d80e9eb09da009d0e5"
+    },
+    "frozen": {
+      "flags": "--travel frozen",
+      "drive_0x56_data": [
+        "0x0",
+        "0x100",
+        "0x0"
+      ],
+      "position_replies": [
+        256,
+        256,
+        256
+      ],
+      "target_renders": 322,
+      "peak_crop_stddev": 4.97,
+      "warning_frame_count": 12,
+      "final_png_sha256": "9a1dfcaebba5e0e4d2b02647e87ed08dd6408e5a2a7f7f4cc59ceca9d41fa72e"
+    },
+    "idle": {
+      "flags": "--travel near --no-press",
+      "drive_0x56_data": [],
+      "position_replies": [],
+      "target_renders": 320,
+      "peak_crop_stddev": 4.97,
+      "warning_frame_count": 0,
+      "final_png_sha256": "6d9329a93f0cbeb0b51c42d7f3b00f92137964256400106f8af4a92541aac06d"
+    }
+  }
+}

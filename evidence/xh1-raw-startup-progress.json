@@ -1,0 +1,93 @@
+{
+  "schema": "xne.xh1.raw-startup-progress.v1",
+  "extends": "xh1-adc-gpio-exception.json",
+  "images": "xh1-raw-sections.json",
+  "firmware_fixture": {
+    "$schema": "https://fujimod.com/schemas/firmware.schema.json",
+    "schema": 1,
+    "id": "xh1-215",
+    "body_id": "xh1",
+    "version": "2.15",
+    "update": {
+      "size": 54407600,
+      "sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0"
+    },
+    "start": {
+      "kind": "loader"
+    },
+    "dram_address_space": {
+      "limit_bytes": 60915712,
+      "basis": "Page-rounded virtual extent for the observed raw section 3 zero fill [0x39ff000,0x3a17784); firmware passes 0x18784 bytes at 0x96754c. Installed DRAM unknown."
+    }
+  },
+  "raw_section_initialization": {
+    "null_branch_pc": "0xd34bc4",
+    "observed_prefetch_abort_vector": "0x58b4c",
+    "dispatch_table_base": "0x950400",
+    "dispatch_entry": "0x96777c",
+    "descriptor_pointer_address": "0x950004",
+    "descriptor_pointer": "0x9501c8",
+    "raw_zero_fill": {
+      "start": "0x39ff000",
+      "bytes": "0x18784",
+      "end_exclusive": "0x3a17784"
+    }
+  },
+  "cases": {
+    "exception-origin": {
+      "fresh_runs": 1,
+      "exit_code": 0,
+      "instruction_ceiling": 70000000,
+      "last_diagnostic": "XH1 exception record tag=2 context_words=0x0000002c,0x00000043,0x00000044,0x00000000,0x000d000a,0x00000001,0x00000400,0x0000000f,0x00000000,0x00000000,0x0122c774,0x0122caec,0x00000000,0x60000053,0x00000000,0x00000000",
+      "receipt_sha256": "8f67013322e50c8ffe601cb3b906272626be2cab3b3b6813ca8ac2814a962210",
+      "captured_pngs_by_run": [
+        0
+      ],
+      "instructions_by_core": [
+        38920053,
+        31079947
+      ],
+      "first_frame": null,
+      "trace_sha256": "a275f2dc525b6c9054d21d124157b775418819ad979554723613320a4ce5f7bf"
+    },
+    "raw-sections": {
+      "fresh_runs": 2,
+      "exit_code": 0,
+      "instruction_ceiling": 70000000,
+      "last_diagnostic": "XH1 exception record tag=3 context_words=0x00000000,0x0005bf98,0x00000000,0x00950000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x01239fec,0x0123abbc,0x00000000,0x60000053,0x00000000,0x00d3fbd0",
+      "receipt_sha256": "1346f4f05ce68b40f57bd5ca37aa90d46557ae662f49a9eceb9450e1b93d48f6",
+      "captured_pngs_by_run": [
+        0,
+        0
+      ],
+      "instructions_by_core": [
+        38741310,
+        31258690
+      ],
+      "first_frame": null,
+      "trace_sha256": "a58d7115817b4f4cb9326bd89b276e60de02369e915eec43286edccc23cd4198"
+    },
+    "descriptor-mapped": {
+      "fresh_runs": 2,
+      "exit_code": 1,
+      "instruction_ceiling": 70000000,
+      "last_diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x977350, address 0x39ff000 r0=0x39ff004 r1=0x0 r2=0x61e1 r4=0x9bfe24 r5=0x1237f38 r6=0x0 r7=0xd5bea0 r8=0x1237f8c r12=0x137b r14=0x967550",
+      "receipt_sha256": "7ee43002638f63321d94720146a3437bea7809aecd388c5c492adb8070db654b",
+      "captured_pngs_by_run": [
+        0,
+        0
+      ]
+    },
+    "raw-fill": {
+      "fresh_runs": 2,
+      "exit_code": 1,
+      "instruction_ceiling": 70000000,
+      "last_diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x969af0, address 0x3a1b7c0 r0=0x1237ed8 r1=0x1237ed4 r2=0x1237ed0 r4=0x0 r5=0x9bfe60 r6=0xffffffff r7=0x1c00 r8=0x2168 r12=0x3a1c5c0 r14=0x96770c",
+      "receipt_sha256": "c485c05e97f4e3ee9787316f71f6636ac388e4ebd2e1230bd15346f4272d386d",
+      "captured_pngs_by_run": [
+        0,
+        0
+      ]
+    }
+  }
+}

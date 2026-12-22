@@ -1,0 +1,102 @@
+{
+  "schema": "xne.xh1.later-flash-copies.v1",
+  "extends": "xh1-post-dma-initialization.json",
+  "cases": {
+    "second-fill": {
+      "fresh_runs": 2,
+      "instruction_ceiling": 8000000,
+      "modeled_extent_exclusive": "0x33e5000",
+      "dma_previews": [
+        "PL330 preview channel=4 guest_tick=3602873 source=0xf3840000 destination=0x3268000 bytes=0xd0000",
+        "PL330 preview channel=4 guest_tick=4306951 source=0xf3990000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=4942619 source=0xf39a0000 destination=0x33c8000 bytes=0x30000"
+      ],
+      "stop": "fujimod-emulator: no physical bus memory at 0x33e5000, request ends at 0x33e5040; PL330 data store (channel 4, SAR=0xf39bd040, DAR=0x33e5000, CCR=0x2bd4af5, initial source=Some(4086956032), initial destination=Some(54296576), bytes transferred=0x1d000)",
+      "local_receipt_sha256": "08e47a70a4481753db37f94307db1678ed1a4fca8194e50946518d377f497044"
+    },
+    "third-copy": {
+      "fresh_runs": 2,
+      "instruction_ceiling": 8000000,
+      "modeled_extent_exclusive": "0x33f8000",
+      "dma_previews": [
+        "PL330 preview channel=4 guest_tick=3602873 source=0xf3840000 destination=0x3268000 bytes=0xd0000",
+        "PL330 preview channel=4 guest_tick=4306951 source=0xf3990000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=4942619 source=0xf39a0000 destination=0x33c8000 bytes=0x30000",
+        "PL330 preview channel=4 guest_tick=5554515 source=0xf39d0000 destination=0x12c2ec0 bytes=0x10000"
+      ],
+      "stop": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b458, address 0x33f8004 r0=0x33f8000 r1=0x12c2ec0 r2=0xffffffff r14=0xd25144",
+      "local_receipt_sha256": "2af4b709a29087d29c970a902acafe754d1fd0da5ca944cb6c911344f1c98694"
+    },
+    "copy-regs": {
+      "fresh_runs": 2,
+      "instruction_ceiling": 8000000,
+      "modeled_extent_exclusive": "0x33f8000",
+      "dma_previews": [
+        "PL330 preview channel=4 guest_tick=3602873 source=0xf3840000 destination=0x3268000 bytes=0xd0000",
+        "PL330 preview channel=4 guest_tick=4306951 source=0xf3990000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=4942619 source=0xf39a0000 destination=0x33c8000 bytes=0x30000",
+        "PL330 preview channel=4 guest_tick=5554515 source=0xf39d0000 destination=0x12c2ec0 bytes=0x10000"
+      ],
+      "stop": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b458, address 0x33f8004 r0=0x33f8000 r1=0x12c2ec0 r2=0xffffffff r4=0x33f8008 r5=0x12c2ec8 r6=0x0 r7=0x18e0 r8=0x4c700 r12=0x18e0 r14=0xd25144",
+      "local_receipt_sha256": "1d43c41f4f837fbd9d6c2d4a3e9dd18110109ee90dcc8b345c7cc44ab90c3c95"
+    },
+    "cpu-copy-span": {
+      "fresh_runs": 2,
+      "instruction_ceiling": 8000000,
+      "modeled_extent_exclusive": "0x3405000",
+      "dma_previews": [
+        "PL330 preview channel=4 guest_tick=3602873 source=0xf3840000 destination=0x3268000 bytes=0xd0000",
+        "PL330 preview channel=4 guest_tick=4306951 source=0xf3990000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=4942619 source=0xf39a0000 destination=0x33c8000 bytes=0x30000",
+        "PL330 preview channel=4 guest_tick=5554515 source=0xf39d0000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=6184943 source=0xf39a0000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=6846951 source=0xf39b0000 destination=0x33d8000 bytes=0x30000"
+      ],
+      "stop": "fujimod-emulator: no physical bus memory at 0x3405000, request ends at 0x3405040; PL330 data store (channel 4, SAR=0xf39dd040, DAR=0x3405000, CCR=0x2bd4af5, initial source=Some(4087021568), initial destination=Some(54362112), bytes transferred=0x2d000)",
+      "local_receipt_sha256": "2a1bac09db60cbc394649356395f1ab6a1d23942c2a996f1b0b57b92d7b34560"
+    },
+    "later-dma": {
+      "fresh_runs": 2,
+      "instruction_ceiling": 8000000,
+      "modeled_extent_exclusive": "0x3408000",
+      "dma_previews": [
+        "PL330 preview channel=4 guest_tick=3602873 source=0xf3840000 destination=0x3268000 bytes=0xd0000",
+        "PL330 preview channel=4 guest_tick=4306951 source=0xf3990000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=4942619 source=0xf39a0000 destination=0x33c8000 bytes=0x30000",
+        "PL330 preview channel=4 guest_tick=5554515 source=0xf39d0000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=6184943 source=0xf39a0000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=6846951 source=0xf39b0000 destination=0x33d8000 bytes=0x30000",
+        "PL330 preview channel=4 guest_tick=7459103 source=0xf39e0000 destination=0x12c2ec0 bytes=0x10000"
+      ],
+      "stop": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b458, address 0x3408004 r0=0x3408000 r1=0x12c2ec0 r2=0xffffffff r4=0x3408008 r5=0x12c2ec8 r6=0x0 r7=0xe0 r8=0x40700 r12=0xe0 r14=0xd25144",
+      "local_receipt_sha256": "98e13efb9d6816222c5810b8356c58b66f4ba91e8fa9a5494eac5da0762db4f7"
+    },
+    "post-page": {
+      "fresh_runs": 2,
+      "instruction_ceiling": 10000000,
+      "modeled_extent_exclusive": "0x3409000",
+      "dma_previews": [
+        "PL330 preview channel=4 guest_tick=3602873 source=0xf3840000 destination=0x3268000 bytes=0xd0000",
+        "PL330 preview channel=4 guest_tick=4306951 source=0xf3990000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=4942619 source=0xf39a0000 destination=0x33c8000 bytes=0x30000",
+        "PL330 preview channel=4 guest_tick=5554515 source=0xf39d0000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=6184943 source=0xf39a0000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=6846951 source=0xf39b0000 destination=0x33d8000 bytes=0x30000",
+        "PL330 preview channel=4 guest_tick=7459103 source=0xf39e0000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=8065890 source=0xf39a0000 destination=0x12c2ec0 bytes=0x10000",
+        "PL330 preview channel=4 guest_tick=8717919 source=0xf39b0000 destination=0x33d8000 bytes=0x30000",
+        "PL330 preview channel=4 guest_tick=9329627 source=0xf39e0000 destination=0x12c2ec0 bytes=0x10000"
+      ],
+      "stop": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b458, address 0x3409004 r0=0x3408000 r1=0x12c2ec0 r2=0xffffffff r4=0x3409008 r5=0x12c3ec8 r6=0x0 r7=0x8e0 r8=0x44700 r12=0x6e0 r14=0xd25144",
+      "local_receipt_sha256": "11d23934f349106b5e851aeb31a87fa88392b6592b1eefec4ab8a50a0906a064"
+    }
+  },
+  "subsequent_copy": {
+    "source": "0x12c2ec0",
+    "start": "0x3408000",
+    "bytes": "0x4700",
+    "end_exclusive": "0x340c700",
+    "basis": "R7=0x8e0 eight-byte groups, R6=0 tail. Fault after 0x1000 bytes; R12=0x6e0 groups remaining."
+  },
+  "first_frame_verified": false
+}

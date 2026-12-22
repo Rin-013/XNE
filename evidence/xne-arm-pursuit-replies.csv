@@ -1,0 +1,9 @@
+case,sequence,used,delta_q19,single_flips,single_accepted,single_wrong_positions,paired_flips,paired_accepted,arm_flips,arm_accepted,fresh_recoveries
+single,1,1,54001664,96,27,27,192,0,96,0,96
+negative,1,1,-54001664,96,27,27,192,0,96,0,96
+zero,1,1,0,96,4,2,192,0,96,0,96
+rejected,1,0,0,96,2,0,192,0,96,0,96
+fine,2,1,22020096,96,26,26,192,0,96,0,96
+forecast,2,1,123353648,96,27,26,192,0,96,0,96
+two,2,2,106954752,96,28,27,192,0,96,0,96
+six,8,6,110624768,96,28,27,192,0,96,0,96

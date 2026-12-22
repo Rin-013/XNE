@@ -1,0 +1,24 @@
+name: ARMv7 inference smoke test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  armv7:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-linux-gnueabihf qemu-user libc6-dev-armhf-cross
+      - name: Cross compile and run C/Python parity under Cortex-A7 emulation
+        env:
+          CC: arm-linux-gnueabihf-gcc
+          XNE_RUNNER: qemu-arm -cpu cortex-a7 -L /usr/arm-linux-gnueabihf
+        run: |
+          python -m unittest discover -s tests -p test_fixed.py -v
+          python -m unittest discover -s tests -p test_phase.py -v
+          python -m unittest discover -s tests -p test_xh1_delivery.py -k test_native_and_exact_rational_fit -v
+          python -m unittest discover -s tests -p test_selection.py -v
+      - name: Link all freestanding runtime objects without support libraries
+        run: python -m tools.check_arm_link

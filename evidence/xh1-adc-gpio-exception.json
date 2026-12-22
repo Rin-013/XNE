@@ -1,0 +1,289 @@
+{
+  "schema": "xne.xh1.adc-gpio-exception.v1",
+  "extends": "xh1-extended-startup.json",
+  "first_frame_verified": false,
+  "fixture_catalog": {
+    "bodies/xh1/body.json": {
+      "$schema": "https://fujimod.com/schemas/body.schema.json",
+      "schema": 1,
+      "id": "xh1",
+      "soc_id": "xpp",
+      "storage_slots": [
+        {
+          "id": "sd_card",
+          "label": "1",
+          "basis": "X-H1 specifications: two SD card slots (UHS-II)."
+        },
+        {
+          "id": "sd_card_2",
+          "label": "2",
+          "basis": "X-H1 specifications: two SD card slots (UHS-II)."
+        }
+      ],
+      "hardware": {
+        "reset_inputs": {
+          "execution_scope": "Synthetic assembly fixture. Hardware and NOR backing are unverified.",
+          "pll_input": {
+            "running": [
+              0
+            ],
+            "basis": "Synthetic loader power state. X-H1 2.15 callback sets control bit 26 and waits for status bit 1 at 0xfff0b06c. The pinned clock model links that bit to PLL index 0 and holds it at reset."
+          },
+          "flash_aperture": {
+            "contents": "registered-update",
+            "basis": "Scoped fixture: first unowned X-H1 MMIO is at the XPP flash controller; aperture bytes are inverted DAT from descriptor-derived offset 0x274. Erased uncovered bytes are a model assumption."
+          },
+          "adc_input": {
+            "basis": "Twelve synthetic zero samples for startup diagnostics. X-H1 channel wiring and input voltages not measured. Firmware accesses the pinned XPP ADC register base 0xfff19000.",
+            "samples": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "gpio_input": {
+            "basis": "Synthetic zero levels for sixteen banks, unmeasured on X-H1. Firmware writes +0x1c of the pinned XPP GPIO window.",
+            "levels": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "board": {
+          "dram_basis": "Synthetic assembly fixture using the firmware overlay lower bound; installed DRAM unknown.",
+          "block_overrides": [
+            {
+              "block_id": "sd0",
+              "device": {
+                "model": "unmodeled_bus_drain",
+                "basis": "Scoped startup fixture. XPP assembler omits this window; no reset values supplied."
+              }
+            },
+            {
+              "block_id": "usb",
+              "device": {
+                "model": "unmodeled_bus_drain",
+                "basis": "Scoped startup fixture. XPP assembler omits this window; no reset values supplied."
+              }
+            },
+            {
+              "block_id": "dram-controller",
+              "device": {
+                "model": "unmodeled_bus_drain",
+                "basis": "Scoped startup fixture. XPP assembler omits this window; no reset values supplied."
+              }
+            }
+          ]
+        }
+      }
+    },
+    "firmware/xh1/2.15/firmware.json": {
+      "$schema": "https://fujimod.com/schemas/firmware.schema.json",
+      "schema": 1,
+      "id": "xh1-215",
+      "body_id": "xh1",
+      "version": "2.15",
+      "update": {
+        "size": 54407600,
+        "sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0"
+      },
+      "start": {
+        "kind": "loader"
+      },
+      "dram_address_space": {
+        "limit_bytes": 54951936,
+        "basis": "Observed 0x8000-word firmware zero fill starting at 0x3448000. Installed DRAM unknown."
+      }
+    }
+  },
+  "cases": {
+    "3448": {
+      "fresh_runs": 2,
+      "budget": 30000000,
+      "exit_code": 1,
+      "last_diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b59c, address 0x3448000 r0=0x3448004 r1=0x0 r2=0x8000 r4=0x116b728 r5=0x15c700 r6=0x400 r7=0xf r8=0x0 r12=0x0 r14=0xd3b5e8",
+      "local_receipt_sha256": "6331c57bf0a3e5524c515e6e99fd5f44bee9d14d06df93d1593b142b09381d48"
+    },
+    "3468": {
+      "fresh_runs": 2,
+      "budget": 30000000,
+      "exit_code": 1,
+      "last_diagnostic": "fujimod-emulator: unmodeled MMIO read4 at 0xfff19000, CPU0 PC=0x5ab9c: unowned MMIO",
+      "local_receipt_sha256": "24f0dbfdfeecef2def5c242d680a054ec7bbac225004e89ccad77d96d2b34c49"
+    },
+    "adc": {
+      "fresh_runs": 2,
+      "budget": 30000000,
+      "exit_code": 1,
+      "last_diagnostic": "fujimod-emulator: unmodeled MMIO write4 at 0xfff0c01c, CPU0 PC=0x5ab54 value=0x55555555: unowned MMIO",
+      "local_receipt_sha256": "80170a0401ce1279b8d1bc344f11d3e26db849f1984123911ed9d380f8c30688"
+    },
+    "gpio-tail": {
+      "fresh_runs": 2,
+      "budget": 30000000,
+      "exit_code": 0,
+      "last_diagnostic": "PL330 preview channel=4 guest_tick=14729623 source=0xf0100000 destination=0x12c2ec0 bytes=0x10000",
+      "local_receipt_sha256": "2e67a175eb1fe919ad1c574acc03b41765566dd2daea0b7165cf78ea69160889",
+      "instructions_by_core": [
+        16271466,
+        13728534
+      ],
+      "waiting": [
+        false,
+        true
+      ],
+      "trace_sha256": "902665e2b7adfc94e6c5620b6fed9ac976d1c0c08f1c6b81bcf9950cc01564f7",
+      "trace_tail": [
+        "0x4df00",
+        "0x4df04",
+        "0x4df08",
+        "0x4df0c",
+        "0x4df10",
+        "0x4df14",
+        "0x48d00",
+        "0x48d04",
+        "0x48d08",
+        "0x48d0c",
+        "0x48d10",
+        "0x48d14"
+      ],
+      "most_common_pcs": {
+        "0x5ab94": 9,
+        "0x5ab98": 9,
+        "0x5ab9c": 9,
+        "0x5aba0": 9,
+        "0x5aba4": 9
+      }
+    },
+    "gpio-long": {
+      "fresh_runs": 2,
+      "budget": 100000000,
+      "exit_code": 0,
+      "last_diagnostic": "PL330 preview channel=4 guest_tick=14729623 source=0xf0100000 destination=0x12c2ec0 bytes=0x10000",
+      "local_receipt_sha256": "ae89b1abeb16cc2f01e316dcda1fd9ba8541a12e368ce01dc79aeab483159611",
+      "instructions_by_core": [
+        68920053,
+        31079947
+      ],
+      "waiting": [
+        false,
+        true
+      ],
+      "trace_sha256": "baeb3f56d9a2f86c6c36b43b826bb95de68728064dc5753bce735e503d90d1a7",
+      "trace_tail": [
+        "0x57bc4",
+        "0x57bc4",
+        "0x57bc4",
+        "0x57bc4",
+        "0x57bc4",
+        "0x57bc4",
+        "0x57bc4",
+        "0x57bc4",
+        "0x57bc4",
+        "0x57bc4",
+        "0x57bc4",
+        "0x57bc4"
+      ],
+      "most_common_pcs": {
+        "0x57bc4": 1024
+      }
+    },
+    "exception-trace": {
+      "fresh_runs": 2,
+      "budget": 70000000,
+      "exit_code": 0,
+      "last_diagnostic": "PL330 preview channel=4 guest_tick=14729623 source=0xf0100000 destination=0x12c2ec0 bytes=0x10000",
+      "local_receipt_sha256": "53761ac14df90b2106d78e4666f919a4a4462fc31434b6f6303a8940a9650bd6",
+      "instructions_by_core": [
+        38920053,
+        31079947
+      ],
+      "waiting": [
+        false,
+        true
+      ],
+      "trace_sha256": "88d41ecbfc6564b33b9f6635ec0cd28967997952f28ddbd1aa19bb12cc50156b",
+      "trace_tail": [
+        "0xd40a60",
+        "0xd40a64",
+        "0xd40a68",
+        "0xd40a78",
+        "0xd40a7c",
+        "0x57b98",
+        "0x57b9c",
+        "0x57ba0",
+        "0x57ba4",
+        "0x57ba8",
+        "0x57bac",
+        "0x57bc4"
+      ],
+      "most_common_pcs": {
+        "0xd3ac74": 21,
+        "0xd3ac78": 21,
+        "0xd3ac7c": 21,
+        "0xd3ac80": 21,
+        "0xd3ac84": 21
+      }
+    },
+    "exception-record": {
+      "fresh_runs": 2,
+      "budget": 70000000,
+      "exit_code": 0,
+      "last_diagnostic": "XH1 exception record tag=2 context_words=0x0000002c,0x00000043,0x00000044,0x00000000,0x000d000a,0x00000001,0x00000400,0x0000000f,0x00000000,0x00000000,0x0122c774,0x0122caec,0x00000000,0x60000053,0x00000000,0x00000000",
+      "local_receipt_sha256": "3f933d64119bea178bc9e2972b7a3c12fe2225091cf765db2716af57f64219b6",
+      "instructions_by_core": [
+        38920053,
+        31079947
+      ],
+      "waiting": [
+        false,
+        true
+      ],
+      "trace_sha256": "88d41ecbfc6564b33b9f6635ec0cd28967997952f28ddbd1aa19bb12cc50156b",
+      "trace_tail": [
+        "0xd40a60",
+        "0xd40a64",
+        "0xd40a68",
+        "0xd40a78",
+        "0xd40a7c",
+        "0x57b98",
+        "0x57b9c",
+        "0x57ba0",
+        "0x57ba4",
+        "0x57ba8",
+        "0x57bac",
+        "0x57bc4"
+      ],
+      "most_common_pcs": {
+        "0xd3ac74": 21,
+        "0xd3ac78": 21,
+        "0xd3ac7c": 21,
+        "0xd3ac80": 21,
+        "0xd3ac84": 21
+      }
+    }
+  }
+}

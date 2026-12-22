@@ -1,0 +1,339 @@
+{
+  "reference": "xh1-af-series.json",
+  "base_commit": "49886d2",
+  "host": "Darwin 27.2.0 arm64, Python 3.13.7",
+  "instructions_per_run": 950000000,
+  "seed": null,
+  "fixture_sha256": {
+    "xh1-lens-rows-fixture.patch": "965e4438becc2afd1826c1053977eb0abd18499f8784738484c8ab58c70000c5",
+    "xh1-lens-history-fixture.patch": "39c1792fd92afdecaffb14b4bccbe43fbc22b4a16f71593b8c658a4972dedf00",
+    "xh1-lens-correction-fixture.patch": "9fad77bfba25733636863855703a3bd7a6c7521c49569d259f6b91e90a02d635",
+    "xh1-lens-motion-fixture.patch": "baa98a13c908cbda049a0efe39e670c1adb1b632c8bfd039afa78d5e2cfcddc4"
+  },
+  "runs": {
+    "rows_calibrated": {
+      "virtual_limit": true,
+      "sample": "frame",
+      "cell_0": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "candidate": -1,
+      "selected": 0,
+      "green_frames": 12
+    },
+    "rows_default": {
+      "virtual_limit": false,
+      "sample": "frame",
+      "cell_0": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "candidate": 129,
+      "selected": 0,
+      "green_frames": 12
+    },
+    "history_calibrated": {
+      "virtual_limit": true,
+      "sample": "frame",
+      "cell_0": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "candidate": -1,
+      "selected": 0,
+      "green_frames": 12,
+      "callbacks": [
+        237,
+        992,
+        1767,
+        2048
+      ]
+    },
+    "history_no_sample": {
+      "virtual_limit": true,
+      "sample": null,
+      "cell_0": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "candidate": -1,
+      "selected": 0,
+      "green_frames": 12,
+      "callbacks": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "correction_calibrated": {
+      "virtual_limit": true,
+      "sample": "frame",
+      "cell_0": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "candidate": -1,
+      "selected": 0,
+      "green_frames": 12,
+      "callbacks": [
+        237,
+        992,
+        1767,
+        2048
+      ],
+      "positions": [
+        0,
+        237,
+        992,
+        1767,
+        2048,
+        2048,
+        2048
+      ],
+      "corrections": [
+        -1,
+        -238,
+        -993,
+        -1768,
+        -2049,
+        -2049,
+        -2049
+      ],
+      "model_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "revised": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    "correction_default": {
+      "virtual_limit": false,
+      "sample": "frame",
+      "cell_0": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "candidate": 129,
+      "selected": 0,
+      "green_frames": 12,
+      "callbacks": [
+        433,
+        999,
+        1580,
+        1792
+      ],
+      "positions": [
+        256,
+        433,
+        999,
+        1580,
+        1792,
+        1792,
+        1792
+      ],
+      "corrections": [
+        1,
+        -304,
+        -870,
+        -1451,
+        -1663,
+        -1663,
+        -1663
+      ],
+      "model_pairs": [
+        [
+          256,
+          256
+        ],
+        [
+          256,
+          0
+        ],
+        [
+          256,
+          0
+        ],
+        [
+          256,
+          0
+        ],
+        [
+          256,
+          0
+        ],
+        [
+          256,
+          0
+        ],
+        [
+          256,
+          0
+        ]
+      ],
+      "revised": [
+        257,
+        129,
+        129,
+        129,
+        129,
+        129,
+        129
+      ]
+    },
+    "motion_calibrated": {
+      "virtual_limit": true,
+      "sample": "frame",
+      "cell_0": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "candidate": -1,
+      "selected": 0,
+      "green_frames": 12,
+      "callbacks": [
+        237,
+        992,
+        1767,
+        2048
+      ],
+      "positions": [
+        0,
+        237,
+        992,
+        1767,
+        2048,
+        2048,
+        2048
+      ],
+      "corrections": [
+        -1,
+        -238,
+        -993,
+        -1768,
+        -2049,
+        -2049,
+        -2049
+      ],
+      "model_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "revised": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "model_observations": 188,
+      "initial_pair": [
+        0,
+        0
+      ],
+      "field_4": 98,
+      "fields_20_24_28": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

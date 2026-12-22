@@ -1,0 +1,54 @@
+profile fit misses mean_error last_error
+fixed original 26 639.41 1024
+fixed log 26 639.41 1024
+move original 29 437.25 640
+move log 29 432.44 640
+reverse original 32 642.47 1024
+reverse log 32 642.47 1024
+occluded original 29 437.25 640
+occluded log 29 432.44 640
+rate fit sharp_at_arrival mean_error
+0 original 3 26.0
+0 log 3 0.0
+-8 original 0 62.926
+-8 log 1 36.926
+8 original 3 10.926
+8 log 1 36.926
+-48 original 0 247.555
+-48 log 0 221.555
+48 original 0 195.555
+48 log 0 221.555
+width noise fit accepted missed mean_error
+1 0 original 341 541 185.054
+1 0 log 329 553 182.915
+1 0.01 original 341 541 184.822
+1 0.01 log 327 555 183.915
+1 0.05 original 251 673 199.19
+1 0.05 log 145 737 210.425
+0.9 0.01 original 337 545 185.096
+0.9 0.01 log 0 882 232.894
+1.1 0.01 original 342 553 185.384
+1.1 0.01 log 0 882 232.894
+disc 0.01 original 347 668 187.558
+disc 0.01 log 0 882 232.894
+light rate fit retained sharp wrong outside
+normal 0 original 646 700 0 0
+normal 0 log 700 700 0 0
+normal -8 original 95 100 28 600
+normal -8 log 438 500 1 200
+normal 8 original 665 700 0 0
+normal 8 log 438 500 1 200
+normal -48 original 95 100 0 600
+normal -48 log 100 100 0 600
+normal 48 original 190 200 0 500
+normal 48 log 100 100 0 600
+dim 0 original 253 700 0 0
+dim 0 log 340 700 0 0
+dim -8 original 59 100 63 600
+dim -8 log 234 500 24 200
+dim 8 original 287 700 0 0
+dim 8 log 234 500 24 200
+dim -48 original 59 100 0 600
+dim -48 log 65 100 16 600
+dim 48 original 106 200 0 500
+dim 48 log 65 100 16 600

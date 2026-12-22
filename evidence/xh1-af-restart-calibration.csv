@@ -1,0 +1,5 @@
+model,clipped,crops,valid,p99,floor
+gaussian,0,640,640,40,40
+gaussian,1,640,639,112,112
+disc,0,640,640,32,32
+disc,1,640,640,64,64

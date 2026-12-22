@@ -1,0 +1,259 @@
+{
+  "schema": "xne.xh1.post-dma-initialization.v1",
+  "extends": "xh1-flash-dma-span.json",
+  "firmware_fixture": {
+    "$schema": "https://fujimod.com/schemas/firmware.schema.json",
+    "schema": 1,
+    "id": "xh1-215",
+    "body_id": "xh1",
+    "version": "2.15",
+    "update": {
+      "size": 54407600,
+      "sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0"
+    },
+    "start": {
+      "kind": "loader"
+    },
+    "dram_address_space": {
+      "limit_bytes": 54558720,
+      "basis": "Scoped virtual extent through the observed channel 4 copy [0x33d8000,0x3408000). Installed DRAM unknown."
+    }
+  },
+  "cpu_copy": {
+    "start": 54493184,
+    "source": 19672768,
+    "bytes": 50944,
+    "end_exclusive": 54544128,
+    "basis": "Fault registers show 0x18e0 eight-byte groups with no tail."
+  },
+  "cases": {
+    "xh1-second-fill-runs": {
+      "fresh_runs": 2,
+      "stderr": "fujimod-emulator: no physical bus memory at 0x33e5000, request ends at 0x33e5040; PL330 data store (channel 4, SAR=0xf39bd040, DAR=0x33e5000, CCR=0x2bd4af5, initial source=Some(4086956032), initial destination=Some(54296576), bytes transferred=0x1d000)",
+      "receipt_sha256": "08e47a70a4481753db37f94307db1678ed1a4fca8194e50946518d377f497044",
+      "copies": [
+        {
+          "channel": 4,
+          "tick": 3602873,
+          "source": 4085514240,
+          "destination": 52854784,
+          "size": 851968,
+          "destination_end_exclusive": 53706752
+        },
+        {
+          "channel": 4,
+          "tick": 4306951,
+          "source": 4086890496,
+          "destination": 19672768,
+          "size": 65536,
+          "destination_end_exclusive": 19738304
+        },
+        {
+          "channel": 4,
+          "tick": 4942619,
+          "source": 4086956032,
+          "destination": 54296576,
+          "size": 196608,
+          "destination_end_exclusive": 54493184
+        }
+      ]
+    },
+    "xh1-third-copy-runs": {
+      "fresh_runs": 2,
+      "stderr": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b458, address 0x33f8004 r0=0x33f8000 r1=0x12c2ec0 r2=0xffffffff r14=0xd25144",
+      "receipt_sha256": "2af4b709a29087d29c970a902acafe754d1fd0da5ca944cb6c911344f1c98694",
+      "copies": [
+        {
+          "channel": 4,
+          "tick": 3602873,
+          "source": 4085514240,
+          "destination": 52854784,
+          "size": 851968,
+          "destination_end_exclusive": 53706752
+        },
+        {
+          "channel": 4,
+          "tick": 4306951,
+          "source": 4086890496,
+          "destination": 19672768,
+          "size": 65536,
+          "destination_end_exclusive": 19738304
+        },
+        {
+          "channel": 4,
+          "tick": 4942619,
+          "source": 4086956032,
+          "destination": 54296576,
+          "size": 196608,
+          "destination_end_exclusive": 54493184
+        },
+        {
+          "channel": 4,
+          "tick": 5554515,
+          "source": 4087152640,
+          "destination": 19672768,
+          "size": 65536,
+          "destination_end_exclusive": 19738304
+        }
+      ]
+    },
+    "xh1-copy-regs-runs": {
+      "fresh_runs": 2,
+      "stderr": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b458, address 0x33f8004 r0=0x33f8000 r1=0x12c2ec0 r2=0xffffffff r4=0x33f8008 r5=0x12c2ec8 r6=0x0 r7=0x18e0 r8=0x4c700 r12=0x18e0 r14=0xd25144",
+      "receipt_sha256": "1d43c41f4f837fbd9d6c2d4a3e9dd18110109ee90dcc8b345c7cc44ab90c3c95",
+      "copies": [
+        {
+          "channel": 4,
+          "tick": 3602873,
+          "source": 4085514240,
+          "destination": 52854784,
+          "size": 851968,
+          "destination_end_exclusive": 53706752
+        },
+        {
+          "channel": 4,
+          "tick": 4306951,
+          "source": 4086890496,
+          "destination": 19672768,
+          "size": 65536,
+          "destination_end_exclusive": 19738304
+        },
+        {
+          "channel": 4,
+          "tick": 4942619,
+          "source": 4086956032,
+          "destination": 54296576,
+          "size": 196608,
+          "destination_end_exclusive": 54493184
+        },
+        {
+          "channel": 4,
+          "tick": 5554515,
+          "source": 4087152640,
+          "destination": 19672768,
+          "size": 65536,
+          "destination_end_exclusive": 19738304
+        }
+      ]
+    },
+    "xh1-cpu-copy-span-runs": {
+      "fresh_runs": 2,
+      "stderr": "fujimod-emulator: no physical bus memory at 0x3405000, request ends at 0x3405040; PL330 data store (channel 4, SAR=0xf39dd040, DAR=0x3405000, CCR=0x2bd4af5, initial source=Some(4087021568), initial destination=Some(54362112), bytes transferred=0x2d000)",
+      "receipt_sha256": "2a1bac09db60cbc394649356395f1ab6a1d23942c2a996f1b0b57b92d7b34560",
+      "copies": [
+        {
+          "channel": 4,
+          "tick": 3602873,
+          "source": 4085514240,
+          "destination": 52854784,
+          "size": 851968,
+          "destination_end_exclusive": 53706752
+        },
+        {
+          "channel": 4,
+          "tick": 4306951,
+          "source": 4086890496,
+          "destination": 19672768,
+          "size": 65536,
+          "destination_end_exclusive": 19738304
+        },
+        {
+          "channel": 4,
+          "tick": 4942619,
+          "source": 4086956032,
+          "destination": 54296576,
+          "size": 196608,
+          "destination_end_exclusive": 54493184
+        },
+        {
+          "channel": 4,
+          "tick": 5554515,
+          "source": 4087152640,
+          "destination": 19672768,
+          "size": 65536,
+          "destination_end_exclusive": 19738304
+        },
+        {
+          "channel": 4,
+          "tick": 6184943,
+          "source": 4086956032,
+          "destination": 19672768,
+          "size": 65536,
+          "destination_end_exclusive": 19738304
+        },
+        {
+          "channel": 4,
+          "tick": 6846951,
+          "source": 4087021568,
+          "destination": 54362112,
+          "size": 196608,
+          "destination_end_exclusive": 54558720
+        }
+      ]
+    },
+    "xh1-later-dma-runs": {
+      "fresh_runs": 2,
+      "stderr": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b458, address 0x3408004 r0=0x3408000 r1=0x12c2ec0 r2=0xffffffff r4=0x3408008 r5=0x12c2ec8 r6=0x0 r7=0xe0 r8=0x40700 r12=0xe0 r14=0xd25144",
+      "receipt_sha256": "98e13efb9d6816222c5810b8356c58b66f4ba91e8fa9a5494eac5da0762db4f7",
+      "copies": [
+        {
+          "channel": 4,
+          "tick": 3602873,
+          "source": 4085514240,
+          "destination": 52854784,
+          "size": 851968,
+          "destination_end_exclusive": 53706752
+        },
+        {
+          "channel": 4,
+          "tick": 4306951,
+          "source": 4086890496,
+          "destination": 19672768,
+          "size": 65536,
+          "destination_end_exclusive": 19738304
+        },
+        {
+          "channel": 4,
+          "tick": 4942619,
+          "source": 4086956032,
+          "destination": 54296576,
+          "size": 196608,
+          "destination_end_exclusive": 54493184
+        },
+        {
+          "channel": 4,
+          "tick": 5554515,
+          "source": 4087152640,
+          "destination": 19672768,
+          "size": 65536,
+          "destination_end_exclusive": 19738304
+        },
+        {
+          "channel": 4,
+          "tick": 6184943,
+          "source": 4086956032,
+          "destination": 19672768,
+          "size": 65536,
+          "destination_end_exclusive": 19738304
+        },
+        {
+          "channel": 4,
+          "tick": 6846951,
+          "source": 4087021568,
+          "destination": 54362112,
+          "size": 196608,
+          "destination_end_exclusive": 54558720
+        },
+        {
+          "channel": 4,
+          "tick": 7459103,
+          "source": 4087218176,
+          "destination": 19672768,
+          "size": 65536,
+          "destination_end_exclusive": 19738304
+        }
+      ]
+    }
+  },
+  "first_frame_verified": false
+}

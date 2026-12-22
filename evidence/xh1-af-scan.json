@@ -1,0 +1,550 @@
+{
+  "reference": "xh1-af-history.json",
+  "base_commit": "bb6ab06",
+  "host": "Darwin 27.2.0 arm64, Python 3.13.7",
+  "instructions_per_run": 950000000,
+  "seed": null,
+  "fixture_sha256": {
+    "xh1-lens-endpoints-fixture.patch": "014801972d380193aa5a76b1c7a18944ae9f2d811ad4d954d9e19d6845f5b708",
+    "xh1-lens-plan-fixture.patch": "ec4be052f7374023c634548c0b721f1831205f6a95f18225ab43cd894a6f01ef",
+    "xh1-lens-scan-limit-fixture.patch": "b1855800e1a6a542304b57903df5b7a1b859dcf6250ed84c69cb8cbf8783bb4b",
+    "xh1-lens-absolute-fixture.patch": "30ff6252d34d3b617528b541d33c48be53195e229261b17278927926774c0ac0"
+  },
+  "runs": {
+    "endpoints_calibrated": {
+      "virtual_limit": true,
+      "sample": "frame",
+      "cell_0": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "candidate": -1,
+      "selected": 0,
+      "green_frames": 12,
+      "callbacks": [
+        237,
+        992,
+        1767,
+        2048
+      ],
+      "before_limits": [
+        -1,
+        2049
+      ],
+      "model_inputs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "scan_payloads": [
+        "0x0",
+        "0x0",
+        "0x0"
+      ]
+    },
+    "endpoints_default": {
+      "virtual_limit": false,
+      "sample": "frame",
+      "cell_0": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "candidate": 129,
+      "selected": 0,
+      "green_frames": 12,
+      "callbacks": [
+        433,
+        999,
+        1580,
+        1792
+      ],
+      "before_limits": [
+        0,
+        0
+      ],
+      "model_inputs": [
+        [
+          0,
+          0
+        ],
+        [
+          256,
+          0
+        ]
+      ],
+      "scan_payloads": [
+        "0x0",
+        "0x100",
+        "0x0"
+      ]
+    },
+    "plan_calibrated": {
+      "virtual_limit": true,
+      "sample": "frame",
+      "cell_0": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "candidate": -1,
+      "selected": 0,
+      "green_frames": 12,
+      "callbacks": [
+        237,
+        992,
+        1767,
+        2048
+      ],
+      "before_limits": [
+        -1,
+        2049
+      ],
+      "model_inputs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "scan_payloads": [
+        "0x0",
+        "0x0",
+        "0x0"
+      ]
+    },
+    "scan-limit_near": {
+      "variant": "near",
+      "plan": [
+        0,
+        2048
+      ],
+      "history": [
+        237,
+        993,
+        1767,
+        2048
+      ],
+      "status": 0,
+      "candidate": 930,
+      "selected": 930,
+      "window_count": 4,
+      "guest": [
+        -1,
+        235,
+        991,
+        1765,
+        2046
+      ],
+      "virtual": [
+        0,
+        237,
+        993,
+        1767,
+        2048
+      ],
+      "payloads": [
+        0,
+        2048,
+        930
+      ],
+      "destinations": [
+        0,
+        2048,
+        930
+      ],
+      "green_frames": 12,
+      "warning_frames": 0,
+      "peak": 79.1,
+      "green_contrast": [
+        75.83
+      ],
+      "last_contrast": 75.83
+    },
+    "scan-limit_far": {
+      "variant": "far",
+      "plan": [
+        0,
+        2048
+      ],
+      "history": [
+        237,
+        993,
+        1767,
+        2048
+      ],
+      "status": 0,
+      "candidate": 930,
+      "selected": 930,
+      "window_count": 4,
+      "guest": [
+        -1,
+        235,
+        991,
+        1765,
+        2046
+      ],
+      "virtual": [
+        0,
+        237,
+        993,
+        1767,
+        2048
+      ],
+      "payloads": [
+        0,
+        2048,
+        930
+      ],
+      "destinations": [
+        0,
+        2048,
+        930
+      ],
+      "green_frames": 12,
+      "warning_frames": 0,
+      "peak": 79.1,
+      "green_contrast": [
+        75.83
+      ],
+      "last_contrast": 75.83
+    },
+    "scan-limit_flat": {
+      "variant": "flat",
+      "plan": [
+        0,
+        2048
+      ],
+      "history": [
+        237,
+        993,
+        1767,
+        2048
+      ],
+      "status": 2,
+      "candidate": 0,
+      "selected": 0,
+      "payloads": [
+        0,
+        2048,
+        991
+      ],
+      "destinations": [
+        0,
+        2048,
+        991
+      ],
+      "green_frames": 0,
+      "warning_frames": 12,
+      "peak": 0.0,
+      "green_contrast": [],
+      "last_contrast": 0.0
+    },
+    "absolute_near": {
+      "variant": "near",
+      "plan": [
+        0,
+        2048
+      ],
+      "history": [
+        237,
+        993,
+        1767,
+        2048
+      ],
+      "status": 0,
+      "candidate": 930,
+      "selected": 930,
+      "window_count": 4,
+      "guest": [
+        -1,
+        235,
+        991,
+        1765,
+        2046
+      ],
+      "virtual": [
+        0,
+        237,
+        993,
+        1767,
+        2048
+      ],
+      "payloads": [
+        0,
+        2048,
+        930
+      ],
+      "destinations": [
+        0,
+        2048,
+        930
+      ],
+      "green_frames": 12,
+      "warning_frames": 0,
+      "peak": 79.1,
+      "green_contrast": [
+        75.83
+      ],
+      "last_contrast": 75.83
+    },
+    "absolute_far": {
+      "variant": "far",
+      "plan": [
+        0,
+        2048
+      ],
+      "history": [
+        237,
+        993,
+        1767,
+        2048
+      ],
+      "status": 0,
+      "candidate": 930,
+      "selected": 930,
+      "window_count": 4,
+      "guest": [
+        -1,
+        235,
+        991,
+        1765,
+        2046
+      ],
+      "virtual": [
+        0,
+        237,
+        993,
+        1767,
+        2048
+      ],
+      "payloads": [
+        0,
+        2048,
+        930
+      ],
+      "destinations": [
+        0,
+        2048,
+        930
+      ],
+      "green_frames": 12,
+      "warning_frames": 0,
+      "peak": 79.1,
+      "green_contrast": [
+        75.83
+      ],
+      "last_contrast": 75.83
+    },
+    "absolute_flat": {
+      "variant": "flat",
+      "plan": [
+        0,
+        2048
+      ],
+      "history": [
+        237,
+        993,
+        1767,
+        2048
+      ],
+      "status": 2,
+      "candidate": 0,
+      "selected": 0,
+      "payloads": [
+        0,
+        2048,
+        991
+      ],
+      "destinations": [
+        0,
+        2048,
+        991
+      ],
+      "green_frames": 0,
+      "warning_frames": 12,
+      "peak": 0.0,
+      "green_contrast": [],
+      "last_contrast": 0.0
+    },
+    "absolute_frozen": {
+      "variant": "frozen",
+      "plan": [
+        0,
+        2048
+      ],
+      "history": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "status": 2,
+      "candidate": 0,
+      "selected": 0,
+      "payloads": [
+        0,
+        2304,
+        0
+      ],
+      "destinations": [
+        256,
+        256,
+        256
+      ],
+      "green_frames": 0,
+      "warning_frames": 12,
+      "peak": 4.97,
+      "green_contrast": [],
+      "last_contrast": 4.97
+    },
+    "absolute_unreachable": {
+      "variant": "unreachable",
+      "plan": [
+        0,
+        2048
+      ],
+      "history": [
+        237,
+        993,
+        1767,
+        2048
+      ],
+      "status": 2,
+      "candidate": 0,
+      "selected": 0,
+      "payloads": [
+        0,
+        2048,
+        991
+      ],
+      "destinations": [
+        0,
+        2048,
+        991
+      ],
+      "green_frames": 0,
+      "warning_frames": 12,
+      "peak": 4.97,
+      "green_contrast": [],
+      "last_contrast": 0.0
+    },
+    "absolute_idle": {
+      "variant": "idle",
+      "green_frames": 0,
+      "warning_frames": 0,
+      "peak": 4.97,
+      "green_contrast": [],
+      "last_contrast": 4.97
+    },
+    "absolute_early": {
+      "variant": "early",
+      "plan": [
+        0,
+        2048
+      ],
+      "history": [
+        237,
+        993,
+        1767,
+        2048
+      ],
+      "status": 0,
+      "candidate": 682,
+      "selected": 682,
+      "window_count": 4,
+      "guest": [
+        -1,
+        235,
+        991,
+        1765,
+        2046
+      ],
+      "virtual": [
+        0,
+        237,
+        993,
+        1767,
+        2048
+      ],
+      "payloads": [
+        0,
+        2048,
+        682
+      ],
+      "destinations": [
+        0,
+        2048,
+        682
+      ],
+      "green_frames": 12,
+      "warning_frames": 0,
+      "peak": 78.24,
+      "green_contrast": [
+        78.24
+      ],
+      "last_contrast": 78.24
+    },
+    "absolute_late": {
+      "variant": "late",
+      "plan": [
+        0,
+        2048
+      ],
+      "history": [
+        237,
+        993,
+        1767,
+        2048
+      ],
+      "status": 2,
+      "candidate": 0,
+      "selected": 0,
+      "payloads": [
+        0,
+        2048,
+        991
+      ],
+      "destinations": [
+        0,
+        2048,
+        991
+      ],
+      "green_frames": 0,
+      "warning_frames": 12,
+      "peak": 49.75,
+      "green_contrast": [],
+      "last_contrast": 34.82
+    }
+  },
+  "target_positions": {
+    "near": 1024,
+    "far": 1024,
+    "early": 640,
+    "late": 1408,
+    "unreachable": 2816
+  },
+  "firmware": "X-H1 2.15",
+  "fujimod_base": "f10731754c03ee7ddfe2aa751c7b8d1907c86b92"
+}

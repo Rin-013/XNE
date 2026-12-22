@@ -1,0 +1,124 @@
+{
+  "update_sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0",
+  "section_table_dat_offset": 1180340,
+  "descriptor_block_dat_offset": 1180276,
+  "descriptor_block_declared_base": 9764864,
+  "flash_to_dat_bias": 628,
+  "section_count": 9,
+  "section_rows": [
+    {
+      "id": 0,
+      "declared_base": 262144,
+      "declared_extent": 113408,
+      "dat_offset": 393844,
+      "flash_extent": 131072,
+      "encoding_flag": 0
+    },
+    {
+      "id": 1,
+      "declared_base": 1966080,
+      "declared_extent": 4406008,
+      "dat_offset": 22479476,
+      "flash_extent": 4456448,
+      "encoding_flag": 0
+    },
+    {
+      "id": 2,
+      "declared_base": 7274496,
+      "declared_extent": 590640,
+      "dat_offset": 28508788,
+      "flash_extent": 655360,
+      "encoding_flag": 0
+    },
+    {
+      "id": 3,
+      "declared_base": 9765888,
+      "declared_extent": 234176,
+      "dat_offset": 1245812,
+      "flash_extent": 262144,
+      "encoding_flag": 0
+    },
+    {
+      "id": 4,
+      "declared_base": 10814464,
+      "declared_extent": 234176,
+      "dat_offset": 1770100,
+      "flash_extent": 262144,
+      "encoding_flag": 0
+    },
+    {
+      "id": 5,
+      "declared_base": 11866112,
+      "declared_extent": 5881856,
+      "dat_offset": 2294388,
+      "flash_extent": 2752512,
+      "encoding_flag": 1
+    },
+    {
+      "id": 6,
+      "declared_base": 22466560,
+      "declared_extent": 7954432,
+      "dat_offset": 5046900,
+      "flash_extent": 4390912,
+      "encoding_flag": 1
+    },
+    {
+      "id": 7,
+      "declared_base": 0,
+      "declared_extent": 7954432,
+      "dat_offset": 9437812,
+      "flash_extent": 11075584,
+      "encoding_flag": 0
+    },
+    {
+      "id": 8,
+      "declared_base": 0,
+      "declared_extent": 0,
+      "dat_offset": 21037684,
+      "flash_extent": 131072,
+      "encoding_flag": 0
+    }
+  ],
+  "terminator": 255,
+  "overlay_group": {
+    "declared_base": 40206336,
+    "declared_size": 11026432,
+    "max_entry_end_exclusive": 51232768,
+    "entries": [
+      {
+        "logical_id": 0,
+        "address": 40206336,
+        "size": 7364608,
+        "semaphore": 80
+      },
+      {
+        "logical_id": 2,
+        "address": 47570944,
+        "size": 32768,
+        "semaphore": 82
+      },
+      {
+        "logical_id": 3,
+        "address": 47603712,
+        "size": 3629056,
+        "semaphore": 83
+      }
+    ],
+    "row7_flash_extent": 11075584
+  },
+  "compressed_extent_comparison": [
+    {
+      "decoded_size": 5879716,
+      "declared_size": 5881856,
+      "decoded_size_rounded_to_4096": 5881856
+    },
+    {
+      "decoded_size": 7954432,
+      "declared_size": 7954432,
+      "decoded_size_rounded_to_4096": 7954432
+    }
+  ],
+  "schema": "xne.xh1-section-probe.v1",
+  "physical_ram_size": null,
+  "boot_handoff": null
+}

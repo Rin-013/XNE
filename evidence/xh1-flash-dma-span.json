@@ -1,0 +1,62 @@
+{
+  "schema": "xne.xh1.flash-dma-span.v1",
+  "extends": "xh1-post-pll-flash.json",
+  "pl330_transfer": {
+    "channel": 4,
+    "guest_tick": 3602873,
+    "source": 4085514240,
+    "destination": 52854784,
+    "size": 851968,
+    "destination_end_exclusive": 53706752,
+    "source_backing": "Erased tail of the virtual flash fixture. Actual NOR contents at this address remain unknown."
+  },
+  "cpu_zero_fills": [
+    {
+      "start": 54281984,
+      "words": 16384,
+      "end_exclusive": 54347520
+    },
+    {
+      "start": 54413824,
+      "words": 192,
+      "end_exclusive": 54414592
+    }
+  ],
+  "scope": "Observed virtual memory requirements, with no inference about installed RAM or complete flash state.",
+  "fixture_firmware_catalog": {
+    "$schema": "https://fujimod.com/schemas/firmware.schema.json",
+    "schema": 1,
+    "id": "xh1-215",
+    "body_id": "xh1",
+    "version": "2.15",
+    "update": {
+      "size": 54407600,
+      "sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0"
+    },
+    "start": {
+      "kind": "loader"
+    },
+    "dram_address_space": {
+      "limit_bytes": 54349824,
+      "basis": "Scoped virtual extent covers the overlay descriptors, observed PL330 span, and firmware zero fill from 0x33c4700 for 0x4000 words, with exclusive end rounded to page. Installed DRAM unknown."
+    }
+  },
+  "cases": {
+    "xh1-pl330-preview": {
+      "repeat_count": 1,
+      "stderr": "PL330 preview channel=4 guest_tick=3602873 source=0xf3840000 destination=0x3268000 bytes=0xd0000\nfujimod-emulator: no physical bus memory at 0x3269000, request ends at 0x3269040; PL330 data store (channel 4, SAR=0xf3841040, DAR=0x3269000, CCR=0x2bd4af5, initial source=Some(4085514240), initial destination=Some(52854784), bytes transferred=0x1000)",
+      "local_receipt_sha256": "def08c0c75ffa0f9fd207d6b64e66fa25318b2ce35b462cbdd4997b6f8989615"
+    },
+    "xh1-post-dma-store": {
+      "repeat_count": 2,
+      "stderr": "PL330 preview channel=4 guest_tick=3602873 source=0xf3840000 destination=0x3268000 bytes=0xd0000\nfujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b59c, address 0x33c4700 r0=0x33c4704 r1=0x0 r2=0x4000 r14=0xd3b5e8",
+      "local_receipt_sha256": "982ef146872cb8db2aae996e4636443724a3a5f7c0094fb392e724b0382a8d91"
+    },
+    "xh1-zero-span-runs": {
+      "repeat_count": 2,
+      "stderr": "PL330 preview channel=4 guest_tick=3602873 source=0xf3840000 destination=0x3268000 bytes=0xd0000\nfujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b59c, address 0x33e4a00 r0=0x33e4a04 r1=0x0 r2=0xc0 r14=0xd3b5e8",
+      "local_receipt_sha256": "9803af5d71818fcf7213d9877a5e41e8cdb507473e30ef7fe615a6149a5f2f3b"
+    }
+  },
+  "first_frame_verified": false
+}

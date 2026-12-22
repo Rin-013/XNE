@@ -1,0 +1,76 @@
+{
+  "caution": "The scanner validates compressed streams, not their hardware roles. Headers are program-declared candidate mappings. No signature authentication, physical RAM measurement, raw-section coverage or execution is established.",
+  "outer_header": {
+    "kind": 6,
+    "payload_offset": 636,
+    "signature_der_size": null,
+    "version_major_word": 2,
+    "version_minor_word": 21
+  },
+  "raw_header_candidates": [
+    {
+      "dat_offset": 393844,
+      "declared_base": 262144,
+      "declared_entry": 358784,
+      "header_word_bits": 32,
+      "sha256": "dd945d1e4c30a347fc89541bcb9192ae46104305c9bef888dbcf3b2c14860dd4",
+      "size": 113408,
+      "status": "self-consistent raw header candidate; loader use unproved"
+    }
+  ],
+  "schema": "xne.firmware.analysis.v1",
+  "sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0",
+  "size": 54407600,
+  "upstream_revision": "f10731754c03ee7ddfe2aa751c7b8d1907c86b92",
+  "validated_method4_streams": [
+    {
+      "dat_offset": 2294388,
+      "decoded_sha256": "46a43ce844bd94639c24ba34ebb2c7c3e59126d4d36b37f07ffa32ecffe1ae95",
+      "decoded_size": 5879716,
+      "inner_header": {
+        "base": 11866112,
+        "entry": 13895792,
+        "initialized_size": 5881856,
+        "word_bits": 32
+      },
+      "packed_size": 2690819
+    },
+    {
+      "dat_offset": 5046900,
+      "decoded_sha256": "b810f24f16856b7e11ed0d387af100a89cd49a63b63d7c508be129a546feb851",
+      "decoded_size": 7954432,
+      "inner_header": {
+        "base": 22466560,
+        "entry": 22519840,
+        "initialized_size": 7954432,
+        "word_bits": 32
+      },
+      "packed_size": 4385410
+    }
+  ],
+  "body": "xh1",
+  "firmware": "2.15",
+  "analysis_date": "2026-12-03",
+  "method": "Original separate metadata-only Rust harness calling pinned fujimod-firmware outer_header, scan, inner_header and raw APIs; no decoded-byte output.",
+  "harness_source_sha256": "028f92e129a4128b1bae2cb36c085ca5e0cc4303a341743f2879b5db5d8b6900",
+  "coverage": "Partial: validated Method-4 streams and self-consistent 32-bit raw-header candidates only; not a complete section/overlay or loader reconstruction.",
+  "observations": [
+    {
+      "stream_dat_offset": 2294388,
+      "decoded_bytes": 5879716,
+      "header_declared_initialized_bytes": 5881856,
+      "shortfall_bytes": 2140,
+      "status": "unresolved; do not infer zero-fill, BSS, or a usable startup size"
+    }
+  ],
+  "hardware_facts": {
+    "physical_ram_bytes": null,
+    "core_count_measured": null,
+    "clock_hz_measured": null
+  },
+  "execution": {
+    "first_instruction": null,
+    "first_display": null,
+    "rec": null
+  }
+}

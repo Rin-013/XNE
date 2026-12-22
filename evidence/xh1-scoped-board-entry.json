@@ -1,0 +1,195 @@
+{
+  "schema": "xne.xh1.scoped-board-entry.v1",
+  "upstream_revision": "f10731754c03ee7ddfe2aa751c7b8d1907c86b92",
+  "fixture_catalog": {
+    "bodies/xh1/body.json": {
+      "$schema": "https://fujimod.com/schemas/body.schema.json",
+      "schema": 1,
+      "id": "xh1",
+      "soc_id": "xpp",
+      "storage_slots": [
+        {
+          "id": "sd_card",
+          "label": "1",
+          "basis": "X-H1 specifications: two SD card slots (UHS-II)."
+        },
+        {
+          "id": "sd_card_2",
+          "label": "2",
+          "basis": "X-H1 specifications: two SD card slots (UHS-II)."
+        }
+      ],
+      "hardware": {
+        "reset_inputs": {
+          "execution_scope": "Synthetic assembly fixture. Hardware and NOR backing are unverified."
+        },
+        "board": {
+          "dram_basis": "Synthetic assembly fixture using the firmware overlay lower bound; installed DRAM unknown.",
+          "block_overrides": [
+            {
+              "block_id": "gpio",
+              "device": {
+                "model": "unmodeled_bus_drain",
+                "basis": "Scoped startup fixture. XPP assembler omits this window; no reset values supplied."
+              }
+            },
+            {
+              "block_id": "adc",
+              "device": {
+                "model": "unmodeled_bus_drain",
+                "basis": "Scoped startup fixture. XPP assembler omits this window; no reset values supplied."
+              }
+            },
+            {
+              "block_id": "sd0",
+              "device": {
+                "model": "unmodeled_bus_drain",
+                "basis": "Scoped startup fixture. XPP assembler omits this window; no reset values supplied."
+              }
+            },
+            {
+              "block_id": "usb",
+              "device": {
+                "model": "unmodeled_bus_drain",
+                "basis": "Scoped startup fixture. XPP assembler omits this window; no reset values supplied."
+              }
+            },
+            {
+              "block_id": "dram-controller",
+              "device": {
+                "model": "unmodeled_bus_drain",
+                "basis": "Scoped startup fixture. XPP assembler omits this window; no reset values supplied."
+              }
+            },
+            {
+              "block_id": "flash-controller",
+              "device": {
+                "model": "unmodeled_bus_drain",
+                "basis": "Scoped startup fixture. XPP assembler omits this window; no reset values supplied."
+              }
+            },
+            {
+              "block_id": "dma",
+              "device": {
+                "model": "unmodeled_bus_drain",
+                "basis": "Scoped startup fixture. XPP assembler omits this window; no reset values supplied."
+              }
+            }
+          ]
+        }
+      }
+    },
+    "firmware/xh1/2.15/firmware.json": {
+      "$schema": "https://fujimod.com/schemas/firmware.schema.json",
+      "schema": 1,
+      "id": "xh1-215",
+      "body_id": "xh1",
+      "version": "2.15",
+      "update": {
+        "size": 54407600,
+        "sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0"
+      },
+      "start": {
+        "kind": "loader"
+      },
+      "dram_address_space": {
+        "limit_bytes": 51232768,
+        "basis": "Planning-only lower bound from the X-H1 2.15 overlay descriptors, not installed DRAM or a complete memory map."
+      }
+    }
+  },
+  "execution": {
+    "mode": "strict",
+    "policy": "exact",
+    "backend": "unicorn",
+    "wall_limit_seconds": 2,
+    "runs": [
+      {
+        "budget": 1,
+        "exit_code": 0,
+        "instructions_by_core": [
+          1,
+          0
+        ],
+        "first_trace_entry": {
+          "core": 0,
+          "pc": 358784,
+          "size": 4
+        }
+      },
+      {
+        "budget": 1,
+        "exit_code": 0,
+        "instructions_by_core": [
+          1,
+          0
+        ],
+        "first_trace_entry": {
+          "core": 0,
+          "pc": 358784,
+          "size": 4
+        }
+      },
+      {
+        "budget": 128,
+        "exit_code": 0,
+        "instructions_by_core": [
+          128,
+          0
+        ],
+        "first_trace_entry": {
+          "core": 0,
+          "pc": 358784,
+          "size": 4
+        }
+      },
+      {
+        "budget": 1000000,
+        "exit_code": 0,
+        "instructions_by_core": [
+          500000,
+          500000
+        ],
+        "first_trace_entry": {
+          "core": 0,
+          "pc": 358784,
+          "size": 4
+        }
+      },
+      {
+        "budget": 1000000,
+        "exit_code": 0,
+        "instructions_by_core": [
+          500000,
+          500000
+        ],
+        "first_trace_entry": {
+          "core": 0,
+          "pc": 358784,
+          "size": 4
+        }
+      },
+      {
+        "budget": 10000000,
+        "exit_code": 0,
+        "instructions_by_core": [
+          5000000,
+          5000000
+        ],
+        "first_trace_entry": {
+          "core": 0,
+          "pc": 358784,
+          "size": 4
+        }
+      }
+    ],
+    "receipt_sha256": "b61cbffcf25297f305d70326739228c60ae1f4b1e007bdcfe41f1d41464187d6"
+  },
+  "fixture_limits": [
+    "Only the verified raw entry image is loaded.",
+    "Both model CPUs start from the image-declared PC with synthetic ARM SVC state and default handoff registers.",
+    "The XPP assembler omits seven peripheral blocks lacking reset evidence.",
+    "The overlay-derived address extent is a lower bound. The plan carries an erased placeholder asset and the flash controller is omitted.",
+    "No display, shooting screen or authentic loader handoff was established."
+  ]
+}

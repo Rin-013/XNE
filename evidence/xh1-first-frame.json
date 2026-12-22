@@ -1,0 +1,58 @@
+{
+  "schema": "xne.xh1.first-frame.v1",
+  "firmware": "X-H1 2.15",
+  "update_sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0",
+  "fujimod_pin": "f10731754c03ee7ddfe2aa751c7b8d1907c86b92",
+  "fixture_patch_sha256": "aec945a2648a54aaf239c541e9e22a44db8eec07c6ffd9ac3ea6e863009c0834",
+  "previous_xne_commit": "2be5dbc",
+  "host": "macOS arm64",
+  "startup": "application-entry",
+  "execution_mode": "strict",
+  "cpu_backend": "unicorn",
+  "discovery_callee_stubs": [],
+  "instruction_ceiling": 500000000,
+  "wall_seconds_per_run": 120,
+  "trace_limit": 8192,
+  "frame": {
+    "description": "START MENU language selection, page 2 of 5",
+    "output": 0,
+    "sequence": 1,
+    "width": 720,
+    "height": 480,
+    "nonblack": true,
+    "composition": "osd-layers-over-black",
+    "layers": 1,
+    "source": "0x3b4d000",
+    "controller_base": "0xfff64000",
+    "final_control_word": "0x01010104"
+  },
+  "guest_state_equal": true,
+  "runs": [
+    {
+      "instructions_by_core": [
+        251086908,
+        248913092
+      ],
+      "final_guest_tick": 2913089149,
+      "first_frame_guest_tick": 1526400000,
+      "final_scanout_guest_tick": 2912800000,
+      "receipt_sha256": "a60de28a6ddb2242071a86e017e7495a0546a012555220d89eb1110bcb03696f",
+      "frame_sha256": "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+      "trace_sha256": "6d6e9513fbda2556d6bafc44a449a91eecf63c95a618f0fa84e5a4e23cc206fd",
+      "diagnostics_sha256": "d31b74ef76970efdf08fba0ef1c424417071941c221b3cb16a4526484fc86cc2"
+    },
+    {
+      "instructions_by_core": [
+        251086908,
+        248913092
+      ],
+      "final_guest_tick": 2913089149,
+      "first_frame_guest_tick": 1526400000,
+      "final_scanout_guest_tick": 2912800000,
+      "receipt_sha256": "2a51cc264bf7e2192584c8a3a1cf07e461487ae21d6f56c35326e465ed63c6c0",
+      "frame_sha256": "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+      "trace_sha256": "6d6e9513fbda2556d6bafc44a449a91eecf63c95a618f0fa84e5a4e23cc206fd",
+      "diagnostics_sha256": "d31b74ef76970efdf08fba0ef1c424417071941c221b3cb16a4526484fc86cc2"
+    }
+  ]
+}

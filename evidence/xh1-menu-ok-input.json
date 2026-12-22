@@ -1,0 +1,905 @@
+{
+  "firmware": "X-H1 2.15",
+  "update_sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0",
+  "debug_key": {
+    "name": "EXE_M",
+    "event": 1,
+    "record_address": "0x1bd449c",
+    "stride": 16,
+    "record_sha256": "80110425f16a5d5cdd334eab9ea4a9e939cc6b96a51600c0834fb482d2e59217"
+  },
+  "translation": {
+    "table_address": "0xfa36a4",
+    "row": 17,
+    "stride": 6,
+    "physical_key": 22,
+    "event": 1,
+    "row_sha256": "26681670e20159a591da2afdd323e3cb4059291bb66032b15b64b3cf5208d99e"
+  },
+  "scanner": {
+    "table_address": "0x10dd8e4",
+    "row": 23,
+    "stride": 32,
+    "reader_kind": 1,
+    "channel": 3,
+    "lower_offset": "0x3812",
+    "upper_offset": "0x3810",
+    "row_sha256": "602cf1feedf19780d890558ef2c8a0470dfd74ec670f33c66ff0026794e1b2d4"
+  },
+  "default_configuration": {
+    "pointer_address": "0x116b728",
+    "table_address": "0x10a242c",
+    "records": 143,
+    "includes_menu_ok_calibration": false
+  },
+  "runtime_language_screen": {
+    "exit_code": 0,
+    "instruction_ceiling": 500000000,
+    "instructions_by_core": [
+      251086908,
+      248913092
+    ],
+    "final_guest_tick": 2913089149,
+    "first_frame_guest_tick": 1526400000,
+    "frame_sha256": "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+    "receipt_sha256": "c76baaec6de77fb7e111f5fcb9b42f62c990ed3c5726d44f93d0928b7e56869e",
+    "configuration_base": "0x3268000",
+    "lower": 0,
+    "upper": 33,
+    "scanner_stable_pressed": 1,
+    "scanner_raw_pressed": 1,
+    "fixture_adc_channel_3": 0,
+    "physical_calibration_verified": false
+  },
+  "pulse_experiment": {
+    "fixture_patch_sha256": "4dd4fe7aed736ef4468b97db07bfd9ab0463022a053b7c013216ca1372b366c5",
+    "failed_lookup_receipt_sha256": "c98f6865d2489cd40b565bd2126c0100012e19127756d121d1221cd5e7d25689",
+    "channel": 3,
+    "sample_schedule": [
+      {
+        "sample": 1023,
+        "guest_tick": 1620000000,
+        "stable_before": 1,
+        "raw_before": 1
+      },
+      {
+        "sample": 16,
+        "guest_tick": 1674000000,
+        "stable_before": 0,
+        "raw_before": 0
+      },
+      {
+        "sample": 1023,
+        "guest_tick": 1684800000,
+        "stable_before": 1,
+        "raw_before": 1
+      }
+    ],
+    "synthetic_release_sample": 1023,
+    "synthetic_pressed_sample": 16,
+    "stable_after": 0,
+    "raw_after": 0,
+    "frame_sha256": [
+      "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+      "20f5d883ba3ba8209bcdb6d8a21c29386c9ca325fa6ae80444f3e647602d398c"
+    ],
+    "second_frame": "START MENU smartphone pairing prompt",
+    "paired_guest_state_identical": true,
+    "runs": [
+      {
+        "receipt_sha256": "0ad5261b3698b9377ae703d7454f06697067ac5a8454135c244e50ccfbc3fc29",
+        "trace_sha256": "8dc8aebba655dceadc53733bb651f1f9c4db6e3d4c4d2ee1b16e63c44e336115",
+        "instructions_by_core": [
+          293809623,
+          206190377
+        ],
+        "final_guest_tick": 2374314727
+      },
+      {
+        "receipt_sha256": "8df3ffb16fbe0341753a919a1d755abf9c18574e62df5a63a3710e4e659b6313",
+        "trace_sha256": "8dc8aebba655dceadc53733bb651f1f9c4db6e3d4c4d2ee1b16e63c44e336115",
+        "instructions_by_core": [
+          293809623,
+          206190377
+        ],
+        "final_guest_tick": 2374314727
+      }
+    ]
+  },
+  "disp_back": {
+    "event": 9,
+    "physical_key": 23,
+    "scanner_row": 16,
+    "channel": 3,
+    "lower_offset": "0x37f6",
+    "upper_offset": "0x37f4",
+    "runtime_configuration_base": "0x3268000",
+    "runtime_lower": 660,
+    "runtime_upper": 865
+  },
+  "skip_pairing_prompt": {
+    "fresh_runs": 1,
+    "channel": 3,
+    "synthetic_pressed_sample": 762,
+    "synthetic_release_sample": 1023,
+    "schedule": [
+      {
+        "sample": 762,
+        "guest_tick": 1836000000,
+        "stable_before": 0,
+        "raw_before": 0
+      },
+      {
+        "sample": 1023,
+        "guest_tick": 1846800000,
+        "stable_before": 1,
+        "raw_before": 1
+      }
+    ],
+    "instructions_by_core": [
+      287460144,
+      212539856
+    ],
+    "final_guest_tick": 2445911595,
+    "display_output": {
+      "active": true,
+      "capture": "osd-layers-over-black",
+      "format": "rgba8888-premultiplied",
+      "height": 480,
+      "layers": 1,
+      "sequence": 3,
+      "source": "0x3ffd000",
+      "tick": 2445600000,
+      "width": 720
+    },
+    "frame_sha256": [
+      "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+      "20f5d883ba3ba8209bcdb6d8a21c29386c9ca325fa6ae80444f3e647602d398c",
+      "de8cb5b5e67fa17a0d3fd27e99dba0bce06ea3404ae40c3b146b8da1c3f2710d"
+    ],
+    "third_frame": "START MENU asks whether to show smartphone pairing again at next startup",
+    "fixture_patch_sha256": "679fa4f741e567f40fb4f2c44ed40983d8d94407f8f73f9a988d3d337987de02",
+    "receipt_sha256": "c798427969505e76c6b9075607c60578b15842a3580492c9e5562ca585475898",
+    "trace_sha256": "17d313d6556d1c23122c1db66060b9327495b1b489fa5af99f73b3e1cea48a1a"
+  },
+  "confirm_skip": {
+    "fresh_runs": 1,
+    "channel": 3,
+    "schedule": [
+      {
+        "control": "DISP/BACK",
+        "sample": 762,
+        "guest_tick": 1944000000,
+        "stable_before": 0,
+        "raw_before": 0
+      },
+      {
+        "control": "DISP/BACK",
+        "sample": 1023,
+        "guest_tick": 1954800000,
+        "stable_before": 1,
+        "raw_before": 1
+      }
+    ],
+    "fixture_patch_sha256": "30cfad7d14f9b99a14ba9887832bbb453bbedfcada3b9489051e2226ee38d076",
+    "frame_sha256": [
+      "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+      "20f5d883ba3ba8209bcdb6d8a21c29386c9ca325fa6ae80444f3e647602d398c",
+      "de8cb5b5e67fa17a0d3fd27e99dba0bce06ea3404ae40c3b146b8da1c3f2710d",
+      "5632271acd9cd881a3be53289c8a55bdcfb94d3f7b52f617f4e1cbf1347d00cf"
+    ],
+    "last_screen": "Initial date and time screen showing 2018-01-01 12:00 AM",
+    "exit_code": 0,
+    "receipt_sha256": "7e27bea8edd6d7343ecf34ffcc1b0e804fe3511f2912d3d2ed9042e2f55c8da4",
+    "trace_sha256": "1177a1b5c33b6d38269b50b3ffb58cb3cc599e82e503339957f62c78a780ebba",
+    "instructions_by_core": [
+      278000123,
+      221999877
+    ],
+    "final_guest_tick": 2577132568,
+    "display_output": {
+      "active": true,
+      "capture": "osd-layers-over-black",
+      "format": "rgba8888-premultiplied",
+      "height": 480,
+      "layers": 1,
+      "sequence": 4,
+      "source": "0x3ffd000",
+      "tick": 2576800000,
+      "width": 720
+    }
+  },
+  "accept_date": {
+    "fresh_runs": 1,
+    "channel": 3,
+    "schedule": [
+      {
+        "control": "MENU/OK",
+        "sample": 16,
+        "guest_tick": 2052000000,
+        "stable_before": 0,
+        "raw_before": 0
+      },
+      {
+        "control": "MENU/OK",
+        "sample": 1023,
+        "guest_tick": 2062800000,
+        "stable_before": 1,
+        "raw_before": 1
+      }
+    ],
+    "fixture_patch_sha256": "280f7df0343c2014db1f6f6d6bd6724356e69d7993e67a02e3aeb360b931bdf4",
+    "frame_sha256": [
+      "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+      "20f5d883ba3ba8209bcdb6d8a21c29386c9ca325fa6ae80444f3e647602d398c",
+      "de8cb5b5e67fa17a0d3fd27e99dba0bce06ea3404ae40c3b146b8da1c3f2710d",
+      "5632271acd9cd881a3be53289c8a55bdcfb94d3f7b52f617f4e1cbf1347d00cf"
+    ],
+    "last_screen": "No new frame after initial date and time screen. Both scanout outputs deactivated.",
+    "exit_code": 0,
+    "receipt_sha256": "398b01484be54033a2bfae54bb9c743e52973f0f1d0f885e0113fdbd98a22f31",
+    "trace_sha256": "88b452a19594eebae21860dc614429a46b3a8cfd8da19c7a3eda8701c9f6c4de",
+    "instructions_by_core": [
+      267137126,
+      232862874
+    ],
+    "final_guest_tick": 2708625479,
+    "display_output": {
+      "active": false,
+      "tick": 2708000000
+    },
+    "power_off": false,
+    "display_control_word": "0x1010100",
+    "final_waiting_by_core": [
+      true,
+      false
+    ],
+    "dominant_tail_routine": {
+      "core": 1,
+      "address": "0xd23a88",
+      "role": "configuration byte read"
+    }
+  },
+  "english_setup": {
+    "up": {
+      "debug_name": "UP",
+      "event": 2,
+      "physical_key": 26,
+      "translation_row": 21,
+      "scanner_row": 20,
+      "channel": 3,
+      "lower_offset": "0x3806",
+      "upper_offset": "0x3804",
+      "runtime_lower": 226,
+      "runtime_upper": 336,
+      "synthetic_pressed_sample": 281,
+      "synthetic_release_sample": 1023,
+      "physical_calibration_verified": false
+    },
+    "language_probe": {
+      "fixture_patch_sha256": "13a331c23604def8abe424cb9b9a3efc21ee6c203acc18b2b51ddce8566ec422",
+      "receipt_sha256": "162501d80cd5e03ff8d26d71961ba81c2bc1d03a044c5b2295192b49580bd21d",
+      "trace_sha256": "74bf54f0c563f12ba3d8f7bf934aa74a85f0ea427fa758671d780ef77c69d97d",
+      "instructions_by_core": [
+        292661223,
+        207338777
+      ],
+      "final_guest_tick": 2361294541,
+      "display_output": {
+        "active": true,
+        "capture": "osd-layers-over-black",
+        "format": "rgba8888-premultiplied",
+        "height": 480,
+        "layers": 1,
+        "sequence": 11,
+        "source": "0x3b4d000",
+        "tick": 2360800000,
+        "width": 720
+      },
+      "frame_sha256": [
+        "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+        "d5ce8b9e990cf20db8445b2d27085af33f784b4dbb1e0a88e2ac1ead752f5704",
+        "0f4a14dcb392e390a3d90b5d28229fd3aa2137e0e72756208cccee605c0af3e8",
+        "e69376da3713caf080a1a66366ca30546c036df00d78b342a387fa74de5421ba",
+        "d30d3146af2150a416b9f3bc1d3297ddb8c899136be372fcde5668ebafd8c43b",
+        "a8637523bcfa636ba7c258034e004078faa6be42815e7791dfe0e2ec428a9a5f",
+        "3c9efe9e55cb06292a481ecc775890a17a529f8a5a37b9f2e6e64a14379cc211",
+        "ab4029a6e31e0ba2bc81e3c9f007efec50cad3c2a53c7e7edf22c577abc63a6d",
+        "b2a079a5462a4dfccefd25bd2a10cf6462b4f530625a790eb838eed1df3e3e80",
+        "5decc46e0a0142b22fb2f65a25430e96de5297ad268779be690b4317ffbc884e",
+        "b35a090fc8dfe80df89a49c7d3c8624d760f6de9f2e936ce76001c41ec0e771b"
+      ],
+      "up_presses": 10,
+      "subsequent_edges": []
+    },
+    "english_setup": {
+      "fixture_patch_sha256": "c3052640a16141f0674afd04a88d489e8576f928e3c0f35bf90e90d18908685b",
+      "receipt_sha256": "c5cad647488f871ac5b913dd931fd1633af9a5918efb237c7c66a08eae2c3aa4",
+      "trace_sha256": "ccb1cdf5136dc89268967de62c1727b71756905a39a907dc3317a17035d95c02",
+      "instructions_by_core": [
+        311797994,
+        188202006
+      ],
+      "final_guest_tick": 2113697229,
+      "display_output": {
+        "active": true,
+        "capture": "osd-layers-over-black",
+        "format": "rgba8888-premultiplied",
+        "height": 480,
+        "layers": 1,
+        "sequence": 14,
+        "source": "0x3ffd000",
+        "tick": 2113600000,
+        "width": 720
+      },
+      "frame_sha256": [
+        "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+        "d5ce8b9e990cf20db8445b2d27085af33f784b4dbb1e0a88e2ac1ead752f5704",
+        "0f4a14dcb392e390a3d90b5d28229fd3aa2137e0e72756208cccee605c0af3e8",
+        "e69376da3713caf080a1a66366ca30546c036df00d78b342a387fa74de5421ba",
+        "d30d3146af2150a416b9f3bc1d3297ddb8c899136be372fcde5668ebafd8c43b",
+        "a8637523bcfa636ba7c258034e004078faa6be42815e7791dfe0e2ec428a9a5f",
+        "3c9efe9e55cb06292a481ecc775890a17a529f8a5a37b9f2e6e64a14379cc211",
+        "b2a079a5462a4dfccefd25bd2a10cf6462b4f530625a790eb838eed1df3e3e80",
+        "5decc46e0a0142b22fb2f65a25430e96de5297ad268779be690b4317ffbc884e",
+        "b35a090fc8dfe80df89a49c7d3c8624d760f6de9f2e936ce76001c41ec0e771b",
+        "b341432c2b3e8e17e5c61e2270530074ad87b268d0badd467f514a7e67e73b84",
+        "78fe7806502f5a9f877fc705777666a94076bd6ea6c99c4d4df1f7ae32583d63",
+        "590ee45286e3ec30a4c62105d0b9309749c336bcb66892f0531752379d41665c",
+        "9a36cee71374fa8ddd85586de5d3317838c04b34c0f90948dc69088e557548b3"
+      ],
+      "up_presses": 12,
+      "subsequent_edges": [
+        {
+          "control": "MENU/OK",
+          "sample": 16,
+          "guest_tick": 1971000000,
+          "stable_before": 0,
+          "raw_before": 0
+        },
+        {
+          "control": "MENU/OK",
+          "sample": 1023,
+          "guest_tick": 1981800000,
+          "stable_before": 1,
+          "raw_before": 1
+        },
+        {
+          "control": "DISP/BACK",
+          "sample": 762,
+          "guest_tick": 2052000000,
+          "stable_before": 0,
+          "raw_before": 0
+        },
+        {
+          "control": "DISP/BACK",
+          "sample": 1023,
+          "guest_tick": 2062800000,
+          "stable_before": 1,
+          "raw_before": 1
+        }
+      ],
+      "last_observed_screen": "English START MENU asks whether to show Pairing Registration again"
+    }
+  },
+  "english_date": {
+    "fixture_patch_sha256": "d98f93f4d0c1e0ab663138eafaace99bc9f8125bfcb3885c19ce518365f76cc8",
+    "frame_15": "English DATE/TIME NOT SET screen",
+    "runs": [
+      {
+        "exit_code": 0,
+        "instruction_ceiling": 500000000,
+        "receipt_sha256": "e307a76efd0f3bb5400abec70905c6de9ee5e5ad41473144350c04a776782660",
+        "trace_sha256": "3c3796db3add16ef39256770ae0a73154c84210093b86ff2e33cb6293cfb45a6",
+        "frame_sha256": [
+          "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+          "d5ce8b9e990cf20db8445b2d27085af33f784b4dbb1e0a88e2ac1ead752f5704",
+          "0f4a14dcb392e390a3d90b5d28229fd3aa2137e0e72756208cccee605c0af3e8",
+          "e69376da3713caf080a1a66366ca30546c036df00d78b342a387fa74de5421ba",
+          "d30d3146af2150a416b9f3bc1d3297ddb8c899136be372fcde5668ebafd8c43b",
+          "a8637523bcfa636ba7c258034e004078faa6be42815e7791dfe0e2ec428a9a5f",
+          "3c9efe9e55cb06292a481ecc775890a17a529f8a5a37b9f2e6e64a14379cc211",
+          "b2a079a5462a4dfccefd25bd2a10cf6462b4f530625a790eb838eed1df3e3e80",
+          "5decc46e0a0142b22fb2f65a25430e96de5297ad268779be690b4317ffbc884e",
+          "b35a090fc8dfe80df89a49c7d3c8624d760f6de9f2e936ce76001c41ec0e771b",
+          "b341432c2b3e8e17e5c61e2270530074ad87b268d0badd467f514a7e67e73b84",
+          "78fe7806502f5a9f877fc705777666a94076bd6ea6c99c4d4df1f7ae32583d63",
+          "590ee45286e3ec30a4c62105d0b9309749c336bcb66892f0531752379d41665c",
+          "9a36cee71374fa8ddd85586de5d3317838c04b34c0f90948dc69088e557548b3",
+          "92b1a0085f0660004ebeda133da9a0c831cea203d50b025aec8ff7bca5ea9db3"
+        ],
+        "setup_edges": [
+          {
+            "control": "MENU/OK",
+            "sample": 16,
+            "guest_tick": 1971000000,
+            "stable_before": 0,
+            "raw_before": 0
+          },
+          {
+            "control": "MENU/OK",
+            "sample": 1023,
+            "guest_tick": 1981800000,
+            "stable_before": 1,
+            "raw_before": 1
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 762,
+            "guest_tick": 2014200000,
+            "stable_before": 0,
+            "raw_before": 0
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 1023,
+            "guest_tick": 2025000000,
+            "stable_before": 1,
+            "raw_before": 1
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 762,
+            "guest_tick": 2057400000,
+            "stable_before": 0,
+            "raw_before": 0
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 1023,
+            "guest_tick": 2068200000,
+            "stable_before": 1,
+            "raw_before": 1
+          }
+        ],
+        "instructions_by_core": [
+          312839659,
+          187160341
+        ],
+        "final_guest_tick": 2100787202,
+        "display_output": {
+          "active": true,
+          "capture": "osd-layers-over-black",
+          "format": "rgba8888-premultiplied",
+          "height": 480,
+          "layers": 1,
+          "sequence": 15,
+          "source": "0x3ffd000",
+          "tick": 2100000000,
+          "width": 720
+        },
+        "waiting_by_core": [
+          false,
+          true
+        ],
+        "power_off": false,
+        "control_word": "0x1010104",
+        "predominant_tail_pcs": [
+          {
+            "core": 0,
+            "pc": "0xd3b598",
+            "count": 1872
+          },
+          {
+            "core": 0,
+            "pc": "0xd3b59c",
+            "count": 1872
+          },
+          {
+            "core": 0,
+            "pc": "0xd3b5a0",
+            "count": 1872
+          },
+          {
+            "core": 0,
+            "pc": "0xd3b5a4",
+            "count": 40
+          },
+          {
+            "core": 0,
+            "pc": "0xd3b5a8",
+            "count": 40
+          }
+        ]
+      },
+      {
+        "exit_code": 1,
+        "instruction_ceiling": 750000000,
+        "receipt_sha256": "06f631f5ae202dc18c6c8991e4d1153500853feba34525c3033cc8dee5e34262",
+        "trace_sha256": "55b1969fc77955b085fdf21b3f61f7841445dc93fbd366fbfa48af13bceae6ae",
+        "frame_sha256": [
+          "6101db5b2c1e30944f5b50dd4440e86fef601a4c2d395c5f1e0a27ba78b30f79",
+          "d5ce8b9e990cf20db8445b2d27085af33f784b4dbb1e0a88e2ac1ead752f5704",
+          "0f4a14dcb392e390a3d90b5d28229fd3aa2137e0e72756208cccee605c0af3e8",
+          "e69376da3713caf080a1a66366ca30546c036df00d78b342a387fa74de5421ba",
+          "d30d3146af2150a416b9f3bc1d3297ddb8c899136be372fcde5668ebafd8c43b",
+          "a8637523bcfa636ba7c258034e004078faa6be42815e7791dfe0e2ec428a9a5f",
+          "3c9efe9e55cb06292a481ecc775890a17a529f8a5a37b9f2e6e64a14379cc211",
+          "b2a079a5462a4dfccefd25bd2a10cf6462b4f530625a790eb838eed1df3e3e80",
+          "5decc46e0a0142b22fb2f65a25430e96de5297ad268779be690b4317ffbc884e",
+          "b35a090fc8dfe80df89a49c7d3c8624d760f6de9f2e936ce76001c41ec0e771b",
+          "b341432c2b3e8e17e5c61e2270530074ad87b268d0badd467f514a7e67e73b84",
+          "78fe7806502f5a9f877fc705777666a94076bd6ea6c99c4d4df1f7ae32583d63",
+          "590ee45286e3ec30a4c62105d0b9309749c336bcb66892f0531752379d41665c",
+          "9a36cee71374fa8ddd85586de5d3317838c04b34c0f90948dc69088e557548b3",
+          "92b1a0085f0660004ebeda133da9a0c831cea203d50b025aec8ff7bca5ea9db3"
+        ],
+        "setup_edges": [
+          {
+            "control": "MENU/OK",
+            "sample": 16,
+            "guest_tick": 1971000000,
+            "stable_before": 0,
+            "raw_before": 0
+          },
+          {
+            "control": "MENU/OK",
+            "sample": 1023,
+            "guest_tick": 1981800000,
+            "stable_before": 1,
+            "raw_before": 1
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 762,
+            "guest_tick": 2014200000,
+            "stable_before": 0,
+            "raw_before": 0
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 1023,
+            "guest_tick": 2025000000,
+            "stable_before": 1,
+            "raw_before": 1
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 762,
+            "guest_tick": 2057400000,
+            "stable_before": 0,
+            "raw_before": 0
+          },
+          {
+            "control": "DISP/BACK",
+            "sample": 1023,
+            "guest_tick": 2068200000,
+            "stable_before": 1,
+            "raw_before": 1
+          },
+          {
+            "control": "MENU/OK",
+            "sample": 16,
+            "guest_tick": 2106000000,
+            "stable_before": 0,
+            "raw_before": 0
+          },
+          {
+            "control": "MENU/OK",
+            "sample": 1023,
+            "guest_tick": 2116800000,
+            "stable_before": 1,
+            "raw_before": 1
+          }
+        ],
+        "last_diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x189505c, address 0xe791b00 r0=0x0 r1=0x4b20 r2=0x23c65d8 r4=0x1 r5=0x3b10 r6=0x0 r7=0x3b08 r8=0x3b04 r12=0xffffffff r14=0xe791b00"
+      }
+    ],
+    "page_probe": {
+      "fixture_patch_sha256": "5402fb8f498e9b067f2f7b6d77c501b0df5e816023cb50e10baeeb5c9b8bf45c",
+      "synthetic_page": {
+        "base": "0xe791000",
+        "size": 4096,
+        "permissions": "read/write",
+        "cores": [
+          0,
+          1
+        ]
+      },
+      "exit_code": 1,
+      "receipt_sha256": "4edeafa1f2f989797da2399b0e44272dd376b5938ac7615b6ba50791f19c0607",
+      "trace_sha256": "8cd9c4945e939fa07f5d315bf911ea1d93efea009b9c7e77f1d3467681538f24",
+      "traced_instructions": 590547660,
+      "last_diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x189505c, address 0x3e9d3b00 r0=0x0 r1=0x4b20 r2=0x23c65d8 r4=0x9a r5=0x3b10 r6=0x0 r7=0x3b08 r8=0x3b04 r12=0xffffffff r14=0x3e9d3b00",
+      "matching_setup_frames": 15,
+      "next_table_base": "0x3e9d0000",
+      "record_count": 154,
+      "record_stride": "0x3b10",
+      "last_write_end_exclusive": "0x3ec08799"
+    },
+    "setup_records": {
+      "exit_code": 1,
+      "receipt_sha256": "5a795cdae2b22dcc6db047d29b5566c21ff804047de21a14b7f43e058124e34f",
+      "fixture_patch_sha256": "5514e97f6e3bbb3366e82d4b6fea9891db4920809042ec41857873f016e2ac10",
+      "trace_sha256": "8b85bf1f9115c901787194d9c6cef3a96b6821af02fbeeb4abf3562fb18e75af",
+      "traced_instructions": 591366701,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b59c, address 0x3f5ab004 r0=0x3f5ab008 r1=0x0 r2=0x586 r4=0x1618 r5=0x3f5ab004 r6=0x0 r7=0x3f5ab004 r8=0x0 r12=0x64 r14=0xd98f54"
+    },
+    "post_setup_fill": {
+      "exit_code": 1,
+      "receipt_sha256": "4c02023e139f97a16b5ab3ea730edef96e2b0f18155da558530585a7bb0dda3c",
+      "fixture_patch_sha256": "dbe0d20776ea80bafcf97a48091d370ffa4b73c2e0906b00a387b12d2f26b473",
+      "trace_sha256": "b2aee4798ab0a172375fd79a623c042e8c72df0926c98831d3de6eea1a9f1fa9",
+      "traced_instructions": 606723684,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory read (UC_ERR_READ_UNMAPPED) at PC 0x1a378c0, address 0x3f480360 r0=0x3f53f000 r1=0x3f48035c r2=0x3f53f400 r4=0x1dd54a4 r5=0x0 r6=0x1f852f4 r7=0x3f540000 r8=0x3f53f000 r12=0x0 r14=0x1a3bc50"
+    },
+    "statistics": {
+      "exit_code": 1,
+      "receipt_sha256": "335c3aa1335b0c5ee1cc5fe0f75054b4d748315aaaa794ab4a41a03f41fffb04",
+      "fixture_patch_sha256": "a5eb75926c184ad5104f1d5f9050e15cc6580f6ecaedd62af82ff0428ce1439f",
+      "trace_sha256": "b7317731819a0676c9c2ad210189e6f5b81486450dfd2c2318c7b92ad7c12abe",
+      "traced_instructions": 606729014,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x1a386b0, address 0x3f540004 r0=0x3f481640 r1=0x3f481648 r2=0x0 r4=0x3f540000 r5=0x3f481630 r6=0x1f852f4 r7=0x3f540000 r8=0x3f53f000 r12=0x3f481638 r14=0x1900b7c"
+    },
+    "statistics_records": {
+      "exit_code": 1,
+      "receipt_sha256": "718164bf3b92bdf2493b040c41d23d45b8eca08e07c8494654dcd137a79bd36d",
+      "fixture_patch_sha256": "dfa61ec012859ff007a359ca12cca4da3f0051bf6d79980cc1f298f485711db1",
+      "trace_sha256": "b89956ecba6076654dc16bfde99c7d3aadf2531a782b332f26d1ca039a81299d",
+      "traced_instructions": 606785226,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x19c59fc, address 0x3f548ce0 r0=0xffffff20 r1=0x1296c7c r2=0x0 r4=0x20b825c r5=0x9571 r6=0x55017 r7=0x281ef r8=0x3f53f000 r12=0xf r14=0x191db94"
+    },
+    "classification_page": {
+      "exit_code": 1,
+      "receipt_sha256": "fa6f7cf4a725c6edaac4439312f185e2f75162d7042a81887e2bf8c790fdd67a",
+      "fixture_patch_sha256": "f88d990bdba468a8aa666c25e32a42f33b88b4a729a2ad14e6fe8cf35384fe1b",
+      "trace_sha256": "14427d82ac8f8a1a848516b65307141418ff5100ca48a72c353f448ba5ad2917",
+      "traced_instructions": 606785235,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x19c5a44, address 0x3f547e40 r0=0xffffff20 r1=0xffffff5c r2=0x3f547e40 r4=0x20b825c r5=0x9571 r6=0x55017 r7=0x281ef r8=0x3f53f000 r12=0xffff8000 r14=0x191db94"
+    },
+    "classification_halfwords": {
+      "exit_code": 1,
+      "receipt_sha256": "66f16b2d59a8e7929af7888aeba6d98e222db7815ec1e70f4ce9e014c59e3af2",
+      "fixture_patch_sha256": "c74c82e05bb420281027fa4d0ccba7229708509d17ebbe6d3ab34bde5600806d",
+      "trace_sha256": "62ae3f3ffe263d3578987a4872d342414d65880e81a50ccf7d5cbee28ebae180",
+      "traced_instructions": 607334023,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x19c5304, address 0x3f5498e0 r0=0xfffffc18 r1=0x0 r2=0x2 r4=0x20b825c r5=0x3f540020 r6=0x3f5498e1 r7=0x1296a78 r8=0x1296c60 r12=0x0 r14=0x191db24"
+    },
+    "classification_neighbor": {
+      "exit_code": 1,
+      "receipt_sha256": "61d9cb24192caa0819954a222eb27c367538fe188d5469ba84c11cb8b999c309",
+      "fixture_patch_sha256": "78afce0d015bd7156c0e953443ff23ba98591386c593eb04af4726fcf0a9af5b",
+      "trace_sha256": "3eb59c48320b123db52ef1354fed56ee8406c86156288967da348de8329b235b",
+      "traced_instructions": 608772313,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b59c, address 0x126e7000 r0=0x126e7004 r1=0x80808080 r2=0x21c0 r4=0x129d9a8 r5=0x126e7000 r6=0x36 r7=0x21c0 r8=0x1b r12=0x24 r14=0x1a9cd00"
+    },
+    "imaging_fill": {
+      "exit_code": 1,
+      "receipt_sha256": "ee8da08caa06ab702ee37269575ba506d351d8f90484cbba313ca644879a42bf",
+      "fixture_patch_sha256": "ea296b68e89c2a105e6be6f5d40a0645cff6362aff60b2ff941672c253e33730",
+      "trace_sha256": "a4b3b71c0268b0bc2809d419cef950db5707f0398e57bb67b7eb6dd3b30f1bea",
+      "traced_instructions": 608829659,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b59c, address 0x12774900 r0=0x12774904 r1=0x80808080 r2=0x21c0 r4=0x129d9a8 r5=0x126e7000 r6=0x36 r7=0x21c0 r8=0x1b r12=0x24 r14=0x1a9cd38"
+    },
+    "imaging_second_fill": {
+      "exit_code": 1,
+      "receipt_sha256": "65a226c4d822e6be52d3c069e698615fa9aea5a4159b5fefc6c8331f08b727cb",
+      "fixture_patch_sha256": "d7d3f79d53c9f2397b4aaca2d40ba2202620a8c8c2d9def5f89f051653cc6ecb",
+      "trace_sha256": "c461f9f9bfb9684db23faeae0c9b39e40138e52f04bb6285eeeae079fb6877bb",
+      "traced_instructions": 608855612,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b59c, address 0x1277d000 r0=0x1277d004 r1=0x80808080 r2=0x21c0 r4=0x129d9a8 r5=0x1277d000 r6=0x36 r7=0x21c0 r8=0x1b r12=0x24 r14=0x1a9cd00"
+    },
+    "imaging_buffer_group": {
+      "exit_code": 1,
+      "receipt_sha256": "c5efe2ca16b9c7ebc41a589b147dfbfcefb75718b867631449c6f959d76e992f",
+      "fixture_patch_sha256": "5f9b375cf6779a6c50b122e5480e7612127716ab98c70a7255c5f4564263ec3b",
+      "trace_sha256": "417321dc5eb4168f6f15884916b2482113ecd018817a63b15082cdf61bf54a93",
+      "traced_instructions": 611128676,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: device event is unmodeled in xpp-display-output (token None): unmodeled register"
+    },
+    "scanout_diagnostic": {
+      "exit_code": 1,
+      "receipt_sha256": "5fb300eb68b05206579ed029d14f6e7be3f000b40a676f773235c8c7fbc15d18",
+      "fixture_patch_sha256": "b3daa0ab461db97245aefcea9a01f8d81a32a2e2ae066fd2aa2193da7d8f3d1a",
+      "trace_sha256": "417321dc5eb4168f6f15884916b2482113ecd018817a63b15082cdf61bf54a93",
+      "traced_instructions": 611128676,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: device event is unmodeled in xpp-display-output (token None): unmodeled register",
+      "rejected_video_plane": {
+        "tick": 2799200000,
+        "controller": "0xfff64000",
+        "control": "0x01010101",
+        "format": "0x333",
+        "width": 720,
+        "height": 480,
+        "buffer": "0x12b01000",
+        "length_bytes": 691200
+      }
+    },
+    "video_scanout": {
+      "exit_code": 1,
+      "receipt_sha256": "05ed2e495f2be8df71738f9e7d316d8e8d221d0803c4dfa030cc35555774e54d",
+      "fixture_patch_sha256": "540ecd5711575ab60e31b06eef33ad1ae885deed8ca2bd30585be95c1ca1cb93",
+      "trace_sha256": "de9aa0ddef8c0dd533639562e66cf6871db5c04d9bbe4487dc5d9c5828db7856",
+      "traced_instructions": 611308703,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x1a378cc, address 0x3f5ad000 r0=0x3f5ad004 r1=0x3f480620 r2=0x3f5ad140 r4=0x3f5acd40 r5=0x3f480000 r6=0x68 r7=0x1000 r8=0x0 r12=0xf158 r14=0x1a4eff0"
+    },
+    "video_statistics": {
+      "exit_code": 1,
+      "receipt_sha256": "b9c4aa1f5fbe39d532fb17c62b56308dde48307e7e8c80c522e4c8a25cf3229b",
+      "fixture_patch_sha256": "22e27f10ce2fbb8a93fc84a63b33b619055c9093adabbea513167e3b12afbf2d",
+      "trace_sha256": "983c3752e799fb3dcddab61e9bd53db85dc97412d460756ac188d72a7009165f",
+      "traced_instructions": 611315783,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x1a378cc, address 0x3f5ae000 r0=0x3f5ae004 r1=0x3f4804c0 r2=0x3f5ae2a0 r4=0x3f5adea0 r5=0x3f480000 r6=0xf584 r7=0x1000 r8=0x11fe0043 r12=0x20a221c r14=0x1a4eff0"
+    },
+    "video_statistics_group": {
+      "exit_code": 1,
+      "receipt_sha256": "c36c727bffe1aa7411351523d42b4fd0f0c988c86f69cc057a77fa6a3b70aca4",
+      "fixture_patch_sha256": "a29d8bcfed115650fe3f6a55812aa9a6827b1002d162c7722fb3a1482486ddbb",
+      "trace_sha256": "8ca8385b8377ef9b68e43354589b22bc71586d6fa5b2c8d412e4f05e18260818",
+      "traced_instructions": 611325685,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x198b640, address 0x3f5b0108 r0=0x0 r1=0x0 r2=0x3f5af898 r4=0x1293428 r5=0x1bdab74 r6=0x68 r7=0x65 r8=0x11fe0043 r12=0x1293418 r14=0x198b60c"
+    },
+    "video_workspace": {
+      "exit_code": 1,
+      "receipt_sha256": "b90f1e81392af6209f585239be830bed580fab8bd997f8823b405c6636d2a7b7",
+      "fixture_patch_sha256": "c0ac11e39257ee2b8cc8f571f26775852eb2eee087484bc88210912a5c3eb657",
+      "trace_sha256": "f598219e704fb1b656666b1a4b688e33bcb7cfda5da8389bc66a3e48f95de59a",
+      "traced_instructions": 611371000,
+      "matching_setup_frames": 15,
+      "captured_frames": 15,
+      "diagnostic": "fujimod-emulator: CPU1: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x19da5cc, address 0x3f569af0 r0=0x3f569af0 r1=0x0 r2=0x0 r4=0x1fd4aec r5=0x1fc1d68 r6=0x1fd4b7c r7=0x2055488 r8=0x0 r12=0xff60 r14=0x0"
+    },
+    "video_wide": {
+      "exit_code": 1,
+      "receipt_sha256": "6999f42c23cbd6e4720f3e36d2f23f327941c324e8c1209132423368a65d975d",
+      "fixture_patch_sha256": "44e55867b89c8fb50822f97b16a9877d51e65885a87141ed1cfc4712aa911605",
+      "trace_sha256": "0b6890b349d06043224b10bac33831900bb2836f165e4bac70450749e3aff118",
+      "traced_instructions": 612514191,
+      "matching_setup_frames": 15,
+      "captured_frames": 16,
+      "diagnostic": "fujimod-emulator: device event is unmodeled in xpp-display-output (token None): unmodeled register",
+      "first_video_plane_png_sha256": "d5791c3090ec86a84ca50101bc41a0072a7a8ea842dd6d9626a6eaef13c08a9e",
+      "content": "Visually uniform green",
+      "next_video_buffer": "0x12d59000",
+      "next_video_buffer_end_exclusive": "0x12e01c00"
+    },
+    "video_second_buffer": {
+      "exit_code": 1,
+      "receipt_sha256": "ffb2c869407ce86ad3456ac00965d32580537ab3eee47c498b2d3f82313fd830",
+      "fixture_patch_sha256": "51b8581b1c0301e0637f57857d21951ca248b509ce7e7d99d0e8d0d6fc0f29f2",
+      "trace_sha256": "788a02b6f7a989466122d84ee8f013e17ce7a1a6be1c586e4b024b2751614ee3",
+      "traced_instructions": 614074207,
+      "matching_setup_frames": 15,
+      "captured_frames": 16,
+      "diagnostic": "fujimod-emulator: device event is unmodeled in xpp-display-output (token None): unmodeled register"
+    },
+    "video_scene": {
+      "exit_code": 1,
+      "receipt_sha256": "82d45210287c5309b777fbbae850490525d72c37a12958c7e0fb7e9b30dcc051",
+      "fixture_patch_sha256": "e6447e1875a5ed6e66526ffc5efc75de0e4e5d85b28a317f6fafe1a517fd08f5",
+      "trace_sha256": "788a02b6f7a989466122d84ee8f013e17ce7a1a6be1c586e4b024b2751614ee3",
+      "traced_instructions": 614074207,
+      "matching_setup_frames": 15,
+      "captured_frames": 16,
+      "diagnostic": "fujimod-emulator: Live-view buffer outside RAM"
+    },
+    "video_scene_write": {
+      "exit_code": 1,
+      "receipt_sha256": "9997106b971819bffc8fe775af229dd869e8fbbc937c9ca0e89212ca33b59da9",
+      "fixture_patch_sha256": "7a369b0b475b7035b9ea78ef49f46a50976f93b2234495b0f9835564382bc16d",
+      "trace_sha256": "788a02b6f7a989466122d84ee8f013e17ce7a1a6be1c586e4b024b2751614ee3",
+      "traced_instructions": 614074207,
+      "matching_setup_frames": 15,
+      "captured_frames": 16,
+      "diagnostic": "fujimod-emulator: Live-view output 0xfff56000 buffer 0x13209000 (720x480, 0xa8c00 bytes): no physical bus memory at 0x13282000, request ends at 0x132b1c00"
+    },
+    "video_scene_mapped": {
+      "exit_code": 0,
+      "receipt_sha256": "80fe95dd3cb747caf57d4701b79515de52d803b5efbd3b18c0004d74209293e1",
+      "fixture_patch_sha256": "c7cfb13805156b23f09725263b9572f5f32f8f32d5740cf6ebd9b5209672d7b8",
+      "trace_sha256": "7fa241cf554bb56b6c2f1c88984b6949a948f749430bb02d4e7fda3c1d560d8b",
+      "traced_instructions": 750000000,
+      "matching_setup_frames": 15,
+      "captured_frames": 55,
+      "outputs": {
+        "0": {
+          "active": true,
+          "capture": "osd-layers-over-video",
+          "format": "rgba8888-premultiplied",
+          "height": 480,
+          "layers": 1,
+          "sequence": 104,
+          "source": "0x3b4d000",
+          "tick": 2926400000,
+          "width": 720
+        },
+        "1": {
+          "active": false,
+          "tick": 2926400000
+        }
+      },
+      "final_guest_tick": 2926764004,
+      "final_frame_sha256": "ee9bae8d0ddf54cf83b5aee6289dcd998f65fe4238d66a7aff20dc28499441c1",
+      "scene": "Synthetic FujiMod test bars and moving square",
+      "english_overlays": [
+        "AF-S",
+        "TURN OFF THE CAMERA AND TURN ON AGAIN",
+        "PLEASE USE NP-W126S BATTERY"
+      ]
+    },
+    "half_press": {
+      "exit_code": 0,
+      "receipt_sha256": "4f89df7a6d2f59895b78f0b5f9ba620517f30953a6ac07694898c7419fb96d43",
+      "fixture_patch_sha256": "45cfc3c0479dca4048e2775858da84ded1e13e951a78e47ad6e99877773a832b",
+      "trace_sha256": "f00232983df9f93e0f56ea316eacc0fe7a4921c1f7db4679ad223b7dc26842ec",
+      "traced_instructions": 750000000,
+      "matching_setup_frames": 15,
+      "captured_frames": 56,
+      "outputs": {
+        "0": {
+          "active": true,
+          "capture": "osd-layers-over-video",
+          "format": "rgba8888-premultiplied",
+          "height": 480,
+          "layers": 1,
+          "sequence": 105,
+          "source": "0x3b4d000",
+          "tick": 2928000000,
+          "width": 720
+        },
+        "1": {
+          "active": false,
+          "tick": 2928000000
+        }
+      },
+      "final_guest_tick": 2928546740,
+      "gpio": {
+        "bank": 0,
+        "pin": 0,
+        "active_low": true,
+        "gic": 151,
+        "synthetic_poll_ticks": 48000
+      },
+      "scanner_row": "0x10dd944",
+      "event": 7,
+      "observations": [
+        {
+          "tick": 2835000000,
+          "level": "Some(false)",
+          "stable": 0,
+          "raw": 0
+        },
+        {
+          "tick": 2872800000,
+          "level": "Some(true)",
+          "stable": 1,
+          "raw": 1
+        },
+        {
+          "tick": 2894400000,
+          "level": "None",
+          "stable": 0,
+          "raw": 0
+        }
+      ]
+    }
+  }
+}

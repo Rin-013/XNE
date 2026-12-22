@@ -1,0 +1,2684 @@
+{
+  "schema": "xne.xh1.raw-workspaces.v1",
+  "extends": "xh1-raw-startup-progress.json",
+  "sparse_writes": {
+    "first": "0x3a1b7c0",
+    "second": "0x3a1c5c0",
+    "stride": "0xe00",
+    "source_register": "R6"
+  },
+  "remaining_buffer": {
+    "base": "0x3a20900",
+    "length": "0xf738",
+    "end_exclusive": "0x3a30038"
+  },
+  "second_zero_fill_tail": {
+    "first_unmapped_address": "0x3a31000",
+    "words_remaining": "0x5de1",
+    "end_exclusive": "0x3a48784",
+    "pc": "0xa77350"
+  },
+  "fixture_firmware": {
+    "$schema": "https://fujimod.com/schemas/firmware.schema.json",
+    "schema": 1,
+    "id": "xh1-215",
+    "body_id": "xh1",
+    "version": "2.15",
+    "update": {
+      "size": 54407600,
+      "sha256": "98187635e5b3e8356fbd9ad91d2d9b45863f2b451d8ce04f3a418d06e99646d0"
+    },
+    "start": {
+      "kind": "loader"
+    },
+    "dram_address_space": {
+      "limit_bytes": 61218816,
+      "basis": "Scoped virtual extent through section 4 workspace. Observed sparse stores shifted by 0x31000 from section 3; matching initializer structure predicts the same shift for the workspace end. Installed DRAM unknown."
+    }
+  },
+  "cases": {
+    "sparse-init": {
+      "modeled_ram_limit": "0x3a1d000",
+      "exit_code": 1,
+      "fresh_runs": 2,
+      "instruction_ceiling": 70000000,
+      "last_diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0x969c20, address 0x3a1fe40 r0=0x1237ed8 r1=0xffffffff r2=0x2a80 r4=0x2 r5=0x9bfe60 r6=0xffffffff r7=0xf738 r8=0x2168 r12=0x3a20900 r14=0x96770c",
+      "receipt_sha256": "bda16e3681a633260ae2520c20c4a19a0201c09e6992dbceb8e22bab83ad5dc2",
+      "captured_pngs_by_run": [
+        0,
+        0
+      ]
+    },
+    "workspace": {
+      "modeled_ram_limit": "0x3a31000",
+      "exit_code": 1,
+      "fresh_runs": 2,
+      "instruction_ceiling": 70000000,
+      "last_diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xa77350, address 0x3a31000 r0=0x3a31004 r1=0x0 r2=0x5de1 r4=0xabfe24 r5=0x1239f40 r6=0x1 r7=0xd5becc r8=0x1239f94 r12=0x137b r14=0xa67550",
+      "receipt_sha256": "4a35a4ac182932a94049c1eecde6c06ae88df642c3346d009cce80797972d1de",
+      "captured_pngs_by_run": [
+        0,
+        0
+      ]
+    },
+    "second-workspace": {
+      "modeled_ram_limit": "0x3a49000",
+      "exit_code": 1,
+      "fresh_runs": 2,
+      "instruction_ceiling": 70000000,
+      "last_diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xa69af0, address 0x3a4c7c0 r0=0x1239ee0 r1=0x1239edc r2=0x1239ed8 r4=0x0 r5=0xabfe60 r6=0xffffffff r7=0x1c00 r8=0x2168 r12=0x3a4d5c0 r14=0xa6770c",
+      "receipt_sha256": "c9e8cd4b4c0b2b1139f223a2d470b5978c739d76d1eeaba087369e2f759824b9",
+      "captured_pngs_by_run": [
+        0,
+        0
+      ]
+    },
+    "mirrored-workspace": {
+      "modeled_ram_limit": "0x3a62000",
+      "exit_code": 1,
+      "fresh_runs": 2,
+      "instruction_ceiling": 70000000,
+      "last_diagnostic": "fujimod-emulator: unmodeled MMIO read4 at 0xfff2f0a0, CPU0 PC=0x5ab9c: unowned MMIO",
+      "receipt_sha256": "1652a2dccae50802c1b0215a4019318f7c0a41205c15177f36126e41be485795",
+      "captured_pngs_by_run": [
+        0,
+        0
+      ]
+    }
+  },
+  "mmio_origin": {
+    "fresh_runs": 2,
+    "operation": "32-bit read at 0xfff2f0a0",
+    "caller": "0xc9d274",
+    "read_call": "0xc9d2b8",
+    "access_pc": "0x5ab9c",
+    "caller_behavior": "Chooses between two word addresses and changes one of the low eight bits with read-modify-write. Device identity and reset values are unknown.",
+    "trace_sha256": "fb3fe803b9ba93f800ef9936077eb463a574bced4f2611b00ccb5cadaf0070df",
+    "receipt_sha256": "36371955dd2b8dc69d7a37126f6e3fed991dcd9ee607a9b033d0f1e6cbddfc1d",
+    "last_pcs": [
+      "0xc9d298",
+      "0xc9d29c",
+      "0xc9d2a0",
+      "0xc9d2a4",
+      "0xc9d2a8",
+      "0xc9d2ac",
+      "0xc9d2b0",
+      "0xc9d2b4",
+      "0xc9d2b8",
+      "0x5ab94",
+      "0x5ab98",
+      "0x5ab9c"
+    ]
+  },
+  "control_word_fixture": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 80000000,
+    "wall_seconds_per_run": 25,
+    "trace_limit": 4096,
+    "exit_code": 1,
+    "catalog_blocks": [
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-control-fff2f0a0",
+        "base": 4294111392,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 2.15 fixture. Caller 0xc9d274 computes this 32-bit register address and performs bit read-modify-write. Reset zero and readback-only behavior are synthetic. Peripheral identity is unknown."
+        }
+      },
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-control-fff300a0",
+        "base": 4294115488,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 2.15 fixture. Caller 0xc9d274 computes this 32-bit register address and performs bit read-modify-write. Reset zero and readback-only behavior are synthetic. Peripheral identity is unknown."
+        }
+      }
+    ],
+    "last_diagnostic": "fujimod-emulator: unmodeled MMIO read4 at 0xfff2f04c, CPU0 PC=0x5ab9c: unowned MMIO",
+    "last_pcs": [
+      "0xc9d330",
+      "0xc9d334",
+      "0xc9d338",
+      "0xc9d33c",
+      "0xc9d340",
+      "0x5ab94",
+      "0x5ab98",
+      "0x5ab9c"
+    ],
+    "omitted_trace_entries": 68730959,
+    "trace_sha256": "48ff3a0d092b79b25e82515c96578e77308dd03f6e64f4432b7879808f06d89c",
+    "receipt_sha256": "1d54ada0d7ca74c25766a42ec3cb86691ea12d42ae97d228a8809b82654d7e3c",
+    "captured_pngs_by_run": [
+      0,
+      0
+    ]
+  },
+  "indexed_word_fixture": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 80000000,
+    "wall_seconds_per_run": 25,
+    "trace_limit": 4096,
+    "catalog_blocks_added": [
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-status-fff2f04c",
+        "base": 4294111308,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 2.15 fixture. Guest helpers at 0xc9d2f4 and 0xc9d360 read the indexed word and write back its bits 0 and 16. Zero reset and plain readback are synthetic. Peripheral identity is unknown."
+        }
+      }
+    ],
+    "exit_code": 1,
+    "last_diagnostic": "fujimod-emulator: unmodeled MMIO write4 at 0xfff2f040, CPU0 PC=0x5ab54 value=0x0: unowned MMIO",
+    "last_pcs": [
+      "0xc9cc68",
+      "0xc9cc6c",
+      "0xc9ccd8",
+      "0xc9ccdc",
+      "0xc9cce0",
+      "0xc9cce4",
+      "0xc9cce8",
+      "0xc9ccec",
+      "0xc9ccf0",
+      "0x5ab4c",
+      "0x5ab50",
+      "0x5ab54"
+    ],
+    "omitted_trace_entries": 68736072,
+    "trace_sha256": "f54ef72852ea90df57803f50455fe2992950ea640a68509abbd423d8e69861b5",
+    "receipt_sha256": "80cc2321a166673de452f2b2073ceb9e38f6c3c78f23bef13ea4d2348ed99b21",
+    "captured_pngs_by_run": [
+      0,
+      0
+    ]
+  },
+  "indexed_clear_fixture": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 80000000,
+    "wall_seconds_per_run": 25,
+    "trace_limit": 4096,
+    "catalog_blocks_added": [
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-clear-fff2f040",
+        "base": 4294111296,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 2.15 fixture. Guest helper at 0xc9ccb0 writes zero to this indexed word. Zero reset and plain readback are synthetic. Peripheral identity is unknown."
+        }
+      }
+    ],
+    "exit_code": 1,
+    "last_diagnostic": "fujimod-emulator: no physical bus memory at 0xfff2f044, request ends at 0xfff2f048; PL330 data store (channel 5, SAR=0x114c068, DAR=0xfff2f044, CCR=0x810237, initial source=Some(18137160), initial destination=Some(4294111300), bytes transferred=0x0)",
+    "last_pcs": [
+      "0x48dd0",
+      "0x48dd4",
+      "0x48dd8",
+      "0x48ddc",
+      "0x48de0",
+      "0x48de4",
+      "0x48de8",
+      "0x48dec",
+      "0x48e00",
+      "0x48e04",
+      "0x48e08",
+      "0x48e0c"
+    ],
+    "omitted_trace_entries": 69342179,
+    "trace_sha256": "086d9ec182b1c2cfbfc2ce7294237884ff40b3500d8843a274b3735b27530438",
+    "receipt_sha256": "ea26a215e18a091609cb1b43dc23a3407763a91a7bd98a9d978cea615cf79864",
+    "captured_pngs_by_run": [
+      0,
+      0
+    ]
+  },
+  "dma_word_fixture": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 80000000,
+    "wall_seconds_per_run": 25,
+    "trace_limit": 4096,
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1"
+    },
+    "board_wiring": "emulator-xpp/src/board.rs",
+    "synthetic_behavior": "Accept and discard exactly four bytes at 0xfff2f044. Reads error. No CPU mapping, peripheral status, or pacing is added.",
+    "prior_xp4_wiring_attempt": "Both runs reproduced the baseline fault and trace because the active XPP application board uses its own PL330 construction.",
+    "exit_code": 1,
+    "last_diagnostic": "fujimod-emulator: unmodeled MMIO read2 at 0xfff92228, CPU0 PC=0x5abb4: unowned MMIO",
+    "last_pcs": [
+      "0xc9209c",
+      "0xc920a0",
+      "0xc920a4",
+      "0xc920a8",
+      "0xc920ac",
+      "0xc920b0",
+      "0xc920b4",
+      "0xc920fc",
+      "0xc92100",
+      "0x5abac",
+      "0x5abb0",
+      "0x5abb4"
+    ],
+    "omitted_trace_entries": 71524854,
+    "trace_sha256": "aea34d22f7264c765b510b0f72db4c2c70b6bf04e0d8834c3ec342cc54f7bcd0",
+    "receipt_sha256": "3af05cf4f828654a111503c232404187b3ee2869f7fbfaaaee1b7ac083acaabd",
+    "local_diagnostic_patch_sha256": "47f25470d75a29aebbf7367566565f3089dd0028504784865cf4fa1ef83eac51",
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "bank0_status_by_run": [
+      {
+        "bank": 0,
+        "enabled": false,
+        "sequence": 0
+      },
+      {
+        "bank": 0,
+        "enabled": false,
+        "sequence": 0
+      }
+    ]
+  },
+  "sd0_fixture": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 80000000,
+    "wall_seconds_per_run": 25,
+    "trace_limit": 4096,
+    "exit_codes": [
+      0,
+      0
+    ],
+    "sd_fixture": {
+      "removed_body_override": "sd0",
+      "virtual_card": {
+        "basis": "Synthetic X-H1 diagnostic. The firmware accesses SDHCI control at 0xfff92228. Reuse the pinned sd0 and blank 8 GiB FAT32 SDHC card profile. Card presence, identification, geometry, interrupts, and timing are model inputs.",
+        "format": {
+          "filesystem": "fat32",
+          "label": "CAMERA",
+          "partition_start": 8192,
+          "sectors_per_cluster": 64
+        },
+        "high_speed": true,
+        "rca": 1,
+        "sectors": 16777216
+      }
+    },
+    "instructions_by_run": [
+      [
+        38749592,
+        41250408
+      ],
+      [
+        38749592,
+        41250408
+      ]
+    ],
+    "guest_ticks_by_run": [
+      1345796960,
+      1345796960
+    ],
+    "last_diagnostics_by_run": [
+      "XH1 exception record tag=0 context_words=0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000",
+      "XH1 exception record tag=0 context_words=0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000"
+    ],
+    "last_pcs": [
+      "0xc8dc44",
+      "0xc8dc48",
+      "0xc8dc4c",
+      "0xc8dc50",
+      "0xc8dc54",
+      "0xc8dc58",
+      "0xc8dc5c",
+      "0xc8dc60",
+      "0xc8dc64",
+      "0xc8dc68",
+      "0xc8dc6c",
+      "0xc8dc70"
+    ],
+    "omitted_trace_entries": 79995904,
+    "paired_trace_identical": true,
+    "paired_stderr_identical": true,
+    "trace_sha256_by_run": [
+      "38d0ab4d4d1cbf0fa4703c1f33393f4e51ca3a30e9d0f3b417c29e14571d7ed5",
+      "38d0ab4d4d1cbf0fa4703c1f33393f4e51ca3a30e9d0f3b417c29e14571d7ed5"
+    ],
+    "receipt_sha256": "ad70d1c045dd4d46ab2ee410a2f9c58de8d5000484fe8925f53781641c5308d4",
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "bank0_status_by_run": [
+      {
+        "bank": 0,
+        "enabled": false,
+        "sequence": 0
+      },
+      {
+        "bank": 0,
+        "enabled": false,
+        "sequence": 0
+      }
+    ]
+  },
+  "sd0_long_fixture": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 100000000,
+    "wall_seconds_per_run": 30,
+    "trace_limit": 4096,
+    "exit_codes": [
+      0,
+      0
+    ],
+    "sd_fixture": {
+      "removed_body_override": "sd0",
+      "virtual_card": {
+        "basis": "Synthetic X-H1 diagnostic. The firmware accesses SDHCI control at 0xfff92228. Reuse the pinned sd0 and blank 8 GiB FAT32 SDHC card profile. Card presence, identification, geometry, interrupts, and timing are model inputs.",
+        "format": {
+          "filesystem": "fat32",
+          "label": "CAMERA",
+          "partition_start": 8192,
+          "sectors_per_cluster": 64
+        },
+        "high_speed": true,
+        "rca": 1,
+        "sectors": 16777216
+      }
+    },
+    "instructions_by_run": [
+      [
+        45986931,
+        54013069
+      ],
+      [
+        45986931,
+        54013069
+      ]
+    ],
+    "guest_ticks_by_run": [
+      1365168827,
+      1365168827
+    ],
+    "last_diagnostics_by_run": [
+      "XH1 exception record tag=0 context_words=0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000",
+      "XH1 exception record tag=0 context_words=0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000"
+    ],
+    "last_pcs": [
+      "0x590d4",
+      "0x590d8",
+      "0x590dc",
+      "0x590e0",
+      "0x590e4",
+      "0x590e8",
+      "0x590ec",
+      "0x590f0",
+      "0x590d4",
+      "0x590d8",
+      "0x590dc",
+      "0x590e0"
+    ],
+    "omitted_trace_entries": 99995904,
+    "paired_trace_identical": true,
+    "paired_stderr_identical": true,
+    "trace_sha256_by_run": [
+      "99588ca9d1dd86c286cf50bfca65efcec4a0d2550a4dac4254cfc6330a983bc6",
+      "99588ca9d1dd86c286cf50bfca65efcec4a0d2550a4dac4254cfc6330a983bc6"
+    ],
+    "receipt_sha256": "c272a6c367f666d2e84bfe22ab81b17d8617d3e2de1ffcbace0ac632e3c6511a",
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "bank0_status_by_run": [
+      {
+        "bank": 0,
+        "enabled": false,
+        "sequence": 0
+      },
+      {
+        "bank": 0,
+        "enabled": false,
+        "sequence": 0
+      }
+    ]
+  },
+  "sd0_extended_fixture": {
+    "extends": "sd0_fixture",
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "exit_codes": [
+      0,
+      0
+    ],
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "guest_tick": 5303966187,
+    "first_frame_by_run": [
+      null,
+      null
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "device_accesses": {
+      "0xfff19000": 881535,
+      "0xfff1a000": 465030,
+      "0xfff92000": 44634,
+      "0xfff0c000": 49613,
+      "0xfff2d000": 150605,
+      "0xfff29000": 39087,
+      "0xfff20000": 5589,
+      "0xfff0b000": 2179,
+      "0xfff18000": 798,
+      "0xfff2a000": 792,
+      "0xfff14000": 216,
+      "0xf8000000": 216,
+      "0xfff0a000": 108,
+      "0xffc00000": 23,
+      "0xfff2f0a0": 2,
+      "0xfff2f04c": 2,
+      "0xfff1b000": 1,
+      "0xfff2f040": 1
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "be8d70260e199ac333a0e2055b7100ad423c8f06574069142eb52f9eb7a6ddc5",
+    "last_pcs": [
+      "0x56e1c",
+      "0x56e20",
+      "0x56e24",
+      "0x56e28",
+      "0x56e2c",
+      "0x56e30",
+      "0x56e34",
+      "0x56e38",
+      "0x56e3c",
+      "0x56e40",
+      "0x56e44",
+      "0x56e48"
+    ],
+    "omitted_trace_entries": 249991808
+  },
+  "hdmi_observation": {
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_HDMI_TRACE": "1"
+    },
+    "getter": "0xd02090",
+    "status_decoder": "0xd08ffc",
+    "hdmi_conditional_helper": "0xd09064",
+    "paired_runs": [
+      {
+        "fresh_runs": 2,
+        "instruction_ceiling": 100000000,
+        "wall_seconds_per_run": 30,
+        "trace_limit": 4096,
+        "guest_tick": 1365168827,
+        "transmitter_accesses": 52,
+        "phy_status_zero_reads": 1,
+        "first_phy_status_read": "XH1 HDMI tick=1351887428 read4 0xf800c010 -> 0x0",
+        "last_phy_status_read": "XH1 HDMI tick=1351887428 read4 0xf800c010 -> 0x0",
+        "hdmi_trace_sha256": "d9681c35d1135089c35da9eaec7630177a8302832453ccbccff9c43e686f464d",
+        "receipt_sha256": "b592d2b90884bdb57b3aafd09fd52f0a5b698fdc9819b3c4fffeb9d9382acd7d",
+        "captured_pngs_by_run": [
+          0,
+          0
+        ]
+      },
+      {
+        "fresh_runs": 2,
+        "instruction_ceiling": 250000000,
+        "wall_seconds_per_run": 60,
+        "trace_limit": 8192,
+        "guest_tick": 5303966187,
+        "transmitter_accesses": 216,
+        "phy_status_zero_reads": 165,
+        "first_phy_status_read": "XH1 HDMI tick=1351887428 read4 0xf800c010 -> 0x0",
+        "last_phy_status_read": "XH1 HDMI tick=5287886779 read4 0xf800c010 -> 0x0",
+        "hdmi_trace_sha256": "bfe97c1ddb1318838a0ae4c40e403a18421dadf658de03c3891a25f123c7455c",
+        "receipt_sha256": "37f5f17d250fe3ffe1cafe9521d9286467a47f5dd280a587041a5a21762bda2a",
+        "captured_pngs_by_run": [
+          0,
+          0
+        ]
+      }
+    ],
+    "scanout_read_paths": [
+      "0xcec6b0",
+      "0xcec72c"
+    ],
+    "scanout_write_paths": [
+      "0xcef344",
+      "0xcef3c0"
+    ],
+    "local_diagnostic_patch_sha256": "bbc29602302b5b414674cbce01c9372428be74b718a9e31fbe8a0ddade285861"
+  },
+  "hdmi_hpd": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 100000000,
+    "wall_seconds_per_run": 30,
+    "trace_limit": 8192,
+    "exit_codes": [
+      0,
+      0
+    ],
+    "guest_tick": 1365196452,
+    "instructions_by_core": [
+      45977790,
+      54022210
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 1364800000
+      },
+      "1": {
+        "active": false,
+        "tick": 1364800000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "trace_sha256": "8790cb47ccec2127d89d2fc73187f7dc6d99e52b2c21cbc761955b12d53e6aa5",
+    "receipt_sha256": "fbe08b5ebc1558a82266b5c8cbba774ecab748a0d58b7cdfaeb32563a5c12129",
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_HDMI_TRACE": "1",
+      "XNE_XH1_HDMI_HPD_PROBE": "1"
+    },
+    "synthetic_behavior": "PHY_STAT0 returns bit 1 set at all reads, without modeling any additional sink behavior.",
+    "transmitter_accesses": 75,
+    "asserted_phy_status_reads": 22,
+    "first_discriminating_accesses": [
+      "XH1 HDMI tick=1351887428 read4 0xf800c010 -> 0x2",
+      "XH1 HDMI tick=1351887644 read4 0xf80007fc -> 0x2",
+      "XH1 HDMI tick=1351887674 write4 0xf80007fc <- 0x3"
+    ]
+  },
+  "display_landmarks": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 100000000,
+    "wall_seconds_per_run": 40,
+    "trace_limit": 8192,
+    "exit_codes": [
+      0,
+      0
+    ],
+    "guest_tick": 1365168827,
+    "instructions_by_core": [
+      45986931,
+      54013069
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 1364800000
+      },
+      "1": {
+        "active": false,
+        "tick": 1364800000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "trace_sha256": "559e3601153803c1cbf5b081c7558ae360c1b950ecf532ab50dd5a363e330b99",
+    "receipt_sha256": "7cc31407ad57c6ccb76c6ae25778a682d5e0ca13e6e1db500720bec30860f490",
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_DISPLAY_LANDMARKS": "1"
+    },
+    "landmark_hits_by_core": {
+      "0xce7910": [
+        0,
+        0
+      ],
+      "0xce8094": [
+        0,
+        0
+      ],
+      "0xcec2bc": [
+        0,
+        0
+      ],
+      "0xcec6b0": [
+        0,
+        0
+      ],
+      "0xcec72c": [
+        0,
+        0
+      ],
+      "0xcee0e0": [
+        0,
+        0
+      ],
+      "0xcef344": [
+        0,
+        0
+      ],
+      "0xcef3c0": [
+        0,
+        0
+      ],
+      "0xd08ffc": [
+        0,
+        1
+      ],
+      "0xd09064": [
+        0,
+        1
+      ],
+      "0xd0909c": [
+        0,
+        0
+      ],
+      "0xd09c50": [
+        0,
+        0
+      ]
+    }
+  },
+  "display_callers_extended": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_DISPLAY_LANDMARKS": "1"
+    },
+    "guest_tick": 5303966187,
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "landmark_hits_by_core": {
+      "0xce7910": [
+        0,
+        0
+      ],
+      "0xce8094": [
+        0,
+        0
+      ],
+      "0xce811c": [
+        0,
+        0
+      ],
+      "0xce8244": [
+        0,
+        0
+      ],
+      "0xce8274": [
+        0,
+        0
+      ],
+      "0xce844c": [
+        0,
+        0
+      ],
+      "0xce84a0": [
+        0,
+        0
+      ],
+      "0xce89cc": [
+        0,
+        0
+      ],
+      "0xce8a60": [
+        0,
+        0
+      ],
+      "0xce8c88": [
+        0,
+        0
+      ],
+      "0xce8dac": [
+        0,
+        0
+      ],
+      "0xce8dbc": [
+        0,
+        0
+      ],
+      "0xcec2bc": [
+        0,
+        0
+      ],
+      "0xcec5e4": [
+        0,
+        0
+      ],
+      "0xcec6b0": [
+        0,
+        0
+      ],
+      "0xcec72c": [
+        0,
+        0
+      ],
+      "0xcee0e0": [
+        0,
+        0
+      ],
+      "0xcef344": [
+        0,
+        0
+      ],
+      "0xcef3c0": [
+        0,
+        0
+      ],
+      "0xcefa44": [
+        0,
+        0
+      ],
+      "0xcf14cc": [
+        0,
+        0
+      ],
+      "0xcf14e0": [
+        0,
+        0
+      ],
+      "0xd08ffc": [
+        0,
+        165
+      ],
+      "0xd09064": [
+        0,
+        165
+      ],
+      "0xd0909c": [
+        0,
+        0
+      ],
+      "0xd09c50": [
+        0,
+        0
+      ],
+      "0xd5aca8": [
+        0,
+        0
+      ],
+      "0xd5b184": [
+        0,
+        0
+      ],
+      "0x17bd134": [
+        0,
+        0
+      ],
+      "0x17bd1ac": [
+        0,
+        0
+      ],
+      "0x18592a8": [
+        0,
+        0
+      ],
+      "0x18592dc": [
+        0,
+        0
+      ],
+      "0x18ee578": [
+        0,
+        0
+      ],
+      "0x1a51f40": [
+        0,
+        0
+      ],
+      "0x1a51f84": [
+        0,
+        0
+      ]
+    },
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "d30d809a7d9066a5225b48d696c988efe04d94bcea529138fd983aa54d2e60f7",
+    "local_diagnostic_patch_sha256": "5f84ff0c481afe5a2ff897e56127d2f95765c064b920c032011702525444b14f",
+    "callback_paths": {
+      "state_byte": "0x121ba72",
+      "setup_routine": "0xce8c88",
+      "callback": "0xce811c",
+      "callback_install_call": "0xce8db8",
+      "direct_request_call": "0xce8dbc",
+      "upstream_callback_setup_call": "0xd5b49c",
+      "upstream_callback": "0xd5a9b4",
+      "upstream_callback_display_call": "0xd5aafc"
+    }
+  },
+  "display_dispatch_probe": {
+    "extends": "display_callers_extended",
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "guest_tick": 5303966187,
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "added_landmark_hits_by_core": {
+      "0xd2c4bc": [
+        0,
+        0
+      ],
+      "0xd5a9b4": [
+        0,
+        0
+      ],
+      "0xd5aafc": [
+        0,
+        0
+      ],
+      "0xd5b474": [
+        0,
+        0
+      ],
+      "0xd5b49c": [
+        0,
+        0
+      ],
+      "0xd5c938": [
+        0,
+        0
+      ],
+      "0xd5c96c": [
+        0,
+        0
+      ],
+      "0xd5c974": [
+        0,
+        0
+      ],
+      "0x18ee528": [
+        0,
+        0
+      ],
+      "0x18ee80c": [
+        0,
+        0
+      ]
+    },
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "ac2a2b216a54d40d579e491913c54ec7586f6480840fb87d5340efc0adf3f6fd",
+    "local_diagnostic_patch_sha256": "35e02306a9a3d3c8787fe768cfb47f63a654c1d65197053e9a5679d4106b93dc",
+    "firmware_dispatch": {
+      "entry": "0xd5c218",
+      "indirect_call": "0xd5c294",
+      "resource_index": 2,
+      "selector_table": "0x10b11dc",
+      "callback_table": "0x10b13bc",
+      "state_halfwords": [
+        "0x13bb820",
+        "0x13019dc"
+      ],
+      "first_field_multiplier": 6,
+      "selector_row_zero_slot": 2,
+      "slot_two_callback": "0xd5c96c",
+      "example_resource_two_dispatch_call": "0xd5c3dc"
+    }
+  },
+  "display_selector_probe": {
+    "extends": "display_dispatch_probe",
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "guest_tick": 5303966187,
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "added_landmark_hits_by_core": {
+      "0xd2c4bc": [
+        0,
+        0
+      ],
+      "0xd5a9b4": [
+        0,
+        0
+      ],
+      "0xd5aafc": [
+        0,
+        0
+      ],
+      "0xd5b474": [
+        0,
+        0
+      ],
+      "0xd5b49c": [
+        0,
+        0
+      ],
+      "0xd5c218": [
+        2,
+        0
+      ],
+      "0xd5c294": [
+        2,
+        0
+      ],
+      "0xd5c3ac": [
+        0,
+        0
+      ],
+      "0xd5c3dc": [
+        0,
+        0
+      ],
+      "0xd5c410": [
+        0,
+        0
+      ],
+      "0xd5c434": [
+        0,
+        0
+      ],
+      "0xd5c45c": [
+        0,
+        0
+      ],
+      "0xd5c484": [
+        0,
+        0
+      ],
+      "0xd5c4ac": [
+        0,
+        0
+      ],
+      "0xd5c4d4": [
+        0,
+        0
+      ],
+      "0xd5c4ec": [
+        0,
+        0
+      ],
+      "0xd5c814": [
+        0,
+        0
+      ],
+      "0xd5c88c": [
+        0,
+        0
+      ],
+      "0xd5c8b8": [
+        0,
+        0
+      ],
+      "0xd5c938": [
+        0,
+        0
+      ],
+      "0xd5c96c": [
+        0,
+        0
+      ],
+      "0xd5c974": [
+        0,
+        0
+      ],
+      "0x18ee528": [
+        0,
+        0
+      ],
+      "0x18ee80c": [
+        0,
+        0
+      ]
+    },
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "6495b9f59ecf38fc0bdc87cdb915281b6074ef6a29202fc5b04cc222351bd4ab",
+    "local_diagnostic_patch_sha256": "3c93a327a488e0028326944b192a7c435abff718eb50fc3079e5440e8cbe20a6",
+    "firmware_dispatch": {
+      "entry": "0xd5c218",
+      "indirect_call": "0xd5c294",
+      "resource_index": 2,
+      "selector_table": "0x10b11dc",
+      "callback_table": "0x10b13bc",
+      "state_halfwords": [
+        "0x13bb820",
+        "0x13019dc"
+      ],
+      "first_field_multiplier": 6,
+      "selector_row_zero_slot": 2,
+      "slot_two_callback": "0xd5c96c",
+      "example_resource_two_dispatch_call": "0xd5c3dc"
+    }
+  },
+  "dispatch_registers_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "guest_tick": 5303966187,
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "register_samples": [
+      "XH1 dispatch CPU0 pc=0xd5c218 r0=0x0 r3=0x13bb81c r4=0x136ec54 r6=0x0 lr=0xd5c348",
+      "XH1 dispatch CPU0 pc=0xd5c294 r0=0x10b118c r3=0xd5c7ec r4=0x0 r6=0x10b118c lr=0xd5c348",
+      "XH1 dispatch CPU0 pc=0xd5c218 r0=0x3 r3=0x13bb81c r4=0x0 r6=0x10b118c lr=0xd5c528",
+      "XH1 dispatch CPU0 pc=0xd5c294 r0=0x10b1384 r3=0xd5cd18 r4=0x3 r6=0x10b1384 lr=0xd5c528"
+    ],
+    "resource_callbacks": [
+      {
+        "resource": 0,
+        "caller": "0xd5c344",
+        "selector_row": "0x10b118c",
+        "callee": "0xd5c7ec"
+      },
+      {
+        "resource": 3,
+        "caller": "0xd5c524",
+        "selector_row": "0x10b1384",
+        "callee": "0xd5cd18"
+      }
+    ],
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "3e72254d63ab3d2a223aed835ea1ecc73a0afecd19e9c04784aa340a7ed5ad0a"
+  },
+  "resource3_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "guest_tick": 5303966187,
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "register_samples": [
+      "XH1 dispatch CPU0 pc=0xd5c218 r0=0x0 r3=0x13bb81c r4=0x136ec54 r6=0x0 lr=0xd5c348",
+      "XH1 dispatch CPU0 pc=0xd5c294 r0=0x10b118c r3=0xd5c7ec r4=0x0 r6=0x10b118c lr=0xd5c348",
+      "XH1 dispatch CPU0 pc=0xd5c218 r0=0x3 r3=0x13bb81c r4=0x0 r6=0x10b118c lr=0xd5c528",
+      "XH1 dispatch CPU0 pc=0xd5c294 r0=0x10b1384 r3=0xd5cd18 r4=0x3 r6=0x10b1384 lr=0xd5c528"
+    ],
+    "resource_callbacks": [
+      {
+        "resource": 0,
+        "caller": "0xd5c344",
+        "selector_row": "0x10b118c",
+        "callee": "0xd5c7ec"
+      },
+      {
+        "resource": 3,
+        "caller": "0xd5c524",
+        "selector_row": "0x10b1384",
+        "callee": "0xd5cd18"
+      }
+    ],
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "9d50562d75a46a52a317059bd113150be3f6136913091b9541b8076c626c9f63",
+    "landmark_hits_by_core": {
+      "0xd5c298": [
+        1,
+        0
+      ],
+      "0xd5c524": [
+        1,
+        0
+      ],
+      "0xd5c528": [
+        1,
+        0
+      ],
+      "0xd5c7ec": [
+        1,
+        0
+      ],
+      "0xd5c7f0": [
+        1,
+        0
+      ],
+      "0xd5c7f4": [
+        1,
+        0
+      ],
+      "0xd5c7f8": [
+        1,
+        0
+      ],
+      "0xd5c7fc": [
+        1,
+        0
+      ],
+      "0xd5c800": [
+        0,
+        0
+      ],
+      "0xd5c804": [
+        0,
+        0
+      ],
+      "0xd5c808": [
+        0,
+        0
+      ],
+      "0xd5c80c": [
+        0,
+        0
+      ],
+      "0xd5c810": [
+        0,
+        0
+      ],
+      "0xd5c814": [
+        0,
+        0
+      ],
+      "0xd5cd18": [
+        1,
+        0
+      ],
+      "0xd5cd1c": [
+        1,
+        0
+      ],
+      "0xd5cd20": [
+        1,
+        0
+      ],
+      "0xd5cd24": [
+        1,
+        0
+      ],
+      "0xd5cd28": [
+        1,
+        0
+      ],
+      "0xd5cd2c": [
+        1,
+        0
+      ],
+      "0xd5cd30": [
+        1,
+        0
+      ],
+      "0xd5cd34": [
+        1,
+        0
+      ],
+      "0xd5cd38": [
+        1,
+        0
+      ],
+      "0xd5cd3c": [
+        1,
+        0
+      ],
+      "0xd5cd40": [
+        1,
+        0
+      ],
+      "0xd5cd44": [
+        1,
+        0
+      ],
+      "0xd5cd48": [
+        1,
+        0
+      ],
+      "0xd5cd4c": [
+        1,
+        0
+      ],
+      "0xd5cd50": [
+        1,
+        0
+      ],
+      "0xd5cd54": [
+        1,
+        0
+      ],
+      "0xd5cd58": [
+        1,
+        0
+      ],
+      "0xd5cd5c": [
+        1,
+        0
+      ],
+      "0xd5cd60": [
+        1,
+        0
+      ],
+      "0xd5cd64": [
+        1,
+        0
+      ],
+      "0xd5cd68": [
+        1,
+        0
+      ]
+    },
+    "local_diagnostic_patch_sha256": "7a948055970c73607585bd1fcc2fb4648d33d8de63b418132de4961ab0d1b201"
+  },
+  "pre_display_call_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "guest_tick": 5303966187,
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "routine_points_hit": [
+      "0xd5b274",
+      "0xd5b278",
+      "0xd5b27c",
+      "0xd5b280",
+      "0xd5b284",
+      "0xd5b288",
+      "0xd5b28c",
+      "0xd5b290",
+      "0xd5b294",
+      "0xd5b298",
+      "0xd5b29c",
+      "0xd5b2a0",
+      "0xd5b2a4",
+      "0xd5b2a8",
+      "0xd5b2ac",
+      "0xd5b2b0",
+      "0xd5b2b4",
+      "0xd5b2b8",
+      "0xd5b2bc",
+      "0xd5b2c0"
+    ],
+    "routine_points_hit_count": 20,
+    "routine_points_monitored": 58,
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "dd99b73e28f28b94f8214495d10ba49e81d6194c1a23db1927fc8b2587989b25"
+  },
+  "pre_display_nested_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "guest_tick": 5303966187,
+    "instructions_by_core": [
+      111978978,
+      138021022
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 5303200000
+      },
+      "1": {
+        "active": false,
+        "tick": 5303200000
+      }
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "groups": {
+      "initializer": {
+        "start": "0xd29c8c",
+        "end_exclusive": "0xd29f18",
+        "hit_ranges": [
+          {
+            "start": "0xd29c8c",
+            "end_inclusive": "0xd29cf4",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          },
+          {
+            "start": "0xd29d14",
+            "end_inclusive": "0xd29d40",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          },
+          {
+            "start": "0xd29d44",
+            "end_inclusive": "0xd29d5c",
+            "hits_by_core": [
+              2,
+              0
+            ]
+          },
+          {
+            "start": "0xd29d60",
+            "end_inclusive": "0xd29d90",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          },
+          {
+            "start": "0xd29da4",
+            "end_inclusive": "0xd29db4",
+            "hits_by_core": [
+              15,
+              0
+            ]
+          },
+          {
+            "start": "0xd29db8",
+            "end_inclusive": "0xd29dc8",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          },
+          {
+            "start": "0xd29de8",
+            "end_inclusive": "0xd29df4",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          },
+          {
+            "start": "0xd29e54",
+            "end_inclusive": "0xd29ea4",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          }
+        ]
+      },
+      "setup": {
+        "start": "0xd2739c",
+        "end_exclusive": "0xd274f0",
+        "hit_ranges": [
+          {
+            "start": "0xd2739c",
+            "end_inclusive": "0xd273c8",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          },
+          {
+            "start": "0xd273e0",
+            "end_inclusive": "0xd27460",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          },
+          {
+            "start": "0xd27464",
+            "end_inclusive": "0xd27464",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          },
+          {
+            "start": "0xd27478",
+            "end_inclusive": "0xd27480",
+            "hits_by_core": [
+              6,
+              0
+            ]
+          },
+          {
+            "start": "0xd27484",
+            "end_inclusive": "0xd27490",
+            "hits_by_core": [
+              3,
+              0
+            ]
+          },
+          {
+            "start": "0xd274b0",
+            "end_inclusive": "0xd274b0",
+            "hits_by_core": [
+              1,
+              0
+            ]
+          },
+          {
+            "start": "0xd274b4",
+            "end_inclusive": "0xd274ec",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          }
+        ]
+      },
+      "request": {
+        "start": "0xd27540",
+        "end_exclusive": "0xd27864",
+        "hit_ranges": [
+          {
+            "start": "0xd27540",
+            "end_inclusive": "0xd27580",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          },
+          {
+            "start": "0xd27598",
+            "end_inclusive": "0xd275dc",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          },
+          {
+            "start": "0xd275f4",
+            "end_inclusive": "0xd27620",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          },
+          {
+            "start": "0xd27624",
+            "end_inclusive": "0xd2763c",
+            "hits_by_core": [
+              12,
+              0
+            ]
+          },
+          {
+            "start": "0xd27688",
+            "end_inclusive": "0xd27704",
+            "hits_by_core": [
+              12,
+              0
+            ]
+          },
+          {
+            "start": "0xd27708",
+            "end_inclusive": "0xd27708",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          },
+          {
+            "start": "0xd27848",
+            "end_inclusive": "0xd27854",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          },
+          {
+            "start": "0xd2785c",
+            "end_inclusive": "0xd27860",
+            "hits_by_core": [
+              4,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "callbacks": {
+      "0xd293c8": [
+        0,
+        0
+      ],
+      "0xd29800": [
+        0,
+        0
+      ]
+    },
+    "trace_sha256": "53ee8d531b0680df64b77f5bf9e425c376dad09e30f9f488fc4128b573e0be99",
+    "receipt_sha256": "4026204a1d464caddedcee253b3965ff148f912b0aa2402beea0f0375098f142",
+    "local_diagnostic_patch_sha256": "7c628ea199f662ad4b22ec1262705f2829fe537aac00d85c3a503d3207057984",
+    "confirmed_nested_boundary": {
+      "call_pc": "0xd29d90",
+      "callee": "0xca1314",
+      "next_pc": "0xd29d94",
+      "next_pc_hits_by_core": [
+        0,
+        0
+      ],
+      "selected_path": "firmware fallback after the initial data request and signature check"
+    }
+  },
+  "fallback_transaction_probe": {
+    "status": {
+      "fresh_runs": 2,
+      "ceiling": 100000000,
+      "wall_seconds": 30,
+      "trace_limit": 8192,
+      "guest_tick": 1365168827,
+      "instructions_by_core": [
+        45986931,
+        54013069
+      ],
+      "captured_pngs_by_run": [
+        0,
+        0
+      ],
+      "trace_sha256": "559e3601153803c1cbf5b081c7558ae360c1b950ecf532ab50dd5a363e330b99",
+      "receipt_sha256": "f891862ad2c323ff0ece21b23211e4e0b40e8c92baab225a9c98e058a8806da3",
+      "sample_count": 45,
+      "sampled_poll_statuses": [
+        "[0, 1, 1, 0]"
+      ]
+    },
+    "scoped": {
+      "fresh_runs": 2,
+      "ceiling": 120000000,
+      "wall_seconds": 40,
+      "trace_limit": 8192,
+      "guest_tick": 1537645015,
+      "instructions_by_core": [
+        56260038,
+        63739962
+      ],
+      "captured_pngs_by_run": [
+        0,
+        0
+      ],
+      "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc",
+      "receipt_sha256": "7a39ff641f6563a4ac4b6322e359087fded7b04d44540ed12d9a9fb79ceb2a6b",
+      "sample_count": 32,
+      "sampled_poll_statuses": [],
+      "fallback_entry": "XH1 fallback CPU0 pc=0xca1314 r0=Ok(15) r1=Ok(0) lr=Ok(13802900)"
+    },
+    "handle": {
+      "fresh_runs": 2,
+      "ceiling": 120000000,
+      "wall_seconds": 40,
+      "trace_limit": 8192,
+      "guest_tick": 1537645015,
+      "instructions_by_core": [
+        56260038,
+        63739962
+      ],
+      "captured_pngs_by_run": [
+        0,
+        0
+      ],
+      "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc",
+      "receipt_sha256": "861644afd190e3c096020a5b04948c12fc646f8161a44394d94f55f10bea6d59",
+      "selected_instruction_hits": {
+        "0xca1160": [
+          10,
+          21
+        ],
+        "0xca1164": [
+          9,
+          20
+        ],
+        "0xca118c": [
+          9,
+          20
+        ],
+        "0xca1190": [
+          9,
+          20
+        ],
+        "0xc774e8": [
+          1147,
+          4165
+        ],
+        "0xc774ec": [
+          1146,
+          4164
+        ]
+      }
+    }
+  },
+  "serial_handle_27_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 120000000,
+    "wall_seconds_per_run": 40,
+    "trace_limit": 8192,
+    "environment": {
+      "XNE_XH1_HANDLE_OWNER_TRACE": "1",
+      "XNE_XH1_DMA_WORD_PROBE": "1"
+    },
+    "guest_tick": 1537645015,
+    "handle_id": 27,
+    "timeout": "0xffffffff",
+    "candidate_earlier_acquire_call_pc": "0xc9bf50",
+    "last_samples": [
+      "XH1 handle CPU0 pc=0xd37af4 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13221716)",
+      "XH1 handle CPU1 pc=0xc774e8 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13242724)",
+      "XH1 handle CPU1 pc=0xd37af4 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13071596)",
+      "XH1 handle CPU0 pc=0xc774e8 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13242724)",
+      "XH1 handle CPU0 pc=0xd37af4 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13071596)"
+    ],
+    "sample_counts_by_line": {
+      "XH1 handle CPU0 pc=0xc774e8 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13242724)": 10,
+      "XH1 handle CPU0 pc=0xd37af4 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13071596)": 11,
+      "XH1 handle CPU0 pc=0xca1164 r0=Ok(0) r1=Ok(16452640) lr=Ok(13072440)": 9,
+      "XH1 handle CPU0 pc=0xd37b40 r0=Ok(27) r1=Ok(7) lr=Ok(13073372)": 10,
+      "XH1 handle CPU0 pc=0xc774e8 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13242924)": 1,
+      "XH1 handle CPU1 pc=0xc774e8 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13242724)": 21,
+      "XH1 handle CPU1 pc=0xd37af4 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13071596)": 21,
+      "XH1 handle CPU1 pc=0xca1164 r0=Ok(0) r1=Ok(16452640) lr=Ok(13072440)": 20,
+      "XH1 handle CPU1 pc=0xd37b40 r0=Ok(27) r1=Ok(7) lr=Ok(13073372)": 20,
+      "XH1 handle CPU0 pc=0xd37af4 r0=Ok(27) r1=Ok(4294967295) lr=Ok(13221716)": 1
+    },
+    "receipt_sha256": "d3b788a53625f0d962d6e4b69999605f12af5e6fd29c7ff617d30553f68595ff",
+    "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc",
+    "local_diagnostic_patch_sha256": "3df86a424b8d85cf89ff6728d9a7b3ede5f896f2872031c99f25100ac1f443fa",
+    "captured_pngs_by_run": [
+      0,
+      0
+    ]
+  },
+  "handle_27_acquisition_followthrough": {
+    "competing_open": {
+      "fresh_runs": 2,
+      "instruction_ceiling": 120000000,
+      "wall_seconds_per_run": 40,
+      "trace_limit": 8192,
+      "guest_tick": 1537645015,
+      "instructions_by_core": [
+        56260038,
+        63739962
+      ],
+      "captured_pngs_by_run": [
+        0,
+        0
+      ],
+      "samples": [
+        "XH1 competing CPU0 pc=0xce311c r0=0xfb344c r1=0x1240b14 r4=0x1144044 sp=0x1240af8 lr=0xce3110",
+        "XH1 competing CPU0 pc=0xc9bf50 r0=0x1b r1=0xffffffff r4=0x2 sp=0x1240ae0 lr=0xce3120",
+        "XH1 competing CPU0 pc=0xc9bf54 r0=0x0 r1=0x5bf98 r4=0x2 sp=0x1240ae0 lr=0x554d0",
+        "XH1 competing CPU0 pc=0xc9bf6c r0=0x2 r1=0x9 r4=0x2 sp=0x1240ae0 lr=0x554d0",
+        "XH1 competing CPU0 pc=0xc9bf78 r0=0x0 r1=0x0 r4=0x2 sp=0x1240ae0 lr=0xc9bf70",
+        "XH1 competing CPU0 pc=0xc9bfb8 r0=0x0 r1=0xfb3454 r4=0x2 sp=0x1240ae0 lr=0xc9bfa4",
+        "XH1 competing CPU0 pc=0xce3120 r0=0x0 r1=0xfb3454 r4=0x1144044 sp=0x1240af8 lr=0xc9bfa4"
+      ],
+      "receipt_sha256": "1721aa0bda7ff53767aa3076e3fdcced1a7cc43bd35426b9793b420334675b87",
+      "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc"
+    },
+    "open_followthrough": {
+      "fresh_runs": 2,
+      "instruction_ceiling": 120000000,
+      "wall_seconds_per_run": 40,
+      "trace_limit": 8192,
+      "guest_tick": 1537645015,
+      "instructions_by_core": [
+        56260038,
+        63739962
+      ],
+      "captured_pngs_by_run": [
+        0,
+        0
+      ],
+      "samples": [
+        "XH1 competing CPU0 pc=0xce311c r0=0xfb344c r1=0x1240b14 r4=0x1144044 sp=0x1240af8 lr=0xce3110",
+        "XH1 competing CPU0 pc=0xc9bf50 r0=0x1b r1=0xffffffff r4=0x2 sp=0x1240ae0 lr=0xce3120",
+        "XH1 competing CPU0 pc=0xc9bf54 r0=0x0 r1=0x5bf98 r4=0x2 sp=0x1240ae0 lr=0x554d0",
+        "XH1 competing CPU0 pc=0xc9bf6c r0=0x2 r1=0x9 r4=0x2 sp=0x1240ae0 lr=0x554d0",
+        "XH1 competing CPU0 pc=0xc9bf78 r0=0x0 r1=0x0 r4=0x2 sp=0x1240ae0 lr=0xc9bf70",
+        "XH1 competing CPU0 pc=0xc9bfb8 r0=0x0 r1=0xfb3454 r4=0x2 sp=0x1240ae0 lr=0xc9bfa4",
+        "XH1 competing CPU0 pc=0xce3120 r0=0x0 r1=0xfb3454 r4=0x1144044 sp=0x1240af8 lr=0xc9bfa4"
+      ],
+      "receipt_sha256": "f6153c34a8a617b4f6f31ee5e27a24cdc48a5852af3949f14e8c574437eb5261",
+      "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc",
+      "landmarks": {
+        "0xce3120": [
+          1,
+          0
+        ],
+        "0xce31f8": [
+          1,
+          0
+        ],
+        "0xce31fc": [
+          1,
+          0
+        ],
+        "0xce3200": [
+          1,
+          0
+        ],
+        "0xce3210": [
+          1,
+          0
+        ],
+        "0xce3214": [
+          0,
+          0
+        ],
+        "0xce3250": [
+          0,
+          0
+        ],
+        "0xc9c098": [
+          0,
+          0
+        ],
+        "0xc9c15c": [
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "handle_27_completion_event_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 120000000,
+    "wall_seconds_per_run": 40,
+    "trace_limit": 8192,
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_DISPLAY_LANDMARKS": "1",
+      "XNE_XH1_DMA_EVENT_TRACE": "1"
+    },
+    "snapshot": {
+      "first_frame": null,
+      "tick": 1537645015,
+      "instructions": [
+        56260038,
+        63739962
+      ],
+      "dma_events": 32,
+      "dma_interrupt_enable": 32,
+      "route": 212,
+      "line_level": true,
+      "enabled_by_core": [
+        false,
+        false
+      ],
+      "pending_by_core": [
+        true,
+        false
+      ],
+      "active_by_core": [
+        false,
+        false
+      ]
+    },
+    "channel_five_preview": [
+      "PL330 preview channel=5 guest_tick=1329129237 source=0x114c048 destination=0xfff2f044 bytes=0x920"
+    ],
+    "landmarks": {
+      "0xce3210": [
+        1,
+        0
+      ],
+      "0xce3214": [
+        0,
+        0
+      ],
+      "0xce34e0": [
+        0,
+        0
+      ],
+      "0xce34f8": [
+        0,
+        0
+      ],
+      "0xce3500": [
+        1,
+        0
+      ],
+      "0xce3510": [
+        1,
+        0
+      ],
+      "0xc9caf0": [
+        1,
+        0
+      ],
+      "0xc9ccf0": [
+        1,
+        0
+      ]
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "receipt_sha256": "3efbd1145db55900de962d516093cdc8b84617085c8d9fa2307d109a9fa00cac",
+    "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc"
+  },
+  "xh1_dma_gic_route_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 120000000,
+    "wall_seconds_per_run": 40,
+    "trace_limit": 8192,
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_GIC_TRACE": "1",
+      "XNE_XH1_DISPLAY_LANDMARKS": "1"
+    },
+    "guest_tick": 1537645015,
+    "firmware_dma_resource_row_36": "0xfb1dd0",
+    "firmware_line": 212,
+    "channel_five_handler_table_slot": "0x10dd65c",
+    "channel_five_handler": "0xc84504",
+    "distributor_enable_disable_writes": 862,
+    "line_211_write_counts": {
+      "line_211_disable": 52,
+      "line_211_enable": 26
+    },
+    "line_212_enable_disable_writes": 0,
+    "landmarks": {
+      "0xc83dd8": [
+        26,
+        0
+      ],
+      "0xc84114": [
+        0,
+        0
+      ],
+      "0xc84120": [
+        0,
+        0
+      ],
+      "0xc84494": [
+        0,
+        0
+      ],
+      "0xc84504": [
+        0,
+        0
+      ],
+      "0xc845ec": [
+        0,
+        0
+      ],
+      "0xc8b9d8": [
+        27,
+        0
+      ]
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "receipt_sha256": "4dcd56dd3751cca63a8c04b262812ae01eabf9e8eca7c593d12d3ed40794f886",
+    "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc",
+    "local_diagnostic_patch_sha256": "ce6edd78bca44bad97469ea38ea73c7f0731f0ea2a75fa82cb8f062c6bef9afb"
+  },
+  "channel_five_peripheral_completion_path": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 120000000,
+    "wall_seconds_per_run": 40,
+    "trace_limit": 8192,
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_DMA_LAUNCH_TRACE": "1"
+    },
+    "guest_tick": 1537645015,
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "launch_samples_total": 109,
+    "selected_launch_samples": [
+      "XH1 DMA launch CPU0 pc=0xc9caf8 r0=0x50427 r1=0x1240ad8 r4=0xce34e0 lr=0xc9ccf4",
+      "XH1 DMA launch CPU0 pc=0xc83d5c r0=0x50427 r1=0x1240ad8 r4=0xce34e0 lr=0xc9cafc",
+      "XH1 DMA launch CPU0 pc=0xc83d5c r0=0x40429 r1=0x12481b8 r4=0x0 lr=0xc7d7a0",
+      "XH1 DMA launch CPU0 pc=0xc83dd8 r0=0x23 r1=0x124816f r4=0x4 lr=0xc8bbf8",
+      "XH1 DMA launch CPU0 pc=0xc83e50 r0=0x5 r1=0x0 r4=0x5 lr=0xd3a688",
+      "XH1 DMA launch CPU0 pc=0xc8b9d8 r0=0x5 r1=0x0 r4=0x5 lr=0xc84f34",
+      "XH1 DMA launch CPU0 pc=0xc9cafc r0=0x0 r1=0x60000053 r4=0xce34e0 lr=0x56360",
+      "XH1 DMA launch CPU0 pc=0xc83e50 r0=0x4 r1=0x0 r4=0x4 lr=0xd3a688"
+    ],
+    "peripheral_index": 2,
+    "irq_resource_selector": "0xfb336e",
+    "irq_resource": 29,
+    "irq_resource_row": "0xfb1d7c",
+    "peripheral_irq_line": 90,
+    "line_90_enabled_by_core": [
+      true,
+      false
+    ],
+    "peripheral_handler": "0xc9bdc4",
+    "common_handler": "0xc9bcd0",
+    "status_reader_call": "0xc9bd2c",
+    "status_ack_call": "0xc9bd34",
+    "callback_indirect_call": "0xc9bd88",
+    "receipt_sha256": "e9fd9ddf5d2415a43269a37c82fbf16a9d53f846a27c222e2b5a13c92878141b",
+    "trace_sha256": "f0a0c1f3d1e392be09677f51ebc3424e97d23b0f787ac75654494b088df6ffbc",
+    "local_diagnostic_patch_sha256": "f4e89f1a5782c93f111d7e778ee703c4f57297ce2cee7c5cceaf6a9f51634478"
+  },
+  "peripheral_completion_fixture": {
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_DMA_COMPLETION_PROBE": "1",
+      "XNE_XH1_DISPLAY_LANDMARKS": "1"
+    },
+    "synthetic_behavior": "After a nonempty DMA channel-5 transfer to 0xfff2f044, post bit 0 at 0xfff2f04c and assert IRQ90 until guest acknowledgment. The DMA data sink discards payloads.",
+    "idle_status_windows": [
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-status-fff2f00c",
+        "base": 4294111244,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 completion probe. The bank-0 interrupt handler surveys index 0 and acknowledges bits 0 and 16. Idle zero with no active transfer on this index is synthetic."
+        }
+      },
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-status-fff2f02c",
+        "base": 4294111276,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 completion probe. The bank-0 interrupt handler surveys index 1 and acknowledges bits 0 and 16. Idle zero with no active transfer on this index is synthetic."
+        }
+      },
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-status-fff2f06c",
+        "base": 4294111340,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 completion probe. The bank-0 interrupt handler surveys index 3 and acknowledges bits 0 and 16. Idle zero with no active transfer on this index is synthetic."
+        }
+      },
+      {
+        "$schema": "https://fujimod.com/schemas/soc-block.schema.json",
+        "schema": 1,
+        "id": "xh1-probe-status-fff2f08c",
+        "base": 4294111372,
+        "size": 4,
+        "kind": "address-window",
+        "device": {
+          "model": "register_block",
+          "idle_bits": [],
+          "basis": "Scoped X-H1 completion probe. The bank-0 interrupt handler surveys index 4 and acknowledges bits 0 and 16. Idle zero with no active transfer on this index is synthetic."
+        }
+      }
+    ],
+    "extended_virtual_ram_limit": "0x65a4000",
+    "cases": {
+      "dma-completion": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 120000000,
+        "wall_seconds_per_run": 40,
+        "trace_limit": 8192,
+        "exit_code": 1,
+        "last_diagnostic": "fujimod-emulator: unmodeled MMIO read4 at 0xfff2f00c, CPU0 PC=0x5ab9c: unowned MMIO",
+        "completion_log": [
+          "XH1 peripheral completion IRQ90 tick=1329129399"
+        ],
+        "landmarks": {
+          "0xce3214": [
+            0,
+            0
+          ],
+          "0xce34e0": [
+            0,
+            0
+          ],
+          "0xc9c15c": [
+            0,
+            0
+          ],
+          "0xce8c88": [
+            0,
+            0
+          ],
+          "0xce811c": [
+            0,
+            0
+          ]
+        },
+        "captured_pngs_by_run": [
+          0,
+          0
+        ],
+        "receipt_sha256": "588aa036f3017681f33a6acc728302c02546e4c20a2396305c03c9b7c44d0d46",
+        "trace_sha256": "80fd026ab5b3d9c08c503df33d299babaf9b7aa4d5640635a4190b97762b09c4"
+      },
+      "completion-bank": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 120000000,
+        "wall_seconds_per_run": 40,
+        "trace_limit": 8192,
+        "exit_code": 1,
+        "last_diagnostic": "fujimod-emulator: no physical bus memory at 0x6594000, request ends at 0x6594040; PL330 data store (channel 4, SAR=0xf3f20040, DAR=0x6594000, CCR=0x2bd4af5, initial source=Some(4092723200), initial destination=Some(106512384), bytes transferred=0x0)",
+        "completion_log": [
+          "XH1 peripheral completion IRQ90 tick=1329129399",
+          "XH1 peripheral completion acknowledged tick=1329130140",
+          "XH1 peripheral completion IRQ90 tick=1329993219",
+          "XH1 peripheral completion acknowledged tick=1329993960"
+        ],
+        "landmarks": {
+          "0xce3214": [
+            2,
+            0
+          ],
+          "0xce34e0": [
+            2,
+            0
+          ],
+          "0xc9c15c": [
+            1,
+            0
+          ],
+          "0xce8c88": [
+            0,
+            0
+          ],
+          "0xce811c": [
+            0,
+            0
+          ]
+        },
+        "captured_pngs_by_run": [
+          0,
+          0
+        ],
+        "receipt_sha256": "88a07d38963c883e4b4c99626382b296c5ae13f85641d0f84274e1adb4c46dd4",
+        "trace_sha256": "043558f916a5efd0facfeb0945f93881ff35f712331bdeafc618aaaa593392a3"
+      },
+      "post-completion-ram": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 120000000,
+        "wall_seconds_per_run": 40,
+        "trace_limit": 8192,
+        "exit_code": 1,
+        "last_diagnostic": "fujimod-emulator: Serial-flash chip select 0 has no attached register device",
+        "completion_log": [
+          "XH1 peripheral completion IRQ90 tick=1329129399",
+          "XH1 peripheral completion acknowledged tick=1329130140",
+          "XH1 peripheral completion IRQ90 tick=1329993219",
+          "XH1 peripheral completion acknowledged tick=1329993960"
+        ],
+        "landmarks": {
+          "0xce3214": [
+            2,
+            0
+          ],
+          "0xce34e0": [
+            2,
+            0
+          ],
+          "0xc9c15c": [
+            1,
+            0
+          ],
+          "0xce8c88": [
+            0,
+            0
+          ],
+          "0xce811c": [
+            0,
+            0
+          ]
+        },
+        "captured_pngs_by_run": [
+          0,
+          0
+        ],
+        "receipt_sha256": "b7d75b82f7b6b5db0ee6424a1d4de9a600985ab12c4fe67650d9e762e7dbc033",
+        "trace_sha256": "571de8042022d7b7882e95d32268d36ba6351fdf5349763fec8ab20089567994"
+      }
+    },
+    "local_diagnostic_patch_sha256": "3f73168f1601512b5801e9773cd32a5f72739df46ab9871f9eeae6ca2ce746c2"
+  },
+  "serial_flash_attachment_probe": {
+    "nor_fixture": {
+      "basis": "Synthetic X-H1 experiment. The guest addresses chip select zero. Reuse the pinned XPP NOR command model and X-T20 fixture parameters. Identification, reset state, geometry and timing are unverified on X-H1.",
+      "chip_select": 0,
+      "enhanced_volatile_reset": 255,
+      "identification": [
+        32
+      ],
+      "erase_ticks": 4096,
+      "page_bytes": 256,
+      "page_ticks": 512,
+      "register_write_ticks": 16
+    },
+    "environment": {
+      "XNE_XH1_DMA_WORD_PROBE": "1",
+      "XNE_XH1_DMA_COMPLETION_PROBE": "1",
+      "XNE_XH1_FLASH_TRACE": "1",
+      "XNE_XH1_DISPLAY_LANDMARKS": "1"
+    },
+    "cases": {
+      "nor": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 120000000,
+        "wall_seconds": 40,
+        "trace_limit": 8192,
+        "exit_code": 0,
+        "flash_commands_by_opcode": {
+          "0x6": 40,
+          "0x5": 45,
+          "0xdc": 8
+        },
+        "first_command": "XH1 flash tick=1335164151 cs=0 opcode=0x6 control=0x1805f phases=0x1",
+        "last_command": "XH1 flash tick=1365835955 cs=0 opcode=0x5 control=0x38046 phases=0x21",
+        "landmarks": {
+          "0xd29d94": [
+            16,
+            0
+          ],
+          "0xd5c814": [
+            1,
+            0
+          ],
+          "0xce8c88": [
+            1,
+            0
+          ],
+          "0xce811c": [
+            0,
+            0
+          ],
+          "0xcec2bc": [
+            0,
+            0
+          ],
+          "0xcee0e0": [
+            0,
+            0
+          ]
+        },
+        "captured_pngs_by_run": [
+          0,
+          0
+        ],
+        "trace_sha256": "5b52127eb538118db2c1658e6f5008ed635abd0476e6f1cdc9e7c7e4fd274ae1",
+        "receipt_sha256": "f5f1b52324aabace886a3ec893f372da59694700b6d874cc3c6fd4daf861c11a",
+        "guest_tick": 1369705878,
+        "instructions_by_core": [
+          58077446,
+          61922554
+        ],
+        "first_frame_by_run": [
+          null,
+          null
+        ],
+        "scanout_state": {
+          "0": {
+            "active": false,
+            "tick": 1369600000
+          },
+          "1": {
+            "active": false,
+            "tick": 1369600000
+          }
+        }
+      },
+      "nor-extended": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 250000000,
+        "wall_seconds": 60,
+        "trace_limit": 8192,
+        "exit_code": 1,
+        "flash_commands_by_opcode": {
+          "0x6": 40,
+          "0x5": 45,
+          "0xdc": 8
+        },
+        "first_command": "XH1 flash tick=1335164151 cs=0 opcode=0x6 control=0x1805f phases=0x1",
+        "last_command": "XH1 flash tick=1365835955 cs=0 opcode=0x5 control=0x38046 phases=0x21",
+        "landmarks": {
+          "0xd29d94": [
+            16,
+            0
+          ],
+          "0xd5c814": [
+            1,
+            0
+          ],
+          "0xce8c88": [
+            1,
+            0
+          ],
+          "0xce811c": [
+            0,
+            0
+          ],
+          "0xcec2bc": [
+            0,
+            0
+          ],
+          "0xcee0e0": [
+            0,
+            0
+          ]
+        },
+        "captured_pngs_by_run": [
+          0,
+          0
+        ],
+        "trace_sha256": "f15e8e162d41d038e00eee995c867f519314a580747b258fad5e0bab964923b9",
+        "receipt_sha256": "3db62e32e234ecc948b90078eb41e7d854132c565a74d2e39c7a83314c6ad622",
+        "last_diagnostic": "fujimod-emulator: no physical bus memory at 0x7994000, request ends at 0x7994040; PL330 data store (channel 4, SAR=0xf04d0040, DAR=0x7994000, CCR=0x2bd4af5, initial source=Some(4031578112), initial destination=Some(127483904), bytes transferred=0x0)"
+      },
+      "nor-ram": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 250000000,
+        "wall_seconds": 60,
+        "trace_limit": 8192,
+        "exit_code": 1,
+        "flash_commands_by_opcode": {
+          "0x6": 40,
+          "0x5": 45,
+          "0xdc": 8
+        },
+        "first_command": "XH1 flash tick=1335164151 cs=0 opcode=0x6 control=0x1805f phases=0x1",
+        "last_command": "XH1 flash tick=1365835955 cs=0 opcode=0x5 control=0x38046 phases=0x21",
+        "landmarks": {
+          "0xd29d94": [
+            16,
+            0
+          ],
+          "0xd5c814": [
+            1,
+            0
+          ],
+          "0xce8c88": [
+            1,
+            0
+          ],
+          "0xce811c": [
+            0,
+            0
+          ],
+          "0xcec2bc": [
+            0,
+            0
+          ],
+          "0xcee0e0": [
+            0,
+            0
+          ]
+        },
+        "captured_pngs_by_run": [
+          0,
+          0
+        ],
+        "trace_sha256": "f718df12df93df2624da272e166b84711e10812f6fb7f2310d21a58226158a68",
+        "receipt_sha256": "a5af33e7624d040948109bd3e07002c80ae0f35b5fc2e1b3a5d635dec3d48c35",
+        "last_diagnostic": "fujimod-emulator: no physical bus memory at 0x79a4000, request ends at 0x79a4040; PL330 data store (channel 4, SAR=0xf04e0040, DAR=0x79a4000, CCR=0x2bd4af5, initial source=Some(4031643648), initial destination=Some(127549440), bytes transferred=0x0)"
+      }
+    },
+    "local_diagnostic_patch_sha256": "ae4b0909c73a1cc53705b8a512a4ffa6534aac9aab84225e85d0c2c66e81465f",
+    "dma_ram_observation": {
+      "previous_limit": "0x65a4000",
+      "tested_limit": "0x79a4000",
+      "first_transfer": {
+        "source": "0xf04d0000",
+        "destination": "0x7994000",
+        "bytes": 65536,
+        "tick": 1369731961
+      },
+      "next_transfer": {
+        "source": "0xf04e0000",
+        "destination": "0x79a4000",
+        "bytes": 65536,
+        "tick": 1370047437
+      },
+      "basis": "Contiguous virtual bounds through the observed transfer. Installed DRAM and intervening mapping remain unverified."
+    }
+  },
+  "section6_staging_probe": {
+    "fresh_runs": 2,
+    "instruction_ceiling": 250000000,
+    "wall_seconds_per_run": 60,
+    "trace_limit": 8192,
+    "exit_code": 0,
+    "fixture_limit_exclusive": "0x7dc4000",
+    "source_start": "0xf04d0000",
+    "destination_start": "0x7994000",
+    "descriptor_extent": "0x430000",
+    "matching_dma_previews": 67,
+    "last_dma_previews": [
+      {
+        "tick": 1389947410,
+        "source": "0xf08e0000",
+        "destination": "0x7da4000",
+        "bytes": 65536
+      },
+      {
+        "tick": 1390253469,
+        "source": "0xf08f0000",
+        "destination": "0x7db4000",
+        "bytes": 65536
+      },
+      {
+        "tick": 1390664467,
+        "source": "0xf1450000",
+        "destination": "0x8f0000",
+        "bytes": 393216
+      },
+      {
+        "tick": 1391001929,
+        "source": "0xf142a900",
+        "destination": "0x3408000",
+        "bytes": 8192
+      },
+      {
+        "tick": 1391469649,
+        "source": "0xf1410000",
+        "destination": "0x340a000",
+        "bytes": 108800
+      }
+    ],
+    "landmarks": {
+      "0xce8c88": [
+        1,
+        0
+      ],
+      "0xce811c": [
+        1,
+        0
+      ],
+      "0xcec2bc": [
+        1,
+        0
+      ],
+      "0xcee0e0": [
+        136,
+        0
+      ]
+    },
+    "captured_pngs_by_run": [
+      0,
+      0
+    ],
+    "last_diagnostic": "XH1 exception record tag=0 context_words=0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000,0x00000000",
+    "trace_sha256": "22b618eccd34cf7372312e7e40436b6b0bb0229aaf2e016135ed9d09b3f668a8",
+    "receipt_sha256": "cca6b4770b97628074503c5dfffa654e6603ef523b58965dbd4f7c75f571ff37",
+    "guest_ticks_by_run": [
+      1482804516,
+      1482804516
+    ],
+    "first_frames_by_run": [
+      null,
+      null
+    ],
+    "scanout_state": {
+      "0": {
+        "active": false,
+        "tick": 1482400000
+      },
+      "1": {
+        "active": false,
+        "tick": 1482400000
+      }
+    },
+    "display_accesses": [
+      {
+        "name": "xpp-display-output",
+        "base": "0xfff64000",
+        "accesses": 1335412
+      }
+    ],
+    "display_poll": {
+      "caller": "0xce7874",
+      "loop_branch": "0xce7880",
+      "reader": "0xcf7154",
+      "access_pc": "0x5ab9c",
+      "sampled_bank_status_words": {
+        "0xfff65030": 0,
+        "0xfff5a030": 0
+      },
+      "required_bit": 1,
+      "basis": "The observed return branches to the selector-1 reader again when the extracted value is not 1."
+    }
+  },
+  "display_ready_and_buffer_probe": {
+    "display_block": "display",
+    "forced_read_bits": {
+      "offset": 4144,
+      "mask": 2
+    },
+    "sparse_ram_window": {
+      "base": "0x3f589000",
+      "end_exclusive": "0x3f597000",
+      "cores": [
+        0,
+        1
+      ],
+      "permissions": 3,
+      "dma": true
+    },
+    "cases": {
+      "display-ready": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 250000000,
+        "wall_seconds": 60,
+        "trace_limit": 8192,
+        "last_diagnostic": "fujimod-emulator: CPU0: Invalid memory write (UC_ERR_WRITE_UNMAPPED) at PC 0xd3b59c, address 0x3f589b04 r0=0x3f589b08 r1=0x0 r2=0x348c r4=0xd230 r5=0x3f589b04 r6=0x0 r7=0x3f589b04 r8=0x0 r12=0x0 r14=0xd98f54",
+        "last_pcs": [
+          "0xd98f38",
+          "0xd98f3c",
+          "0xd98f40",
+          "0xd98f44",
+          "0xd98f48",
+          "0xd98f4c",
+          "0xd98f50",
+          "0xd3b588",
+          "0xd3b58c",
+          "0xd3b590",
+          "0xd3b594",
+          "0xd3b598"
+        ],
+        "trace_sha256": "485b60490b7472bf2fcfdd015d710fe9183cbdf76fe8ff04ddf1f90f0a996454",
+        "receipt_sha256": "e0598947413bd82736e5f69b2781a8f9071b8ac9a55b661bc40427668eea31c8",
+        "frames_by_run": [
+          0,
+          0
+        ]
+      },
+      "display-buffer": {
+        "fresh_runs": 2,
+        "instruction_ceiling": 250000000,
+        "wall_seconds": 60,
+        "trace_limit": 8192,
+        "last_diagnostic": "fujimod-emulator: unmodeled MMIO read4 at 0xfff0e0ec, CPU1 PC=0x5ab9c: unowned MMIO",
+        "last_pcs": [
+          "0xc9da14",
+          "0xcd325c",
+          "0xcd3260",
+          "0xcd3264",
+          "0xcd3268",
+          "0xcd326c",
+          "0xc9d9ec",
+          "0xc9d9f0",
+          "0xc9d9f4",
+          "0x5ab94",
+          "0x5ab98",
+          "0x5ab9c"
+        ],
+        "trace_sha256": "c33946097c50a6a0c6fb97e4b958ef87da1736dab5221395d6aec9db7eba44c1",
+        "receipt_sha256": "1822c688735c7f364ef8fc9ff248c8824e8335c645ff82b86e090e1f9058ff59",
+        "frames_by_run": [
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "dram-controller": {
+    "removed_body_override": "dram-controller",
+    "fixture_input": {
+      "path": "hardware.reset_inputs.dram_refresh",
+      "value": {
+        "level": 2,
+        "basis": "Synthetic X-H1 fixture using the existing XPP model and X-T20 level as a comparison point. Firmware reads bits 8 through 10 at 0xfff0e0ec. X-H1 value is unmeasured."
+      }
+    },
+    "map_only": {
+      "exit_codes": [
+        1,
+        1
+      ],
+      "diagnostic": "DRAM controller map and body input must be declared together",
+      "receipt_sha256": "fc61ef4212659dca1f9b37ae868f08ac03d494b7d9104c22e7da30dcbd711b33"
+    },
+    "map_with_fixture_input": {
+      "exit_codes": [
+        0,
+        0
+      ],
+      "instruction_ceiling": 250000000,
+      "wall_seconds": 60,
+      "trace_limit": 8192,
+      "instructions_by_core": [
+        128371505,
+        121628495
+      ],
+      "guest_ticks": 1480642024,
+      "guest_state_equal": true,
+      "trace_sha256": "7c436858cc770c44ad07dff25e68a1ff553ad8f8446fd673592260e79092ec70",
+      "receipt_sha256": "f25fe4be3c52f119950c07dd2e9c75d0845fb6054523aa571aa21b66f69314de",
+      "dram_controller_accesses": 5,
+      "display_model_accesses": 1440,
+      "outputs_active": [
+        false,
+        false
+      ],
+      "frames_by_run": [
+        0,
+        0
+      ],
+      "dominant_tail_pc_span": [
+        "0x590d4",
+        "0x590f0"
+      ]
+    }
+  }
+}

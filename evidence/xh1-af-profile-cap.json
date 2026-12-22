@@ -1,0 +1,194 @@
+{
+  "base_commit": "e79e425",
+  "host": "Darwin 27.2.0 arm64, Python 3.13.7",
+  "seed": null,
+  "instructions_per_run": 950000000,
+  "fixture_sha256": {
+    "xh1-lens-cap-fixture.patch": "96f727ded7b8262b8f1010650093304f549add874c9025528343482d0e6e7710"
+  },
+  "runs": {
+    "0": {
+      "per_core_instructions": [
+        542937474,
+        407062526
+      ],
+      "end_tick": 3059021550,
+      "shared_prelookup_events": 500,
+      "disc_observations": 394,
+      "contrast_samples": 33,
+      "profile_comparisons": [
+        {
+          "limit": 0,
+          "value": 168,
+          "count": 8
+        }
+      ],
+      "return_counts": {
+        "3": 8
+      },
+      "predicate_routes": {
+        "28": 6
+      },
+      "held_groups": {
+        "27": 0,
+        "28": 92,
+        "32": 0,
+        "38": 0
+      },
+      "phase_path_hits": 0,
+      "observed_phase_messages": 0,
+      "destinations": [
+        0,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014
+      ],
+      "green_frames": 10,
+      "peak_contrast": 78.24,
+      "minimum_green_contrast": 9.46,
+      "final_contrast": 10.56,
+      "tracking": {
+        "initial_position": 1014,
+        "visible_frames": 27,
+        "mean_absolute_error": 441.41,
+        "missed_frames": 27,
+        "first_three_in_tolerance_ticks": null,
+        "reversals": 4,
+        "release_position": 1510,
+        "release_error": 102
+      },
+      "later_equal_zero_comparisons": 0,
+      "return_code_store_pc": "0x1961ec4"
+    },
+    "16": {
+      "per_core_instructions": [
+        542937474,
+        407062526
+      ],
+      "end_tick": 3059021550,
+      "shared_prelookup_events": 500,
+      "disc_observations": 394,
+      "contrast_samples": 33,
+      "profile_comparisons": [
+        {
+          "limit": 160,
+          "value": 168,
+          "count": 8
+        }
+      ],
+      "return_counts": {
+        "3": 8
+      },
+      "predicate_routes": {
+        "28": 6
+      },
+      "held_groups": {
+        "27": 0,
+        "28": 92,
+        "32": 0,
+        "38": 0
+      },
+      "phase_path_hits": 0,
+      "observed_phase_messages": 0,
+      "destinations": [
+        0,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014
+      ],
+      "green_frames": 10,
+      "peak_contrast": 78.24,
+      "minimum_green_contrast": 9.46,
+      "final_contrast": 10.56,
+      "tracking": {
+        "initial_position": 1014,
+        "visible_frames": 27,
+        "mean_absolute_error": 441.41,
+        "missed_frames": 27,
+        "first_three_in_tolerance_ticks": null,
+        "reversals": 4,
+        "release_position": 1510,
+        "release_error": 102
+      },
+      "later_equal_zero_comparisons": 0,
+      "return_code_store_pc": "0x1961ec4"
+    },
+    "17": {
+      "per_core_instructions": [
+        542988640,
+        407011360
+      ],
+      "end_tick": 3058966099,
+      "shared_prelookup_events": 500,
+      "disc_observations": 394,
+      "contrast_samples": 33,
+      "profile_comparisons": [
+        {
+          "limit": 170,
+          "value": 168,
+          "count": 8
+        }
+      ],
+      "return_counts": {
+        "4": 8
+      },
+      "predicate_routes": {
+        "28": 6
+      },
+      "held_groups": {
+        "27": 0,
+        "28": 92,
+        "32": 0,
+        "38": 0
+      },
+      "phase_path_hits": 0,
+      "observed_phase_messages": 0,
+      "destinations": [
+        0,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014,
+        2048,
+        1014
+      ],
+      "green_frames": 10,
+      "peak_contrast": 78.24,
+      "minimum_green_contrast": 9.46,
+      "final_contrast": 10.56,
+      "tracking": {
+        "initial_position": 1014,
+        "visible_frames": 27,
+        "mean_absolute_error": 441.04,
+        "missed_frames": 27,
+        "first_three_in_tolerance_ticks": null,
+        "reversals": 4,
+        "release_position": 1510,
+        "release_error": 102
+      },
+      "later_equal_zero_comparisons": 8,
+      "return_code_store_pc": "0x1961ff4"
+    }
+  },
+  "firmware": "X-H1 2.15",
+  "upstream": "f10731754c03ee7ddfe2aa751c7b8d1907c86b92",
+  "bus": "strict",
+  "scope": "Virtual profile field on X-H1 2.15. No measured lens parameters or units.",
+  "reference": "xh1-af-light.json",
+  "profile_key": "0x1a48d1",
+  "other_upper_limit": 1170,
+  "lower_limit": 50,
+  "lower_input": 168
+}

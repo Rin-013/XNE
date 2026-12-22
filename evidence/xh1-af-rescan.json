@@ -1,0 +1,356 @@
+{
+  "reference": "xh1-af-tracking.json",
+  "base_commit": "119ece8",
+  "host": "Darwin 27.2.0 arm64, Python 3.13.7",
+  "seed": null,
+  "fixture_sha256": {
+    "xh1-lens-rescan-fixture.patch": "591470a27aa0646f2093612e13ff0cbeae190d74b1906b4a42e9d1901baf0e00",
+    "xh1-lens-track-fixture.patch": "9b04c7238cd97b2fbc340fd91ca75970c1921bf82e1e9c9d28aa5d4f270e4fa8"
+  },
+  "instructions_per_run": 950000000,
+  "runs": {
+    "fixed_1": {
+      "initial_position": 1022,
+      "visible_frames": 32,
+      "mean_absolute_error": 639.41,
+      "missed_frames": 26,
+      "first_three_in_tolerance_ticks": 2400000,
+      "reversals": 4,
+      "release_position": 2048,
+      "release_error": 1024,
+      "held_destinations": [
+        0,
+        2048,
+        1022,
+        2048,
+        1022,
+        2048,
+        1022,
+        2048
+      ],
+      "after_release": [
+        1022,
+        1022
+      ],
+      "sample_counts": [
+        7,
+        4,
+        4,
+        4
+      ],
+      "contrast_samples": 31,
+      "decisions": [
+        {
+          "tick": 3008902939,
+          "guest": 1022,
+          "observer": null,
+          "target": 1024
+        },
+        {
+          "tick": 3025106261,
+          "guest": 1022,
+          "observer": null,
+          "target": 1024
+        }
+      ],
+      "fixture": "track"
+    },
+    "move_1": {
+      "initial_position": 1022,
+      "visible_frames": 32,
+      "mean_absolute_error": 436.03,
+      "missed_frames": 31,
+      "first_three_in_tolerance_ticks": null,
+      "reversals": 4,
+      "release_position": 2048,
+      "release_error": 640,
+      "held_destinations": [
+        0,
+        2048,
+        1022,
+        2048,
+        1022,
+        2048,
+        1278,
+        2048
+      ],
+      "after_release": [
+        1022
+      ],
+      "sample_counts": [
+        7,
+        4,
+        4,
+        4
+      ],
+      "contrast_samples": 31,
+      "decisions": [
+        {
+          "tick": 3008903875,
+          "guest": 1022,
+          "observer": null,
+          "target": 1408
+        },
+        {
+          "tick": 3025107416,
+          "guest": 1278,
+          "observer": 1434,
+          "target": 1408
+        }
+      ],
+      "fixture": "track"
+    },
+    "reverse_1": {
+      "initial_position": 1022,
+      "visible_frames": 32,
+      "mean_absolute_error": 642.47,
+      "missed_frames": 32,
+      "first_three_in_tolerance_ticks": null,
+      "reversals": 4,
+      "release_position": 2048,
+      "release_error": 1024,
+      "held_destinations": [
+        0,
+        2048,
+        1022,
+        2048,
+        1022,
+        2048,
+        1278,
+        2048
+      ],
+      "after_release": [
+        1022
+      ],
+      "sample_counts": [
+        7,
+        4,
+        4,
+        4
+      ],
+      "contrast_samples": 31,
+      "decisions": [
+        {
+          "tick": 3008903875,
+          "guest": 1022,
+          "observer": null,
+          "target": 1408
+        },
+        {
+          "tick": 3025107416,
+          "guest": 1278,
+          "observer": 1434,
+          "target": 1024
+        }
+      ],
+      "fixture": "track"
+    },
+    "occluded_1": {
+      "initial_position": 1022,
+      "visible_frames": 32,
+      "mean_absolute_error": 436.03,
+      "missed_frames": 31,
+      "first_three_in_tolerance_ticks": null,
+      "reversals": 4,
+      "release_position": 2048,
+      "release_error": 640,
+      "held_destinations": [
+        0,
+        2048,
+        1022,
+        2048,
+        1022,
+        2048,
+        1278,
+        2048
+      ],
+      "after_release": [
+        1022
+      ],
+      "sample_counts": [
+        7,
+        4,
+        4,
+        4
+      ],
+      "contrast_samples": 31,
+      "decisions": [
+        {
+          "tick": 3008903896,
+          "guest": 1022,
+          "observer": null,
+          "target": 1408
+        },
+        {
+          "tick": 3025107416,
+          "guest": 1278,
+          "observer": 1434,
+          "target": 1408
+        }
+      ],
+      "fixture": "track"
+    },
+    "fixed_2": {
+      "initial_position": 1022,
+      "visible_frames": 32,
+      "mean_absolute_error": 535.66,
+      "missed_frames": 24,
+      "first_three_in_tolerance_ticks": 3200000,
+      "reversals": 4,
+      "release_position": 1570,
+      "release_error": 546,
+      "held_destinations": [
+        0,
+        2048,
+        1022,
+        2048,
+        1022,
+        2048,
+        1022,
+        2048
+      ],
+      "after_release": [
+        1022
+      ],
+      "sample_counts": [
+        7,
+        7,
+        7,
+        7
+      ],
+      "contrast_samples": 33,
+      "decisions": [
+        {
+          "tick": 3009821439,
+          "guest": 1022,
+          "observer": null,
+          "target": 1024
+        },
+        {
+          "tick": 3026528458,
+          "guest": 1022,
+          "observer": null,
+          "target": 1024
+        }
+      ],
+      "fixture": "rescan"
+    },
+    "move_2": {
+      "initial_position": 1022,
+      "visible_frames": 32,
+      "mean_absolute_error": 371.94,
+      "missed_frames": 31,
+      "first_three_in_tolerance_ticks": null,
+      "reversals": 4,
+      "release_position": 1689,
+      "release_error": 281,
+      "held_destinations": [
+        0,
+        2048,
+        1022,
+        2048,
+        1022,
+        2048,
+        1278,
+        2048
+      ],
+      "after_release": [
+        1022
+      ],
+      "sample_counts": [
+        7,
+        7,
+        7,
+        7
+      ],
+      "contrast_samples": 33,
+      "decisions": [
+        {
+          "tick": 3009821439,
+          "guest": 1022,
+          "observer": 1153,
+          "target": 1408
+        },
+        {
+          "tick": 3026529042,
+          "guest": 1278,
+          "observer": 1405,
+          "target": 1408
+        }
+      ],
+      "fixture": "rescan"
+    },
+    "fixed_4": {
+      "initial_position": 1022,
+      "visible_frames": 32,
+      "mean_absolute_error": 653.16,
+      "missed_frames": 28,
+      "first_three_in_tolerance_ticks": 9600000,
+      "reversals": 2,
+      "release_position": 2048,
+      "release_error": 1024,
+      "held_destinations": [
+        0,
+        2048,
+        1022,
+        2048,
+        1022,
+        2048
+      ],
+      "after_release": [
+        1022
+      ],
+      "sample_counts": [
+        7,
+        7,
+        7
+      ],
+      "contrast_samples": 26,
+      "decisions": [
+        {
+          "tick": 3016051769,
+          "guest": 1022,
+          "observer": null,
+          "target": 1024
+        }
+      ],
+      "fixture": "rescan"
+    },
+    "move_4": {
+      "initial_position": 1022,
+      "visible_frames": 32,
+      "mean_absolute_error": 445.28,
+      "missed_frames": 31,
+      "first_three_in_tolerance_ticks": null,
+      "reversals": 2,
+      "release_position": 2048,
+      "release_error": 640,
+      "held_destinations": [
+        0,
+        2048,
+        1022,
+        2048,
+        1022,
+        2048
+      ],
+      "after_release": [
+        1022
+      ],
+      "sample_counts": [
+        7,
+        7,
+        7
+      ],
+      "contrast_samples": 26,
+      "decisions": [
+        {
+          "tick": 3016051769,
+          "guest": 1022,
+          "observer": 1337,
+          "target": 1408
+        }
+      ],
+      "fixture": "rescan"
+    }
+  }
+}

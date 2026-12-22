@@ -1,0 +1,18 @@
+{
+  "schema": "xne.session.v1",
+  "camera_model": "Fujifilm X-H1",
+  "firmware_version": null,
+  "connection_mode": null,
+  "session_utc": null,
+  "tool_versions": {},
+  "owner_approved_actions": [],
+  "observations": [],
+  "unknowns": [
+    "USB descriptors",
+    "actual CPU architecture and compute",
+    "usable memory",
+    "AF telemetry availability"
+  ],
+  "privacy_review": "pending",
+  "note": "Template only; never fill with guessed measurements or upload serial numbers, raw packets or personal data."
+}

@@ -1,0 +1,271 @@
+{
+  "reference": "xh1-af-position.json",
+  "instructions_per_run": 950000000,
+  "seed": null,
+  "fixtures": {
+    "xh1-lens-offset-fixture.patch": "a024294d3612d702521a87c2a0ffa40ee168bf91e8dbd012f7b9dcb2720271bf",
+    "xh1-lens-shift-fixture.patch": "9dd24593f3d9c45432f4078df921e9900a0312e10474bf2f081890c3023353ce",
+    "xh1-lens-record-fixture.patch": "08938e26cd39065ce1b4d5013da8d85f9b5cc17d9d1fe0bed355626942fd7c65"
+  },
+  "runs": {
+    "offset_near_default": {
+      "fixture": "offset",
+      "travel": "near",
+      "scene": "default",
+      "statistics": [
+        6124,
+        18997,
+        98015,
+        22948,
+        6124,
+        6124,
+        6124
+      ],
+      "green_frames": 12,
+      "warning_frames": 0,
+      "central_peak": 79.1,
+      "central_green": [
+        0.5
+      ],
+      "drive_data": [
+        "0x0",
+        "0x100",
+        "0x0"
+      ]
+    },
+    "offset_near_flat": {
+      "fixture": "offset",
+      "travel": "near",
+      "scene": "flat",
+      "statistics": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "green_frames": 0,
+      "warning_frames": 12,
+      "central_peak": 0.0,
+      "central_green": [],
+      "drive_data": [
+        "0x0",
+        "0x100",
+        "0x0"
+      ]
+    },
+    "shift_near_early": {
+      "fixture": "shift",
+      "travel": "near",
+      "scene": "early",
+      "statistics": [
+        49112,
+        80351,
+        53599,
+        1537,
+        191,
+        191,
+        191
+      ],
+      "green_frames": 0,
+      "warning_frames": 12,
+      "central_peak": 42.89,
+      "central_green": [],
+      "drive_data": [
+        "0x0",
+        "0x100",
+        "0x0"
+      ],
+      "transfer_delays": [
+        52301,
+        52301,
+        52561,
+        52301,
+        52808,
+        56150,
+        52277
+      ],
+      "destination_writes": [
+        1792,
+        0,
+        0
+      ],
+      "requested_current": [
+        0,
+        1792
+      ]
+    },
+    "shift_near_default": {
+      "fixture": "shift",
+      "travel": "near",
+      "scene": "default",
+      "statistics": [
+        6124,
+        18997,
+        98015,
+        22948,
+        6124,
+        6124,
+        6124
+      ],
+      "green_frames": 12,
+      "warning_frames": 0,
+      "central_peak": 79.1,
+      "central_green": [
+        0.5
+      ],
+      "drive_data": [
+        "0x0",
+        "0x100",
+        "0x0"
+      ],
+      "transfer_delays": [
+        52301,
+        52301,
+        52561,
+        52301,
+        52808,
+        56150,
+        53904
+      ],
+      "destination_writes": [
+        1792,
+        0,
+        0
+      ],
+      "requested_current": [
+        0,
+        1792
+      ]
+    },
+    "shift_near_late": {
+      "fixture": "shift",
+      "travel": "near",
+      "scene": "late",
+      "statistics": [
+        191,
+        1121,
+        44737,
+        85527,
+        49112,
+        49112,
+        49112
+      ],
+      "green_frames": 0,
+      "warning_frames": 12,
+      "central_peak": 66.23,
+      "central_green": [],
+      "drive_data": [
+        "0x0",
+        "0x100",
+        "0x0"
+      ],
+      "transfer_delays": [
+        52301,
+        52301,
+        52561,
+        52301,
+        52808,
+        56150,
+        52277
+      ],
+      "destination_writes": [
+        1792,
+        0,
+        0
+      ],
+      "requested_current": [
+        0,
+        1792
+      ]
+    },
+    "record_near_default": {
+      "fixture": "record",
+      "travel": "near",
+      "scene": "default",
+      "statistics": [
+        6124,
+        18997,
+        98015,
+        22948,
+        6124,
+        6124,
+        6124
+      ],
+      "green_frames": 12,
+      "warning_frames": 0,
+      "central_peak": 79.1,
+      "central_green": [
+        0.5
+      ],
+      "drive_data": [
+        "0x0",
+        "0x100",
+        "0x0"
+      ],
+      "transfer_delays": [
+        52301,
+        52301,
+        52561,
+        52301,
+        52808,
+        56150,
+        53904
+      ],
+      "destination_writes": [
+        1792,
+        0,
+        0
+      ],
+      "requested_current": [
+        0,
+        1792
+      ]
+    },
+    "record_far_default": {
+      "fixture": "record",
+      "travel": "far",
+      "scene": "default",
+      "statistics": [
+        6124,
+        18997,
+        98015,
+        22948,
+        6124,
+        6124,
+        6124
+      ],
+      "green_frames": 12,
+      "warning_frames": 0,
+      "central_peak": 79.1,
+      "central_green": [
+        0.5
+      ],
+      "drive_data": [
+        "0x0",
+        "0x700",
+        "0x0"
+      ],
+      "transfer_delays": [
+        52301,
+        52301,
+        52561,
+        52301,
+        52808,
+        56150,
+        53904
+      ],
+      "destination_writes": [
+        256,
+        0,
+        0
+      ],
+      "requested_current": [
+        0,
+        256
+      ]
+    }
+  }
+}

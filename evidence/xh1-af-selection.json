@@ -1,0 +1,102 @@
+{
+  "reference": "xh1-af-position.json",
+  "instructions_per_run": 950000000,
+  "seed": null,
+  "fixture_sha256": {
+    "xh1-lens-source-fixture.patch": "d09421324bfcc40c75c8d7158a972eb6dc502aee0bb832f857ffbde265e17852",
+    "xh1-lens-result-fixture.patch": "40d9632e7088f72c6c5e16aff36122ba70f78d9aa5a3bd5965fc2af611ddc93d",
+    "xh1-lens-selection-fixture.patch": "50de906721a7b75cd0551fb98e1c72997894c75b6fed61b727aaa1ca2759c6a4",
+    "xh1-lens-range-fixture.patch": "402fbaf6232ae4928ed4108f16e6f9b320c2e1221806eb3465c217b1fc46b4a6",
+    "xh1-lens-bounds-fixture.patch": "fca30b9d71c5cc7f562d2c6e418eb51485eb87eb0007401942a606a9afca100d"
+  },
+  "runs": {
+    "source_near": {
+      "green_frames": 12,
+      "stop_tick": 3041572416,
+      "final_0x56": "0x0"
+    },
+    "source_flat": {
+      "green_frames": 0,
+      "stop_tick": 3042388871,
+      "final_0x56": "0x0"
+    },
+    "result_near": {
+      "green_frames": 12,
+      "stop_tick": 3041572416,
+      "final_0x56": "0x0"
+    },
+    "result_flat": {
+      "green_frames": 0,
+      "stop_tick": 3042388871,
+      "final_0x56": "0x0"
+    },
+    "selection_near": {
+      "green_frames": 12,
+      "stop_tick": 3041572416,
+      "final_0x56": "0x0"
+    },
+    "selection_flat": {
+      "green_frames": 0,
+      "stop_tick": 3042388871,
+      "final_0x56": "0x0"
+    },
+    "range_near": {
+      "green_frames": 12,
+      "stop_tick": 3041572416,
+      "final_0x56": "0x0",
+      "status": 0,
+      "candidate": 129,
+      "upper_compared": 0,
+      "lower_compared": null,
+      "selected": 0
+    },
+    "range_flat": {
+      "green_frames": 0,
+      "stop_tick": 3042388871,
+      "final_0x56": "0x0",
+      "status": 2,
+      "candidate": 0,
+      "upper_compared": null,
+      "lower_compared": null,
+      "selected": 0
+    },
+    "range_far": {
+      "green_frames": 12,
+      "stop_tick": 3041572416,
+      "final_0x56": "0x0",
+      "status": 0,
+      "candidate": 897,
+      "upper_compared": 0,
+      "lower_compared": null,
+      "selected": 0
+    },
+    "bounds_near": {
+      "green_frames": 12,
+      "stop_tick": 3041572416,
+      "final_0x56": "0x0",
+      "status": 0,
+      "candidate": 129,
+      "upper_compared": 0,
+      "lower_compared": null,
+      "selected": 0,
+      "raw_bounds": [
+        0,
+        0
+      ]
+    },
+    "bounds_near_no_sample": {
+      "green_frames": 12,
+      "stop_tick": 3041572230,
+      "final_0x56": "0x0",
+      "status": 0,
+      "candidate": 129,
+      "upper_compared": 0,
+      "lower_compared": null,
+      "selected": 0,
+      "raw_bounds": [
+        0,
+        0
+      ]
+    }
+  }
+}

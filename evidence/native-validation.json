@@ -1,0 +1,64 @@
+{
+  "schema": "xne.native.validation.v1",
+  "date": "2026-12-03",
+  "baseline_commit": "b0df6bddf2b405b061318d191c09a10d453f81ab",
+  "host": {
+    "architecture": "arm64",
+    "macos": "27.2.1",
+    "python": "3.13.7"
+  },
+  "xne_tests": {
+    "command": ".venv/bin/python -m unittest discover -s tests -v",
+    "passed": 33,
+    "failed": 0,
+    "skipped": 0,
+    "compiler_overrides": false
+  },
+  "synthetic_checks": [
+    {
+      "module": "xne.benchmark",
+      "seed": 42,
+      "episodes": 40,
+      "exit_code": 0
+    },
+    {
+      "module": "xne.stress",
+      "seed": 2000,
+      "episodes_per_scenario": 40,
+      "exit_code": 0
+    }
+  ],
+  "upstream_firmware_tests": {
+    "revision": "f10731754c03ee7ddfe2aa751c7b8d1907c86b92",
+    "command": "cargo test --locked -p fujimod-firmware",
+    "unit_passed": 14,
+    "cli_passed": 2
+  },
+  "tested_file_sha256": {
+    "xne/desktop_check.py": "dd10e2baedfed9c7cca2005e3cdd2ad014c93fe1470783690d312d53cca4dcf3",
+    "xne/emulator_probe.py": "d3dba29a18b1867e7333d9c2a28297156cf032f86c28d426edc4cf8af6b8c484",
+    "xne/startup_manifest.py": "2f532456179e534cec7cc3cab81074ac82a74f722e33a950e96ec9b328176857",
+    "tests/test_desktop_check.py": "ac82bce21e87ea50967fa616d23e1a6f86597dfa74836c2cfe6062277e559b84",
+    "tests/test_emulator_probe.py": "020c3d5ac9f1b564ae5a67c1d630cc3f5dd8f3d08ebe10e98d02aac77997fc23",
+    "tests/test_startup_manifest.py": "d3cf1b48f13e66d0b5583990d483ec3a8139eaf273d49cc441d1326cfce30ad3"
+  },
+  "limitations": [
+    "Synthetic simulations are not real-camera validation.",
+    "Parser test success is not X-H1 boot support.",
+    "No physical camera accessed; no proprietary payload tracked."
+  ],
+  "upstream_catalog_tests": {
+    "command": "cargo test --release --locked -p fujimod-emulator-camera catalog_plans -- --nocapture",
+    "passed": 3,
+    "failed": 0,
+    "filtered_out": 17
+  },
+  "upstream_native_build": {
+    "success": true,
+    "architecture": "arm64",
+    "canonical_script": true,
+    "source_modified": false,
+    "pkg_config": "0.29.2",
+    "experimental_cflags_used_in_successful_build": false
+  }
+}

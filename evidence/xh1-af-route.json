@@ -1,0 +1,161 @@
+{
+  "base_commit": "252da82",
+  "host": "Darwin 27.2.0 arm64, Python 3.13.7",
+  "seed": null,
+  "instructions_per_run": 950000000,
+  "fixture_sha256": {
+    "xh1-lens-gate-fixture.patch": "e5a02714f31defc86a3b7124be5a6c39625de2ffa98b9100d3e32c4b26d00c48",
+    "xh1-lens-route-fixture.patch": "a7190cff65ee95570ede18b1e4775b2cab9afc7e335c60b02bfdc57859d08eb8"
+  },
+  "runs": {
+    "af_c": {
+      "per_core_instructions": [
+        542937474,
+        407062526
+      ],
+      "end_tick": 3059021550,
+      "matching_lens_and_scene_events": 819,
+      "matching_final_frame": true,
+      "handler_arguments": [
+        298,
+        298,
+        298,
+        298,
+        291,
+        292
+      ],
+      "predicate_snapshots": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          6,
+          0
+        ]
+      ],
+      "checked_routes": {
+        "28": 6
+      },
+      "guest_D_writes": [
+        2,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0
+      ],
+      "green_frames": 10,
+      "tracking": {
+        "initial_position": 1014,
+        "visible_frames": 27,
+        "mean_absolute_error": 441.41,
+        "missed_frames": 27,
+        "first_three_in_tolerance_ticks": null,
+        "reversals": 4,
+        "release_position": 1510,
+        "release_error": 102
+      }
+    },
+    "af_s": {
+      "per_core_instructions": [
+        530925099,
+        419074901
+      ],
+      "end_tick": 3043971906,
+      "matching_lens_and_scene_events": 724,
+      "matching_final_frame": true,
+      "handler_arguments": [
+        298
+      ],
+      "predicate_snapshots": [
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "checked_routes": {
+        "28": 1
+      },
+      "guest_D_writes": [
+        2,
+        2,
+        0
+      ],
+      "green_frames": 12
+    },
+    "idle": {
+      "per_core_instructions": [
+        514745330,
+        435254670
+      ],
+      "end_tick": 3040594410,
+      "matching_lens_and_scene_events": 719,
+      "matching_final_frame": true,
+      "handler_arguments": [],
+      "predicate_snapshots": [],
+      "checked_routes": {},
+      "guest_D_writes": [
+        2
+      ],
+      "green_frames": 0
+    }
+  },
+  "firmware": "X-H1 2.15",
+  "upstream": "f10731754c03ee7ddfe2aa751c7b8d1907c86b92",
+  "bus": "strict",
+  "af_c_repeat": {
+    "fixture": "route",
+    "matches_af_c_metrics": true,
+    "first_scan_pc_and_r0": [
+      [
+        "0x1963880",
+        0
+      ],
+      [
+        "0x1963898",
+        0
+      ],
+      [
+        "0x19638b8",
+        3
+      ]
+    ],
+    "later_hits_at_these_sites": 0
+  },
+  "comparison": "Gate fixture vs prior same-profile replay. Route fixture vs gate for AF-C. Identical per-core instructions, end tick, ordered lens/target/travel/contrast events and final PNG in each pair.",
+  "scope": "Offline application entry, synthetic optics and lens. No hardware measurements."
+}
