@@ -185,6 +185,27 @@ static int estimate(const uint8_t *const views[], unsigned n, unsigned pool,
     return 0;
 }
 
+/* A missing half-plane can borrow all its contrast from another
+   exposure. Require a nonzero centered four-column difference in
+   every half of each pupil before retaining or combining a pair. */
+static int complete(const uint8_t *pair) {
+    for (unsigned h = 0; h < 4; ++h) {
+        const uint8_t *p = pair + h*24*64;
+        unsigned margin = h < 2 ? 8 : 0;
+        int signal = 0;
+        for (unsigned y = 64; y < 24*64 && !signal; y += 64) {
+            for (unsigned x = margin; x < 60-margin; ++x) {
+                if (p[y+x+4]-p[y+x] != p[x+4]-p[x]) {
+                    signal = 1;
+                    break;
+                }
+            }
+        }
+        if (!signal) return 0;
+    }
+    return 1;
+}
+
 int xne_phase(const uint8_t *pairs, unsigned bytes, unsigned pool, unsigned weak,
               int16_t *error) {
     if (!pairs || !error || pool > 1 || weak > pool) return -1;
@@ -195,7 +216,10 @@ int xne_phase(const uint8_t *pairs, unsigned bytes, unsigned pool, unsigned weak
     else return -1;
 
     const uint8_t *views[6];
-    for (unsigned i = 0; i < n; ++i) views[i] = pairs + i*XNE_PAIR_BYTES;
+    for (unsigned i = 0; i < n; ++i) {
+        views[i] = pairs + i*XNE_PAIR_BYTES;
+        if (n > 1 && !complete(views[i])) return -1;
+    }
     return estimate(views, n, pool, weak, error);
 }
 
@@ -269,7 +293,8 @@ unsigned xne_phase_observe(xne_phase_tracker *t, uint32_t frame, uint32_t subjec
     uint32_t last = t->last_frame;
     if (frame > last) t->last_frame = frame;
     if (frame <= last || !subject || !pose ||
-        (duration != 1 && duration != 4) || !pair || bytes != XNE_PAIR_BYTES || !error) {
+        (duration != 1 && duration != 4) || !pair || bytes != XNE_PAIR_BYTES || !error ||
+        !complete(pair)) {
         t->count = 0;
         return 0;
     }

@@ -11,7 +11,9 @@ enum { XNE_PAIR_BYTES = 2*48*64 };
    lower peak threshold for pooled data. Returns 0 and writes a signed
    virtual error (99/10240 pixels per unit), or returns -1 on rejection
    without touching the output.
-   The caller must check freshness, identity and any temporal gates. */
+   Combining pairs requires horizontal detail in each half of both
+   pupils on every input. The caller must check freshness, identity
+   and any temporal gates. */
 int xne_phase(const uint8_t *pairs, unsigned bytes, unsigned pool, unsigned weak,
               int16_t *error);
 

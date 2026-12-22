@@ -71,6 +71,8 @@ class ResidualTests(unittest.TestCase):
         from tools.check_xh1_pursuit import follow, LAG
 
         pair = self.np.zeros((2, 48, 64), dtype=self.np.uint8)
+        # Give each pupil half detail so the mock exercises retry timing.
+        pair[:, (5, 29), 24] = 16
         for rule, frames, error, expected in (
             ("never", (0, 1), 96, []), ("paired", (0,), 96, []),
             ("paired", (0, 2), 96, []), ("paired", (0, 1), 64, []),

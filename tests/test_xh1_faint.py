@@ -32,6 +32,7 @@ class FaintTests(unittest.TestCase):
 
     def test_only_six_consecutive_rejections_can_trigger_the_retry(self):
         pair = self.np.ones((2, 48, 64), dtype=self.np.uint8)
+        pair[:, (5, 29), 24] = 16
         def fake(current, *args, history=(), **kwargs):
             if current is None or current.shape != pair.shape:
                 return None

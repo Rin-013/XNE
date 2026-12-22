@@ -64,8 +64,26 @@ int xne_test_stream(void) {
             trial == EXPOSURE ? 1 : 4, live, n, &error);
         if (trial == SAME) {
             if (used != 6 || error != 211 || t.count) return 5;
-        } else if (used || error != INT16_MIN || t.count != (trial <= EXPOSURE ? 1u : 5u))
+        } else if (used || error != INT16_MIN ||
+                   t.count != (trial == BLANK ? 0u : trial <= EXPOSURE ? 1u : 5u))
             return 10 + (int)trial;
+    }
+    /* Opposite halves of two damaged observations must never form a
+       good pair. Check every nonempty partition, including a whole
+       pupil going missing. Use the ring as scratch for the batch test. */
+    for (unsigned mask = 1; mask < 15; ++mask) {
+        xne_phase_init(&t);
+        for (unsigned frame = 0; frame < 2; ++frame) {
+            for (unsigned h = 0; h < 4; ++h) {
+                unsigned at = h*24*64;
+                for (unsigned i = 0; i < 24*64; ++i) live[at+i] = 0;
+                if (((mask >> h) & 1) == frame) live[at+5*64+24+(h/2)] = 160;
+            }
+            if (xne_phase_observe(&t, frame+1, 1, 1, 4, live, n, &error) ||
+                error != INT16_MIN || t.count) return 18;
+            for (unsigned i = 0; i < n; ++i) t.old[frame*n+i] = live[i];
+        }
+        if (!xne_phase(t.old, 2*n, 1, 0, &error) || error != INT16_MIN) return 19;
     }
     return 0;
 }

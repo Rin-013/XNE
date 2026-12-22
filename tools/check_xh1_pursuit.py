@@ -7,7 +7,7 @@ import sys
 
 from .check_xh1_bracket import textures
 from .check_xh1_probe import exposure, intercept
-from .check_xh1_pupil import RAYS, digitize, disparity, render, valid_pair
+from .check_xh1_pupil import RAYS, complete_pair, digitize, disparity, render, valid_pair
 from .check_xh1_sequence import drives, render as archived
 from .xh1_live_view import FRAME, MOVE, RELEASE, RETURN, VISIBLE, score_tracking, track_target
 from .xh1_loop import LAG, MAX_STEP, PROFILE, Step, UPPER
@@ -134,10 +134,10 @@ def observe(pair, frame, position, duration, method, weak, rejected):
         error = estimate(pair, scale, refine=method in ("fraction", "lead", "settled"))
     used = 1
     if error is None:
-        if method != "temporal" or not valid_pair(pair):
+        if method != "temporal" or not complete_pair(pair):
             rejected.clear()
             return None, 0
-        if rejected and rejected[-1][0] != frame-1:
+        if rejected and (rejected[-1][0] != frame-1 or rejected[-1][1][0] != position):
             rejected.clear()
         if rejected:
             used = 2

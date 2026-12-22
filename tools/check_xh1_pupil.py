@@ -17,13 +17,23 @@ def valid_pair(pair):
     return isinstance(pair, np.ndarray) and pair.shape == (2, 48, 64) and pair.dtype == np.uint8
 
 
+def complete_pair(pair):
+    """Each pupil half must contribute detail in the matcher's support."""
+    if not valid_pair(pair):
+        return False
+    halves = pair.astype("int16").reshape(4, 24, 64)
+    changes = halves[:, :, 4:]-halves[:, :, :-4]
+    varies = (changes[:, 1:] != changes[:, :1]).any(axis=1)
+    return varies[:2, 8:52].any(axis=1).all() and varies[2:].any(axis=1).all()
+
+
 def disparity(pair, *, refine=False, pool=False, center=False, prior=None, sensitive=False, history=()):
     """Require an unambiguous horizontal shift in both halves of a pair of views."""
     import numpy as np
 
     if prior is not None:
         history = (*history, prior)
-    if not valid_pair(pair) or any(not valid_pair(old) for old in history):
+    if not valid_pair(pair) or (history and not all(map(complete_pair, (pair, *history)))):
         return None
     # Compare changes across four pixels to suppress large uniform regions.
     changes = pair[:, :, 4:].astype(float) - pair[:, :, :-4]

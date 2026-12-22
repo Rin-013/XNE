@@ -39,6 +39,7 @@ class DimTests(unittest.TestCase):
 
     def test_two_rejections_need_live_adjacent_pixels_and_no_forecast(self):
         pair = self.np.zeros((2, 48, 64), dtype=self.np.uint8)
+        pair[:, (5, 29), 24] = 16
         for frames, delta, count in [((0, 1), 100, 1), ((0, 2), 100, 0), ((0, 1), 64, 0)]:
             def estimate(current, scale, *, prior=None, **kwargs):
                 return delta if prior is not None else None
@@ -47,6 +48,32 @@ class DimTests(unittest.TestCase):
             self.assertEqual(len(steps), count)
             if steps:
                 self.assertEqual(steps[0], Step(1+LAG, 1022, delta))
+
+    def test_complementary_losses_never_form_a_focus_move(self):
+        from collections import deque
+        from tests.test_phase import impulse, stream
+        from tools.check_xh1_pursuit import observe
+        np = self.np
+        for sign in (-1, 1):
+            source = np.frombuffer(impulse(sign, sign, 160), np.uint8).reshape(4, 24, 64)
+            for mask in range(1, 15):
+                missing = np.array([bool(mask & (1 << h)) for h in range(4)])
+                for fill in (0, 128, np.arange(64), np.arange(24)[:, None]):
+                    history = deque(maxlen=5)
+                    for i, lost in enumerate((missing, ~missing)):
+                        views = source.copy()
+                        views[lost] = fill
+                        pair = views.reshape(2, 48, 64)
+                        self.assertEqual(observe(pair, i, 1022, .5, "temporal", "six", history),
+                                         (None, 0))
+                        self.assertFalse(history)
+
+        # The short-to-long retry requires the same lens position.
+        for position, expected in ((1022, (204, 2)), (1100, (None, 0))):
+            a, b = [np.frombuffer(v, np.uint8).reshape(2, 48, 64) for v in stream(1, 24, 2)]
+            history = deque(maxlen=5)
+            self.assertEqual(observe(a, 0, 1022, .125, "temporal", "six", history), (None, 0))
+            self.assertEqual(observe(b, 1, position, .5, "temporal", "six", history), expected)
 
     def test_return_does_not_get_credit_for_an_outbound_hold(self):
         rows = [(t, track_target("reverse", t) if t <= RETURN else 1408) for t in TIMES]
